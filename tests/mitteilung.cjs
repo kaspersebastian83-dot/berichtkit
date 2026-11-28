@@ -38,8 +38,8 @@ fall('Projekt A: m1 → P1–P13 und AR-0001, m2 → P14–P21 und AR-0002 (B2)'
 fall('Projekt B: ein Prüfbericht mit beiden Runden in beiden Mitteilungen, je nur mit den eigenen Werten, gelbe Zeile', () => {
   const b1 = bericht('B', { link: 'm1', word: [] }), b2 = bericht('B', { link: 'm2', word: [] });
   for (const b of [b1, b2]) assert.deepEqual(b.m.anlagenListe.filter(x => x.art === 'pruefbericht').map(x => x.dateien[0]), ['Laborergebnisse/AR-26-0003-01.pdf']);
-  assert.ok(b1.m.hinweise.some(h => /AR-26-0003-01 enthält auch Proben aus Auftrag 2 \(P14–P21\) – nicht in diesem Bericht/.test(h)));
-  assert.ok(b2.m.hinweise.some(h => /AR-26-0003-01 enthält auch Proben aus Auftrag 1 \(P1–P13\) – nicht in diesem Bericht/.test(h)));
+  assert.ok(b1.m.hinweise.some(h => /AR-26-0003-01 enthält auch Proben aus Auftrag 2 \(P14–P21\) – nicht in diesem Bericht; der Prüfbericht liegt auch der 2\. Mitteilung bei\.$/.test(h)));
+  assert.ok(b2.m.hinweise.some(h => /AR-26-0003-01 enthält auch Proben aus Auftrag 1 \(P1–P13\) – nicht in diesem Bericht; der Prüfbericht liegt auch der 1\. Mitteilung bei\.$/.test(h)));
   assert.ok(b1.f.erg.berichte[0].proben.every(p => +p.label.slice(1) <= 13)); assert.ok(b2.f.erg.berichte[0].proben.every(p => +p.label.slice(1) >= 14));
   assert.match(b1.abschnitt(4), /acht Wischproben/); assert.match(b2.abschnitt(4), /vier Wischproben/);
 });

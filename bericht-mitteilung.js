@@ -175,7 +175,9 @@ function filter(o) {
       if (mein.length && andere.length) {
         const je = new Map(); for (const p of andere) { const id = kenn(p.label); if (!je.has(id)) je.set(id, []); je.get(id).push(+(gross(p.label).slice(1)) || 0); }
         const teile = [...je].map(([id, nrs]) => id ? `${lage.name(id)} (${LA.nrListeText(nrs.filter(Boolean))})` : `Proben ohne Laborauftrag (${andere.filter(p => !kenn(p.label)).map(p => s(p.label) || s(p.ref) || '?').join(', ')})`);
-        hinweise.push(`Prüfbericht ${s(b.bericht) || s(b.sources && b.sources.pdf)} enthält auch Proben aus ${listeText(teile)} – nicht in diesem Bericht.`);
+        // K13: liegt derselbe Prüfbericht auch einer anderen Mitteilung bei (deren Auftrag), sagen – wie „auch in der 1. Mitteilung“ in der Projektzentrale
+        const auch = mt.l.mitteilungen.filter(x => x.eintrag && x.eintrag.id !== mt.id && Array.isArray(x.eintrag.auftraege) && x.eintrag.auftraege.some(id => je.has(String(id)))).map(x => `${x.nr}. Mitteilung`);
+        hinweise.push(`Prüfbericht ${s(b.bericht) || s(b.sources && b.sources.pdf)} enthält auch Proben aus ${listeText(teile)} – nicht in diesem Bericht${auch.length ? `; der Prüfbericht liegt auch der ${listeText(auch)} bei` : ''}.`);
       }
       return { ...b, proben: mein };
     }).filter(b => b.proben.length);
