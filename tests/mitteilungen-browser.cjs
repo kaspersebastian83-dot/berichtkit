@@ -200,6 +200,7 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
     await schreib(VZ, JSON.stringify({ format: 'spektron-buerokit', version: 1, typ: 'vermerk', id: 'v-zurueck-m1', aufgabe: 'aufg-0001-m1', schritt: 'geloescht', wert: true, von: 'Ka', zeit: new Date().toISOString() }));
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await page.waitForFunction(() => S.mt && S.mt.fest === false && !document.getElementById('btnErstellen').hidden);
+    assert.deepEqual(await page.evaluate(() => [S.mt.m.fest, S.mt.l.mitteilungen.find(x => x.id === 'm1').fest]), [false, false], 'Liste und Zeile der Mitteilung neu, nicht nur der äußere Stand (Codex Runde 4)');
     assert.ok((await stand(page)).sperren.every(x => !/schon beim Büro/.test(x)));
     await loesche(VZ);
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));

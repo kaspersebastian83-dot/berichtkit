@@ -1585,7 +1585,9 @@ async function mtBueroAuffrischen() {
   if (!buero || S.dir !== dir || S.mt !== mt) return false;
   const n = BM.bestimmen({ pj: S.pj, link: mt.id, word: S.mtWord || [], aufgaben: BM.aufgabenFuerListe(buero.aufgaben, buero.vermerke), berichte: S.zustand.berichte });
   if (!n || n.id !== mt.id || n.fest === mt.fest) return false;
-  mt.fest = n.fest; mt.aufgabe = n.aufgabe;
+  // die ganze Wahl ersetzen (auch Liste und Zeile der Mitteilung) – sonst rechnete der Filter mit dem alten Stand weiter,
+  // z. B. mit Aufträgen aus der festen Liste einer zurückgeholten Übergabe (Codex #41, Runde 4)
+  S.mt = { ...n, quelle: mt.quelle };
   meldung(n.fest ? `Die ${mt.nr}. Mitteilung ist inzwischen beim Büro – hier nur noch „Entwurf herunterladen“.` : `Die ${mt.nr}. Mitteilung ist nicht mehr beim Büro – Speichern geht wieder.`);
   return true;
 }
