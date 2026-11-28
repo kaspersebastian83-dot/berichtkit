@@ -1577,6 +1577,18 @@ async function beimBuero(datei) {
   return b ? V.beimBuero(b.aufgaben, b.vermerke, datei) : null;
 }
 /** Büroaufgaben und Vermerke des Projekts (BUEROKIT-AUFGABEN v1 und frühere Büroübergaben) → { aufgaben, vermerke } | null (kein Ordner) */
+/** Beim Zurückkommen ins Fenster: Büro-Stand der gewählten Mitteilung neu lesen – nach „Zurückholen“ in der Projektzentrale geht Speichern
+    wieder, ohne das Projekt neu zu öffnen (Codex #41); inzwischen übergeben → wieder nur Entwurf. → true, wenn sich etwas geändert hat. */
+async function mtBueroAuffrischen() {
+  const mt = S.mt, dir = S.dir; if (!mt || !BM) return false;
+  const buero = await bueroLesen().catch(() => null);
+  if (!buero || S.dir !== dir || S.mt !== mt) return false;
+  const n = BM.bestimmen({ pj: S.pj, link: mt.id, word: S.mtWord || [], aufgaben: BM.aufgabenFuerListe(buero.aufgaben, buero.vermerke), berichte: S.zustand.berichte });
+  if (!n || n.id !== mt.id || n.fest === mt.fest) return false;
+  mt.fest = n.fest; mt.aufgabe = n.aufgabe;
+  meldung(n.fest ? `Die ${mt.nr}. Mitteilung ist inzwischen beim Büro – hier nur noch „Entwurf herunterladen“.` : `Die ${mt.nr}. Mitteilung ist nicht mehr beim Büro – Speichern geht wieder.`);
+  return true;
+}
 async function bueroLesen() {
   const o = await SO.ort(S.dir, 'buero').catch(() => ({})), aufgaben = [], vermerke = [];
   if (!o.dir) return null;
@@ -1780,7 +1792,7 @@ function verbinden() {
     const anl = () => V.stabil([S.anlagen, [...(S.anlagenVorhanden || [])]]), vorher = anl();
     // Anlagen nach dem Neu-Lesen der Quellen (bis 1.24.x hing der Stand der Brandgeruch-Anlage an der LabelKit-Prüfsumme; Reihenfolge beibehalten)
     void zweiOrteZeigen(S.dir);   // K1: Zeile auch beim Zurückkommen ins Fenster neu prüfen
-    S.fokusLauf = quellenAuffrischen('fokus').then(g => anlagenLesen().then(() => g)).then(g => { if (g.length || anl() !== vorher) render(); }).catch(() => {});
+    S.fokusLauf = quellenAuffrischen('fokus').then(g => mtBueroAuffrischen().then(b => b ? [...g, 'buero'] : g)).then(g => anlagenLesen().then(() => g)).then(g => { if (g.length || anl() !== vorher) render(); }).catch(() => {});
   });
   $('btnMeldungenWeg').onclick = () => { S.meldungen = []; meldungenZeigen(); };
   window.addEventListener('hashchange', () => {

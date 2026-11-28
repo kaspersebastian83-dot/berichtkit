@@ -267,4 +267,21 @@ fall('Codex #97: Bilddoku nach dem Datum im Namen – fehlender Teil wird erkann
   assert.equal(M.bilddokuJeMitteilung(m2, l, { ...e, bilder: undefined }, A, { fund: true })[0].fund.veraltet, false, 'ohne Fotos wie bisher');
 });
 
+fall('Codex #41 Runde 2: ohne Ortstermin mit Datum Lücke in 3. (nie Termin 1); Termin 1 in zwei Mitteilungen → Brandgeruch nur in der ersten', () => {
+  const ohneT = D.pj('A'); ohneT.weitereMitteilungen[1].termine = [];
+  const a = bericht('A', { pj: ohneT, link: 'm2' });
+  assert.match(a.abschnitt(3), /^Am \[Ortstermin\] fand eine Besichtigung der Schadenstelle statt\. \|/); assert.doesNotMatch(a.abschnitt(3), /12\.08\.2026/);
+  assert.ok(a.m.hinweise.includes('Die 2. Mitteilung hat keinen Ortstermin mit Datum – in der Projektzentrale zuordnen; in 3. steht eine Lücke.'));
+  const beide = D.pj('A'); beide.weitereMitteilungen[1].termine = ['t1', 't2'];
+  assert.match(bericht('A', { pj: beide, link: 'm1' }).abschnitt(4), /Brandgeruch/);
+  const m2 = bericht('A', { pj: beide, link: 'm2' });
+  assert.doesNotMatch(m2.abschnitt(4), /Brandgeruch/); assert.ok(m2.m.hinweise.includes('Brandgeruch-Prüfung gehört zur 1. Mitteilung – hier nicht im Bericht.'));
+  // Word-Anlage mit Termin-Teil gegen die Regel: nie „ohne Teil“ (= Termin 1)
+  assert.equal(A.wordTermin('26-0999_Anlage-3_Termin-20-8-2026_Probenahme_2026-08-21.docx'), '?'); assert.equal(A.wordTermin('x_alle-Termine-2_Probenahme_2026-08-21.docx'), '?');
+  assert.equal(A.wordFinden('probenahme', [{ name: '26-0999_Anlage-3_Termin-foo_Probenahme_2026-08-21.docx', t: 1 }], '', null, { termin: '2026-08-12', ersterTermin: true }), null);
+  // zusammengelegt: unvollständig und veraltet – beide Gründe
+  const z = A.zusammenlegen([{ art: 'bilddoku', dateien: ['a'], t: 1, key: 'a', veraltet: null, grund: 'Teil fehlt – gefunden 1 von 2', unvollstaendig: true }, { art: 'bilddoku', dateien: ['b'], t: 2, key: 'b', veraltet: true, grund: 'nach dem Erstellen geändert', unvollstaendig: false }]);
+  assert.match(z.grund, /Teil fehlt/); assert.match(z.grund, /nach dem Erstellen geändert/);
+});
+
 console.log(`${n} Fälle bestanden.`);

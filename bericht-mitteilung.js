@@ -138,8 +138,9 @@ function filter(o) {
     return null;
   }
   // B8 auch ohne Filter über den Auftrag: Brandgeruch nur in der Mitteilung mit Termin 1
-  const brandgeruch = !!(mt.eintrag.termine || []).includes('t1');
-  const mitT1 = mt.l.mitteilungen.filter(x => x.eintrag && Array.isArray(x.eintrag.termine) && x.eintrag.termine.includes('t1')).sort((a, b) => a.nr - b.nr)[0];
+  // Gehört Termin 1 zu mehreren Mitteilungen, nur zur ersten davon (Codex #41) – sonst stünde dieselbe Prüfung in mehreren Berichten
+  const mitT1 = mt.l.mitteilungen.filter(x => x.eintrag && Array.isArray(x.eintrag.termine) && x.eintrag.termine.includes('t1')).sort((a, b) => a.eintrag.nr - b.eintrag.nr)[0];
+  const brandgeruch = !!mitT1 && mitT1.eintrag.id === mt.id;
   const ohneBrandgeruch = lk => {
     if (brandgeruch || !Array.isArray(lk.brandgeruchProben) || !lk.brandgeruchProben.some(p => p && !p.storniert)) return lk;
     hinweise.push(`Brandgeruch-Prüfung gehört zur ${mitT1 ? mitT1.nr + '. Mitteilung' : 'Mitteilung mit dem ersten Ortstermin'} – hier nicht im Bericht.`);

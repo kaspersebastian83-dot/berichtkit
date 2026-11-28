@@ -391,6 +391,10 @@ function bericht(eingabe) {
     ob = [{ t: 'p', runs: [mtTermine.length === 1 ? satz(mtTermine[0])
       : mtTermine.every(d => mit(d) === mit(mtTermine[0])) ? `Am ${liste(mtTermine.map((d, i) => (i ? 'am ' : '') + d))} fanden Besichtigungen der Schadenstelle${mit(mtTermine[0]) ? ' mit Probenahme' : ''} statt.`
       : mtTermine.map(satz).join(' ')] }];
+  } else if (e.mitteilung && e.mitteilung.id) {
+    // Mitteilungs-Ebene, aber kein Ortstermin mit Datum für diese Mitteilung: nie still den Termin einer anderen nennen – Lücke (Codex #41)
+    hinweise.push(`Die ${e.mitteilung.nr}. Mitteilung hat keinen Ortstermin mit Datum – in der Projektzentrale zuordnen; in 3. steht eine Lücke.`);
+    ob = [{ t: 'p', runs: ['Am ', { gap: '[Ortstermin]' }, ' fand eine Besichtigung der Schadenstelle statt.'] }];
   } else {
     // Termin 1 leer, aber weitere Termine (Codex-Review #38): nicht „fehlt“ schlechthin – nur das Feld „Ortstermin“ (Termin 1), das 3. nimmt
     if (!ortstermin && lkDaten.length) hinweise.push(P.ortstermine.length

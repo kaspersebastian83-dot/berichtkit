@@ -195,7 +195,16 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
 
     // ---------- 4: m1 beim Büro → nur Entwurf ----------
     assert.ok(s.sperren.some(x => /1\. Mitteilung ist schon beim Büro.*Zurückholen/.test(x)), 'B11'); assert.ok(!s.erstellen && s.laden, 'nur „Entwurf herunterladen“');
-    ok('m1 beim Büro → nur Entwurf, Hinweis auf „Zurückholen“ (B11)');
+    // „Zurückholen“ in der Projektzentrale, dann zurück ins Fenster: Speichern geht wieder, ohne neu zu öffnen (Codex #41); wieder übergeben → Entwurf
+    const VZ = `${OA}/_Spektron/Buero/vermerke/v-zurueck-m1.json`;
+    await schreib(VZ, JSON.stringify({ format: 'spektron-buerokit', version: 1, typ: 'vermerk', id: 'v-zurueck-m1', aufgabe: 'aufg-0001-m1', schritt: 'geloescht', wert: true, von: 'Ka', zeit: new Date().toISOString() }));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(() => S.mt && S.mt.fest === false && !document.getElementById('btnErstellen').hidden);
+    assert.ok((await stand(page)).sperren.every(x => !/schon beim Büro/.test(x)));
+    await loesche(VZ);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(() => S.mt && S.mt.fest === true && document.getElementById('btnErstellen').hidden);
+    ok('m1 beim Büro → nur Entwurf, Hinweis auf „Zurückholen“ (B11); nach dem Zurückholen und wieder Übergeben beim Zurückkommen ins Fenster richtig');
 
     // ---------- 5: Projektwechsel → Link-Teil weg ----------
     await page.evaluate(n => localStorage.setItem('test-wahl', n), D.ORDNER.E);
