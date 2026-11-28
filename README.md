@@ -240,11 +240,13 @@ Hat die Projektzentrale für ein Projekt **weitere Mitteilungen** angelegt (`_Pr
 - **Proben und Werte nur über den Laborauftrag** (`laborauftraege.js`, byte-gleich mit der Projektzentrale): Proben der Aufträge dieser
   Mitteilung, Prüfberichte wie die Projektzentrale (`Mitteilungen.pruefberichteFuer`). Ein Prüfbericht mit Proben beider Aufträge kommt in
   beide Berichte, je nur mit den eigenen Werten (gelbe Zeile). Proben ohne Auftrag (neu nach dem letzten Auftrag) in keinem Bericht (gelb).
-  Ist die Zuordnung gerade nicht sicher (ResultKit-Übernahme veraltet, Kennungen passen nicht zu LabelKit, LabelKit nicht lesbar): Speichern gesperrt mit Grund.
+  Ist die Zuordnung gerade nicht sicher (ResultKit-Übernahme veraltet, Kennungen passen nicht zu LabelKit, LabelKit nicht lesbar, Mitteilung ohne oder mit
+  unbekanntem Auftrag, LabelKit mit nur einem Auftrag bei einer weiteren Mitteilung): Speichern gesperrt mit Grund. Die 1. Mitteilung mit nur einem Auftrag: alle Proben, gelbe Zeile.
   Berichtsart, „Datum weicht ab“ und Stand bleiben über **alle** Proben des Projekts.
 - **Texte:** 3. Ortsbesichtigung mit den Terminen der Mitteilung („mit Probenahme“ je Termin); Brandgeruch nur in der Mitteilung mit Termin 1.
 - **Anlagen je Termin** wie die Projektzentrale (`bilddokuJeMitteilung`, `planJeMitteilung`, `wordJeMitteilung`): über alle Tage zuerst
-  „alle Termine“, sonst je Tag; Anlage Probenahme ohne Termin-Teil = Termin 1. Fehlt etwas → gelbe Zeile. Raumbuch/Wandansichten: „enthält Proben aller Ortstermine“.
+  „alle Termine“, sonst je Tag; Plan und Anlage Probenahme ohne Termin-Teil = Termin 1, nie für einen anderen Termin
+  (auch wenn es noch keine Datei mit Termin im Namen gibt). Mitteilung ohne Ortstermin: keine Anlage je Termin (gelb). Fehlt etwas → gelbe Zeile. Raumbuch/Wandansichten: „enthält Proben aller Ortstermine“.
 - **Eingaben je Mitteilung** unter `form.jeMitteilung.<id>` (Datum, Probenahmedatum, Auswahl, Anlagen, Probenehmer, Brand-Texte); projektweit
   bleiben Umfang, Brandort, Referenz und Angaben je Probe. Die 1. Mitteilung schreibt wie bisher oben.
 - **`_BerichtKit.json`:** Einträge in `berichte` zusätzlich mit `mitteilungId` und `titel`; oben nichts Neues, Version bleibt 1 (1.27.0 liest und schreibt weiter).

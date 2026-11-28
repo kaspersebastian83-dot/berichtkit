@@ -55,10 +55,16 @@ fall('P22 (neu, ohne Auftrag) in keiner Mitteilung, gelbe Zeile nennt sie (B3); 
   assert.ok(nn.m.hinweise.some(h => /Noch nicht alle Ergebnisse da: Auftrag 2: 8 von 8 offen/.test(h)));
 });
 
-fall('Ein Auftrag (keine Kennung in LabelKit) → kein Filter, dieselben Objekte (K15)', () => {
+fall('Ein Auftrag (keine Kennung in LabelKit): ohne Ebene kein Filter (K15); mit Ebene 1. Mitteilung alle Proben mit Zeile, weitere nur Entwurf (Review 1)', () => {
   const lk = D.lk('E'), erg = D.fix('ergebnisse-2.7.0-E.json'), pj = D.pj('A');
-  const mt = BM.bestimmen({ pj, link: 'm2', word: [], aufgaben: [] });
-  assert.equal(BM.filter({ pj, lk, erg, ergStand: ST, mt }), null);
+  const m2 = BM.filter({ pj, lk, erg, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm2', word: [], aufgaben: [] }) });
+  assert.ok(m2.sperren.some(x => /^In LabelKit gibt es nur einen Laborauftrag – BerichtKit weiß nicht, welche Proben zur 2\. Mitteilung gehören; nur Entwurf/.test(x)));
+  assert.equal(m2.lk.proben, lk.proben, 'Proben nicht gefiltert');
+  const m1 = BM.filter({ pj, lk, erg, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm1', word: [], aufgaben: [] }) });
+  assert.deepEqual(m1.sperren, []); assert.ok(m1.hinweise.some(h => /^In LabelKit gibt es nur einen Laborauftrag – alle Proben stehen in dieser 1\. Mitteilung/.test(h)));
+  const nurEine = D.pj('A'); nurEine.weitereMitteilungen = nurEine.weitereMitteilungen.slice(0, 1);
+  const e1 = BM.bestimmen({ pj: nurEine, link: 'm1', word: [], aufgaben: [] });
+  if (e1) assert.equal(BM.filter({ pj: nurEine, lk, erg, ergStand: ST, mt: e1 }), null, 'eine Mitteilung mit Termin 1: dieselben Objekte');
   assert.equal(BM.filter({ pj: D.pj('E'), lk, erg, ergStand: ST, mt: null }), null, 'ohne Ebene');
   assert.equal(BM.bestimmen({ pj: D.pj('E'), word: [] }), null, 'Projekt E: keine Ebene');
   assert.equal(BM.bestimmen({ pj: D.pj('A', { mitteilungen: false }), word: [] }), null, 'ohne weitereMitteilungen keine Ebene');
@@ -208,6 +214,57 @@ fall('Kein Filter ohne Mitteilungs-Ebene: Brand- und Asbestbericht wie bis 1.27.
   assert.equal(JSON.stringify(T.bericht(e)), JSON.stringify(T.bericht({ ...e })), 'gleich');
   const m = T.bericht(e);
   assert.match(m.abschnitte[3].inhalt.map(x => tx(x.runs)).join(' '), /PAK-Belastung wurden 13 Wischproben/, 'wie heute: alle Proben');
+});
+
+fall('Review/Codex: Mitteilung ohne oder mit unbekanntem Laborauftrag → nur Entwurf; ohne Ortstermin keine Anlage je Termin', () => {
+  const ohneA = D.pj('A'); ohneA.weitereMitteilungen[1].auftraege = [];
+  let a = bericht('A', { pj: ohneA, link: 'm2' });
+  assert.ok(a.m.sperren.some(x => /^Die 2\. Mitteilung ist keinem Laborauftrag zugeordnet – in der Projektzentrale zuordnen; bis dahin nur Entwurf\.$/.test(x)));
+  const a99 = D.pj('A'); a99.weitereMitteilungen[1].auftraege = ['a99'];
+  a = bericht('A', { pj: a99, link: 'm2' });
+  assert.ok(a.m.sperren.some(x => /ist der 2\. Mitteilung zugeordnet, gibt es in LabelKit aber nicht \(mehr\).*nur Entwurf/.test(x)), a.m.sperren.join(' / '));
+  const ohneT = D.pj('A'); ohneT.weitereMitteilungen[1].termine = [];
+  const mt = BM.bestimmen({ pj: ohneT, link: 'm2', word: [], aufgaben: [] });
+  const r = BM.anlagenWahl(mt, { pj: ohneT, fotos: [{ name: `Bilddokumentation_${D.NR.A}_Teststadt_${D.T2}.pdf`, t: 1 }], plaene: [{ name: `Probenplan ${D.ORDNER.A} - EG.pdf`, t: 1 }], labor: [], fk: null, bk: [], ordnerName: D.ORDNER.A, projektNr: D.NR.A, mitteilungen: [], protokoll: '' }, A);
+  assert.deepEqual(r.wahl, { bilddoku: null, probenplan: null, ergebniskarte: null, probenahme: null });
+  assert.ok(r.hinweise.includes('Die 2. Mitteilung ist keinem Ortstermin zugeordnet – Bilddokumentation, Probenplan und Anlage Probenahme werden nicht vorgeschlagen. In der Projektzentrale zuordnen.'));
+});
+
+fall('Review K10: nur Dateien ohne Termin im Namen → für Termin 1, für die 2. Mitteilung „fehlt“ (nie still die von Termin 1)', () => {
+  const O = D.ORDNER.A, pj = D.pj('A'), ms = iso => Date.parse(iso);
+  const e = { pj, fotos: [], plaene: [{ name: `Probenplan ${O} - EG.pdf`, t: ms('2026-08-13T10:00:00') }], labor: [], fk: null, bk: [], ordnerName: O, projektNr: D.NR.A,
+    mitteilungen: [{ name: '26-0999_Anlage-3_Probenahme_2026-08-13.docx', t: ms('2026-08-13T11:00:00') }], protokoll: '' };
+  const r2 = BM.anlagenWahl(BM.bestimmen({ pj, link: 'm2', word: [], aufgaben: [] }), e, A);
+  assert.equal(r2.wahl.probenplan, null); assert.equal(r2.wahl.probenahme, null);
+  assert.ok(r2.hinweise.includes('Probenplan: Plan für 20.08. fehlt – nicht im Bericht.'), r2.hinweise.join(' / '));
+  assert.ok(r2.hinweise.includes('Anlage Probenahme für den 20.08. fehlt – die vorhandene gehört zu einem anderen Termin und kommt nicht in den Bericht.'));
+  const g = A.erkennen({ ordnerName: O, projektNr: D.NR.A, fotos: [], plaene: e.plaene, mitteilungen: e.mitteilungen, wahl: r2.wahl });
+  assert.equal(g.probenplan, undefined); assert.equal(g.probenahme, undefined);
+  const r1 = BM.anlagenWahl(BM.bestimmen({ pj, link: 'm1', word: [], aufgaben: [] }), e, A);
+  assert.deepEqual(r1.wahl.probenplan.dateien, [`Pläne/Probenplan ${O} - EG.pdf`]); assert.deepEqual(r1.wahl.probenahme.dateien, ['Mitteilungen/26-0999_Anlage-3_Probenahme_2026-08-13.docx']);
+  assert.ok(!r1.hinweise.some(h => /hat keinen Termin im Namen/.test(h)));
+  const jung = { ...e, plaene: [{ name: `Probenplan ${O} - EG.pdf`, t: ms('2026-08-25T10:00:00') }] };
+  assert.ok(BM.anlagenWahl(BM.bestimmen({ pj, link: 'm1', word: [], aufgaben: [] }), jung, A).hinweise.some(h => /^Probenplan: „.* - EG\.pdf“ hat keinen Termin im Namen, ist aber nach dem 20\.08\.2026 entstanden/.test(h)), 'K11 auch ohne Termin-Dateien');
+});
+
+fall('Review 6: stornierte Probe im gemischten Prüfbericht heißt nicht „ohne Laborauftrag“', () => {
+  const lk = D.lk('B'); lk.proben.find(p => p._nr === 3).storniert = true;
+  const b1 = bericht('B', { link: 'm1', word: [], lk });
+  const h = b1.m.hinweise.filter(x => /^Prüfbericht AR-26-0003-01/.test(x));
+  assert.equal(h.length, 1); assert.doesNotMatch(h[0], /ohne Laborauftrag/); assert.match(h[0], /Auftrag 2 \(P14–P21\)/);
+});
+
+fall('Codex #97: Bilddoku nach dem Datum im Namen – fehlender Teil wird erkannt; vermerkte Bilddoku prüft Fotos und Deckblatt (o15)', () => {
+  const M = require('../mitteilungen.js'), pj = D.pj('A'), l = M.liste(pj, [], []);
+  const teil = { name: `Bilddokumentation_${D.NR.A}_Teststadt_${D.T2}_Teil_1_von_2.pdf`, t: 5 };
+  const z = M.bilddokuJeMitteilung(l.mitteilungen.find(x => x.eintrag && x.eintrag.id === 'm2'), l, { pj, fotos: [teil], fk: null, projektNr: D.NR.A }, A, { fund: true });
+  assert.equal(z[0].fund.unvollstaendig, true); assert.match(z[0].fund.grund, /^Teil fehlt/);
+  const fk = D.fk('A'); fk.bilddokus.t2.bestand = ['P14_EG_Wand.jpg'];
+  const name = fk.bilddokus.t2.dateien[0], e = { pj, fotos: [{ name, t: Date.parse('2026-08-21T10:00:00Z') }], fk, projektNr: D.NR.A, bilder: [{ name: 'P14_EG_Wand.jpg' }, { name: 'P15_EG_Decke.jpg' }], projekt: {} };
+  const m2 = l.mitteilungen.find(x => x.eintrag && x.eintrag.id === 'm2');
+  const k = M.bilddokuJeMitteilung(m2, l, e, A, { fund: true })[0].fund;
+  assert.equal(k.veraltet, true); assert.match(k.grund, /seit der PDF neu in „Fotos“: „P15_EG_Decke\.jpg“/);
+  assert.equal(M.bilddokuJeMitteilung(m2, l, { ...e, bilder: undefined }, A, { fund: true })[0].fund.veraltet, false, 'ohne Fotos wie bisher');
 });
 
 console.log(`${n} Fälle bestanden.`);

@@ -137,19 +137,38 @@ function filter(o) {
     if (kennungen.some(k => LA.auftragNr(k) >= 2)) return { lk: o.lk, erg: o.erg, lkL: null, lage: null, ids: null, sperren: [`Laboraufträge gerade nicht zuzuordnen: ${M.GRUND.labelkit} – nur Entwurf.`], hinweise, brandgeruch: true };
     return null;
   }
-  if (!lkL.mehrere) return null;   // ein Auftrag: alles wie bis 1.27.0 (keine Kennung in LabelKit → kein Filter, wie ResultKit und Projektzentrale)
+  // B8 auch ohne Filter über den Auftrag: Brandgeruch nur in der Mitteilung mit Termin 1
+  const brandgeruch = !!(mt.eintrag.termine || []).includes('t1');
+  const mitT1 = mt.l.mitteilungen.filter(x => x.eintrag && Array.isArray(x.eintrag.termine) && x.eintrag.termine.includes('t1')).sort((a, b) => a.nr - b.nr)[0];
+  const ohneBrandgeruch = lk => {
+    if (brandgeruch || !Array.isArray(lk.brandgeruchProben) || !lk.brandgeruchProben.some(p => p && !p.storniert)) return lk;
+    hinweise.push(`Brandgeruch-Prüfung gehört zur ${mitT1 ? mitT1.nr + '. Mitteilung' : 'Mitteilung mit dem ersten Ortstermin'} – hier nicht im Bericht.`);
+    return { ...lk, brandgeruchProben: [] };
+  };
+  const proben = NUMMERIERT.some(k => Array.isArray(o.lk[k]) && o.lk[k].some(p => p && typeof p === 'object' && !p.storniert));
+  const weitere = mt.l.mitteilungen.filter(x => x.eintrag).length > 1;
+  if (!lkL.mehrere) {
+    // ein Auftrag (keine Kennung in LabelKit): Proben lassen sich nicht nach Mitteilungen trennen – nie still alle in eine weitere Mitteilung
+    // (unabhängiges Review, Befund 1). Die erste Mitteilung bekommt wie bisher alle, mit Zeile; jede weitere nur Entwurf.
+    if (!weitere || !proben) return brandgeruch ? null : { lk: ohneBrandgeruch(o.lk), erg: o.erg, lkL, lage: null, ids: null, sperren, hinweise, brandgeruch };
+    if (mt.erste) hinweise.push(`In LabelKit gibt es nur einen Laborauftrag – alle Proben stehen in dieser ${mt.nr}. Mitteilung. Gehören Proben zu einer anderen Mitteilung, in LabelKit einen Nachauftrag anlegen.`);
+    else sperren.push(`In LabelKit gibt es nur einen Laborauftrag – BerichtKit weiß nicht, welche Proben zur ${mt.nr}. Mitteilung gehören; nur Entwurf. In LabelKit einen Nachauftrag anlegen und in der Projektzentrale zuordnen.`);
+    return { lk: ohneBrandgeruch(o.lk), erg: o.erg, lkL, lage: null, ids: null, sperren, hinweise, brandgeruch };
+  }
   const lage = lageVon(lkL, o.erg, o.ergStand);
   const v = M.auftraegeVon(mt.m, lage), ids = v ? v.ids : new Set();
+  // Mitteilung ohne (bekannten) Laborauftrag bei mehreren Aufträgen: nur Entwurf – sonst kämen still alle Proben oder gar keine Werte hinein
+  // (Review Befund 3, Codex #41)
+  for (const id of (v ? v.unbekannt : [])) sperren.push(`${lage.name(id)} ist der ${mt.nr}. Mitteilung zugeordnet, gibt es in LabelKit aber nicht (mehr) – in der Projektzentrale prüfen; bis dahin nur Entwurf.`);
   if (!ids.size) {
-    hinweise.push(`Die ${mt.nr}. Mitteilung ist keinem Laborauftrag zugeordnet – in der Projektzentrale zuordnen. Bis dahin stehen alle Proben im Bericht.`);
-    return { lk: o.lk, erg: o.erg, lkL, lage, ids: null, sperren, hinweise, brandgeruch: true };
+    sperren.push(`Die ${mt.nr}. Mitteilung ist keinem Laborauftrag zugeordnet – in der Projektzentrale zuordnen; bis dahin nur Entwurf.`);
+    return { lk: ohneBrandgeruch(o.lk), erg: o.erg, lkL, lage, ids: null, sperren, hinweise, brandgeruch };
   }
-  for (const id of v.unbekannt) hinweise.push(`${lage.name(id)} ist der ${mt.nr}. Mitteilung zugeordnet, gibt es in LabelKit aber nicht (mehr) – in der Projektzentrale prüfen.`);
   // B4: Zuordnung nicht sicher (Übernahme veraltet, Kennungen ≠, Ergebnisdatei nicht lesbar) → nur Entwurf. Ohne Übernahme gibt es keine
   // Werte, die falsch zugeordnet werden könnten – dann nur LabelKit (Entscheidung im Bau).
   if (!lage.ok && lage.grundArt !== 'keine') sperren.push(`Laboraufträge gerade nicht sicher zuzuordnen: ${lage.grund} – nur Entwurf.`);
   const eigen = p => ids.has(lkL.von(p));
-  const lk = JSON.parse(JSON.stringify(o.lk));
+  const lk = ohneBrandgeruch(JSON.parse(JSON.stringify(o.lk)));
   const weg = [];
   for (const k of NUMMERIERT) if (Array.isArray(lk[k])) lk[k] = lk[k].filter(p => { const ja = !!p && typeof p === 'object' && eigen(p); if (!ja && p && !p.storniert) weg.push(p); return ja; });
   // B3: neue Proben (noch in keinem Laborauftrag) stehen in keiner Mitteilung – sagen, nie still weglassen
@@ -157,18 +176,16 @@ function filter(o) {
   // Aufträge, die zu keiner Mitteilung gehören, nennen (in der Projektzentrale „zuordnen …“)
   const frei = M.frei(mt.l, lage, o.pj);
   for (const a of (frei && frei.auftraege) || []) hinweise.push(`Laborauftrag ${a.nr}${a.proben.length ? ` (${LA.nrListeText(a.proben)})` : ''} gehört zu keiner Mitteilung – nicht in diesem Bericht; in der Projektzentrale zuordnen.`);
-  // B8: Brandgeruch nur in der Mitteilung mit Termin 1 (LabelKit kennt eine Brandgeruch-Runde je Projekt, ohne Auftrag und ohne Probenahmedatum)
-  const mitT1 = mt.l.mitteilungen.filter(x => x.eintrag && Array.isArray(x.eintrag.termine) && x.eintrag.termine.includes('t1')).sort((a, b) => a.nr - b.nr)[0];
-  const brandgeruch = !!(mt.eintrag.termine || []).includes('t1');
-  if (!brandgeruch && Array.isArray(lk.brandgeruchProben) && lk.brandgeruchProben.some(p => p && !p.storniert)) {
-    hinweise.push(`Brandgeruch-Prüfung gehört zur ${mitT1 ? mitT1.nr + '. Mitteilung' : 'Mitteilung mit dem ersten Ortstermin'} – hier nicht im Bericht.`);
-    lk.brandgeruchProben = [];
-  }
+  // B8 (Brandgeruch nur in der Mitteilung mit Termin 1) steht oben in ohneBrandgeruch – LabelKit kennt eine Runde je Projekt, ohne Auftrag
   // Prüfberichte: nur die eigenen Proben; ein Bericht ohne eigene Probe fällt weg, einer mit gemischten Proben bleibt mit den eigenen Werten
   let erg = o.erg;
   if (erg) {
     erg = JSON.parse(JSON.stringify(o.erg));
-    const kenn = l => lkL.kennungJe[gross(l)] || '';
+    // Kennung je Probe nach LabelKits Regel für alle Proben der Datei – auch stornierte und Rückstellproben (die zählt kennungJe nicht;
+    // sonst stünden sie in der Zeile als „ohne Laborauftrag“, Review Befund 6)
+    const vonJe = new Map();
+    for (const k of NUMMERIERT) for (const p of (Array.isArray(o.lk[k]) ? o.lk[k] : [])) { const l = labelVon(p); if (l && !vonJe.has(l)) vonJe.set(l, lkL.von(p) || ''); }
+    const kenn = l => lkL.kennungJe[gross(l)] || vonJe.get(gross(l)) || '';
     erg.berichte = (erg.berichte || []).filter(b => b && typeof b === 'object').map(b => {
       const alle = Array.isArray(b.proben) ? b.proben : [], mein = alle.filter(p => p && ids.has(kenn(p.label)));
       const andere = alle.filter(p => p && !ids.has(kenn(p.label)));
@@ -212,20 +229,27 @@ function anlagenWahl(mt, e, A) {
     if (z.fehlt && z.grund) hinweise.push(/gibt es nicht mehr$/.test(z.grund) ? `${titel}: ${z.grund} (Ortstermin in der Projektzentrale entfernt).`
       : /^fehlt für/.test(z.grund) ? `${titel} ${z.grund} – nicht im Bericht. In ${app} für diesen Termin erstellen.` : /übergeben$/.test(z.grund) ? `${titel}: ${z.grund}.` : `${titel}: ${z.grund} – nicht im Bericht.`);
     if (z.warnung) hinweise.push(`${titel}: ${z.warnung}.`); } };
-  if (mt.eintrag.termine && mt.eintrag.termine.length) {
-    const b = M.bilddokuJeMitteilung(mt.m, mt.l, e, A, { fund: true });
-    wahl.bilddoku = funde(b);
-    sagen(b, 'Bilddokumentation', 'FotoKit');
+  // Ohne Ortstermin keine Anlage je Termin – ausdrücklich null, sonst suchte erkennen() wie bis 1.27.0 die neueste eines beliebigen Termins (Codex #41)
+  if (!Array.isArray(mt.eintrag.termine) || !mt.eintrag.termine.length) {
+    for (const art of ['bilddoku', 'probenplan', 'ergebniskarte', 'probenahme']) wahl[art] = null;
+    hinweise.push(`Die ${mt.nr}. Mitteilung ist keinem Ortstermin zugeordnet – Bilddokumentation, Probenplan und Anlage Probenahme werden nicht vorgeschlagen. In der Projektzentrale zuordnen.`);
+    return { wahl, hinweise };
   }
+  const b = M.bilddokuJeMitteilung(mt.m, mt.l, e, A, { fund: true });
+  wahl.bilddoku = funde(b);
+  sagen(b, 'Bilddokumentation', 'FotoKit');
+  // immer je Tag (o.immer): auch ohne Datei mit Termin im Namen – ohne Zusatz gilt als Termin 1, für einen anderen Tag „fehlt“ (Review K10)
   for (const art of ['probenplan', 'ergebniskarte']) {
-    const z = M.planJeMitteilung(mt.m, mt.l, e, A, { art, fund: true });
-    if (!z) continue;
+    const z = M.planJeMitteilung(mt.m, mt.l, e, A, { art, fund: true, immer: true }) || [];
     wahl[art] = funde(z);
     // fehlt ist nur beim Probenplan (feste Anlage) einen Hinweis wert; die Ergebniskarte ist optional
     if (art === 'probenplan') sagen(z, 'Probenplan', 'PlanKit'); else sagen(z.filter(x => !x.fehlt || x.schonUebergeben), 'Ergebniskarte', 'PlanKit');
   }
-  const w = M.wordJeMitteilung(mt.m, mt.l, e, A, { fund: true });
-  if (w) wahl.probenahme = funde(w);
+  const w = M.wordJeMitteilung(mt.m, mt.l, e, A, { fund: true, immer: true }) || [];
+  wahl.probenahme = funde(w);
+  // Anlage Probenahme ist optional – sagen nur, wenn es eine gibt, aber keine für diese Mitteilung (nie still die eines anderen Termins)
+  if (!wahl.probenahme && A.wordFinden('probenahme', e.mitteilungen || [], e.protokoll || null, e.plan || null))
+    for (const x of w.filter(x => x.fehlt && x.planFuer)) hinweise.push(`Anlage Probenahme für ${x.planFuer === 'alle Termine' ? 'alle Termine' : 'den ' + x.planFuer} fehlt – die vorhandene gehört zu einem anderen Termin und kommt nicht in den Bericht.`);
   // K11 (PlanKit P11): eine Datei ohne Termin im Namen gilt als Termin 1 – ist sie jünger als ein späterer Ortstermin, kam sie vielleicht aus
   // einem noch offenen älteren PlanKit-Fenster (bis 2.6.3) und zeigt den falschen Tag. Nur Hinweis, sperrt nichts.
   const spaeter = M.termine(e.pj).slice(1).map(t => t.datum).filter(Boolean).sort().shift();

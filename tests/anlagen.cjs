@@ -503,6 +503,13 @@ fall('Audit m9: Bilddokumentation eines anderen Projekts nie Anlage; ohne Nummer
     const k = A.zusammenlegen([a, b]);
     assert.deepEqual(k.dateien, ['Pläne/a.pdf', 'Pläne/b.pdf']); assert.equal(k.veraltet, true); assert.equal(k.grund, 'Plan in PlanKit nach dem Export geändert'); assert.equal(k.key, 'a@1+b@2'); assert.equal(k.t, 2);
     assert.equal(A.zusammenlegen([a, { ...b, veraltet: null, grund: 'nicht prüfbar' }]).veraltet, null);
+    // Anlagen-Nr. im Dokument (Codex #97): gleich → bleibt; verschieden oder eine ohne → -1 mit allen Angaben, zusammenstellen meldet es
+    const n2 = { ...a, nrImDokument: 2, nrQuelle: 'Anlage 2' };
+    assert.equal(A.zusammenlegen([n2, { ...b, nrImDokument: 2, nrQuelle: 'Anlage 2' }]).nrImDokument, 2);
+    let z = A.zusammenlegen([n2, { ...b, nrImDokument: 3, nrQuelle: 'Anlage 3' }]); assert.equal(z.nrImDokument, -1); assert.equal(z.nrQuelle, 'Anlage 2 / Anlage 3');
+    z = A.zusammenlegen([{ ...n2, art: 'bilddoku' }, { ...b, art: 'bilddoku' }]); assert.equal(z.nrImDokument, -1); assert.equal(z.nrQuelle, 'Anlage 2 / ohne Anlagen-Nr.');
+    const Z = A.zusammenstellen({ profil: 'brand', pruefberichte: [], gefunden: { bilddoku: { ...z, veraltet: false } }, ohnePruefbericht: true });
+    assert.ok(Z.hinweise.some(h => /^Bilddokumentation trägt „Anlage 2 \/ ohne Anlagen-Nr\.“, im Bericht ist sie Anlage 1/.test(h)), Z.hinweise.join(' / '));
   });
   fall('1.28 erkennen mit wahl: Fund je Art übernommen, null = für diese Mitteilung nicht gefunden; ohne wahl wie 1.27.0', () => {
     const e = { ordnerName: 'x', fotos: [], plaene: [], mitteilungen: [ohne, t2], plan };

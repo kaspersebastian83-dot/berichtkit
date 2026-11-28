@@ -7,7 +7,7 @@
 const APP_VERSION = '1.28.0';
 const APP_DATE = '28.11.2026';
 const CHANGELOG = [
-  ['1.28.0', '28.11.2026', 'Bericht je Mitteilung (mehrere Ortstermine und Laboraufträge, Stufe 4): Hat die Projektzentrale für ein Projekt mehrere Mitteilungen angelegt, weiß BerichtKit jetzt, für welche es schreibt – aus dem Link der Projektzentrale, sonst oben über „Für welche Mitteilung?“ (vorgewählt: die nächste ohne Word-Datei, sonst die neueste, die nicht beim Büro ist). Darunter steht der Bezug, z. B. „2. Mitteilung · Bezug: Termin 20.08. (Nachbeprobung) · Auftrag 2 (P14–P21)“. Die Nummer kommt aus der Projektzentrale. In den Bericht kommen nur die Proben und Prüfberichte der Laboraufträge dieser Mitteilung – ein Prüfbericht mit Proben beider Runden nur mit den eigenen Werten, dazu eine gelbe Zeile. Neue Proben, die noch keinem Laborauftrag angehören, stehen in keiner Mitteilung (gelbe Zeile). Kann BerichtKit die Laboraufträge gerade nicht sicher zuordnen (z. B. ResultKit-Übernahme veraltet), geht nur der Entwurf. Abschnitt 3 nennt die Ortstermine der Mitteilung („Am 20.08.2026 fand eine Besichtigung der Schadenstelle mit Probenahme statt.“; bei zwei Terminen „Am 12.08.2026 und am 20.08.2026 fanden Besichtigungen … statt“). Bilddokumentation, Probenplan, Ergebniskarte und Anlage Probenahme werden je Termin gewählt – mit derselben Rechnung wie die Projektzentrale, über alle Termine zuerst die Fassung „alle Termine“; fehlt etwas, sagt es eine gelbe Zeile. Die Brandgeruch-Prüfung steht nur in der Mitteilung mit dem ersten Ortstermin. Eigene Eingaben (Texte, Anwesende, Gefahrenbereich, abgewählte Proben, Anlagen-Haken, Datum, Sanierungsvorschlag/Untersuchungsbericht) gelten je Mitteilung; Labor, Versicherer, Deckblatt, Auftraggeber im Satz und Unterschriften fürs Projekt. Ist die Mitteilung schon beim Büro, gibt es nur „Entwurf herunterladen“ (Ändern über „Zurückholen“ in der Projektzentrale). „Ans Büro übergeben →“ und „Gegenlesen“ führen zu genau dieser Mitteilung zurück. Die Berichtsart bleibt je Projekt. Auch ohne mehrere Mitteilungen: Offene Asbestproben haben in der Probenliste immer ein Kästchen zum Abwählen (auch wenn es noch kein Asbestergebnis gibt), und bei zwei Laboraufträgen mit nur einer Mitteilung fragt eine gelbe Zeile, ob der zweite Auftrag hierher gehört. Ein Projekt mit einer Mitteilung sieht aus wie bisher.'],
+  ['1.28.0', '28.11.2026', 'Bericht je Mitteilung (mehrere Ortstermine und Laboraufträge, Stufe 4): Hat die Projektzentrale für ein Projekt mehrere Mitteilungen angelegt, weiß BerichtKit jetzt, für welche es schreibt – aus dem Link der Projektzentrale, sonst oben über „Für welche Mitteilung?“ (vorgewählt: die nächste ohne Word-Datei, sonst die neueste, die nicht beim Büro ist). Darunter steht der Bezug, z. B. „2. Mitteilung · Bezug: Termin 20.08. (Nachbeprobung) · Auftrag 2 (P14–P21)“. Die Nummer kommt aus der Projektzentrale. In den Bericht kommen nur die Proben und Prüfberichte der Laboraufträge dieser Mitteilung – ein Prüfbericht mit Proben beider Runden nur mit den eigenen Werten, dazu eine gelbe Zeile. Neue Proben, die noch keinem Laborauftrag angehören, stehen in keiner Mitteilung (gelbe Zeile). Kann BerichtKit die Laboraufträge gerade nicht sicher zuordnen (z. B. ResultKit-Übernahme veraltet, die Mitteilung ist keinem oder einem unbekannten Auftrag zugeordnet, oder LabelKit kennt nur einen Auftrag und es ist nicht die 1. Mitteilung), geht nur der Entwurf. Abschnitt 3 nennt die Ortstermine der Mitteilung („Am 20.08.2026 fand eine Besichtigung der Schadenstelle mit Probenahme statt.“; bei zwei Terminen „Am 12.08.2026 und am 20.08.2026 fanden Besichtigungen … statt“). Bilddokumentation, Probenplan, Ergebniskarte und Anlage Probenahme werden je Termin gewählt – mit derselben Rechnung wie die Projektzentrale, über alle Termine zuerst die Fassung „alle Termine“; ohne Termin im Namen gilt eine Datei als Termin 1, nie für einen anderen Termin; fehlt etwas, sagt es eine gelbe Zeile. Die Brandgeruch-Prüfung steht nur in der Mitteilung mit dem ersten Ortstermin. Eigene Eingaben (Texte, Anwesende, Gefahrenbereich, abgewählte Proben, Anlagen-Haken, Datum, Sanierungsvorschlag/Untersuchungsbericht) gelten je Mitteilung; Labor, Versicherer, Deckblatt, Auftraggeber im Satz und Unterschriften fürs Projekt. Ist die Mitteilung schon beim Büro, gibt es nur „Entwurf herunterladen“ (Ändern über „Zurückholen“ in der Projektzentrale). „Ans Büro übergeben →“ und „Gegenlesen“ führen zu genau dieser Mitteilung zurück. Wurden die Angaben zuletzt mit einer älteren BerichtKit-Fassung gespeichert, sagt es eine gelbe Zeile. Die Berichtsart bleibt je Projekt. Auch ohne mehrere Mitteilungen: Offene Asbestproben haben in der Probenliste immer ein Kästchen zum Abwählen (auch wenn es noch kein Asbestergebnis gibt), und bei zwei Laboraufträgen mit nur einer Mitteilung fragt eine gelbe Zeile, ob der zweite Auftrag hierher gehört. Ein Projekt mit einer Mitteilung sieht aus wie bisher.'],
   ['1.27.0', '28.11.2026', 'Probenpläne mit Ortstermin im Namen (Vorbereitung für PlanKit 2.7.0): Ein Plan „Probenplan … - Termin 20.08.2026.pdf“ (oder „… - alle Termine.pdf“) gilt nie mehr als Geschoss. Liegen Pläne für mehrere Ortstermine in „Pläne“, hakt BerichtKit keinen davon vor – die Anlagenliste nennt alle und schlägt den neuesten vor („bitte wählen“). Pläne verschiedener Termine werden nie gemischt, Pläne anderer Projekte nie genommen. Ein eigener Plan, dessen Termin im Namen nicht lesbar ist (z. B. „… - 2. Termin.pdf“ oder „Termin 20.8.2026“), wird keinem Termin zugeordnet – der Hinweis nennt ihn. Ist ein Termin-Plan älter als die PlanKit-Datei, heißt der Hinweis „… – prüfen, ob dieser Termin betroffen ist“ (nur Hinweis, sperrt nichts). Ohne solche Pläne ändert sich nichts.'],
   ['1.26.1', '28.11.2026', 'Brandbericht mit mehreren Ortsterminen: Steht in LabelKit kein Probenahmedatum (keine LabelKit-Datei oder Proben ohne Datum), bleibt in 3. „… mit Probenahme statt“ stehen, aber eine gelbe Zeile bittet, das zu prüfen. Nur Hinweis, sperrt nichts. Mit einem Ortstermin ändert sich nichts.'],
   ['1.26.0', '28.11.2026', 'Mehrere Ortstermine: Die gelbe Zeile zum Probenahmedatum (Brandbericht 3. und Asbestbericht „Probenahme durch uns“) vergleicht die LabelKit-Daten jetzt mit allen Ortsterminen der Projektzentrale (Termin 1 und „+ Weiterer Ortstermin“). Passt jedes Datum zu einem der Termine, gibt es keine Zeile mehr; sonst nennt sie nur die Daten, die zu keinem Termin passen, und alle Termine („… passt zu keinem Ortstermin der Projektzentrale (12.08.2026, 20.08.2026) – bitte prüfen.“). Ist nur der erste Ortstermin leer, aber ein weiterer eingetragen, sagt der Brandbericht „Der erste Ortstermin (Feld „Ortstermin“) fehlt …“ statt „Ortstermin fehlt …“. Mit einem Ortstermin bleibt alles wie bisher. Nur Hinweis, sperrt nichts. Der Satz „Am … fand eine Besichtigung statt“ nennt weiter den ersten Ortstermin – bei mehreren Ortsterminen ohne „mit Probenahme“, wenn laut LabelKit an diesem Tag keine Probe genommen wurde.'],
@@ -615,7 +615,7 @@ async function anlagenLesen() {
   let wahl = null; S.anlagenMt = null;
   if (S.mt && BM) {
     const lage = BM.lageVon(S.lk && LAU ? LAU.lesen(S.lk) : null, S.erg, S.ergStand);
-    const e = { pj: S.pj, fotos, plaene, labor, fk: S.fk, bk: (S.zustand && S.zustand.berichte) || [], plan, ordnerName: dir.name, projektNr: S.ordner && S.ordner.nr, lage, mitteilungen, protokoll };
+    const e = { pj: S.pj, fotos, plaene, labor, fk: S.fk, bk: (S.zustand && S.zustand.berichte) || [], plan, ordnerName: dir.name, projektNr: S.ordner && S.ordner.nr, lage, mitteilungen, protokoll, bilder, projekt: S.pj };
     const r = BM.anlagenWahl(S.mt, e, BerichtAnlagen);
     wahl = r.wahl; S.anlagenMt = { hinweise: r.hinweise };
   }
@@ -698,11 +698,13 @@ function mtBueroSperre() {
 function mtBereinigen(roh, alt) {
   const mt = S.mt, ctx = bereinigenCtx(alt, S.zustand.berichte);
   if (!mt) return V.formBereinigen(roh, ctx);
-  const ersteNr = Math.min(...mt.l.mitteilungen.filter(x => x.eintrag).map(x => x.eintrag.nr));
-  const r = V.formBereinigen(roh, { ...ctx, naechste: ersteNr });
+  // Je Mitteilung nur mit ihren eigenen gespeicherten Berichten – zwei Mitteilungen dürfen dasselbe Berichtsdatum tragen (Review 7, Codex #41)
+  const erste = mt.l.mitteilungen.filter(x => x.eintrag).sort((a, b) => a.eintrag.nr - b.eintrag.nr)[0], ersteNr = erste ? erste.eintrag.nr : 1;
+  const nurVon = (id, nr) => (S.zustand.berichte || []).filter(b => b && (b.mitteilungId ? b.mitteilungId === id : +b.mitteilung === nr));
+  const r = V.formBereinigen(roh, { ...ctx, naechste: ersteNr, berichte: nurVon(erste ? erste.eintrag.id : '', ersteNr) });
   const JK = BM.JE_KEY, je = !mt.erste && r.form[JK] && typeof r.form[JK] === 'object' ? r.form[JK][mt.id] : null;
   if (je && typeof je === 'object') {
-    const r2 = V.formBereinigen(je, { ...ctx, alt: false, naechste: mt.nr });
+    const r2 = V.formBereinigen(je, { ...ctx, alt: false, naechste: mt.nr, berichte: nurVon(mt.id, mt.nr) });
     r.form = { ...r.form, [JK]: { ...r.form[JK], [mt.id]: r2.form } };
     r.entfernt.push(...r2.entfernt.map(k => [JK, mt.id, k].join('\u0000'))); r.hinweise.push(...r2.hinweise);
   }
@@ -773,11 +775,21 @@ async function formStart() {
   // Ausdrücklich gewählte Berichtsart sofort schreiben (nicht erst nach 900 ms – das Fenster könnte gleich wieder zugehen)
   if (artMerken) artMerkenJetzt(w.art);
   for (const h of r.hinweise) S.meldungen.push(h);
+  // K5 (Review 5): mit mehreren Mitteilungen und zuletzt von BerichtKit vor 1.28.0 gespeichert – dort galten alle Eingaben fürs ganze Projekt,
+  // Eingaben für eine weitere Mitteilung stehen dann bei der 1. Mitteilung
+  const mitVon = geteilt && geteilt.datei ? /^BerichtKit (\d+)\.(\d+)\./.exec(String(geteilt.datei.geaendertMit || '')) : null;
+  if (S.mt && mitVon && (+mitVon[1] < 1 || (+mitVon[1] === 1 && +mitVon[2] < 28)) && S.mt.l.mitteilungen.filter(x => x.eintrag).length > 1)
+    S.meldungen.push(`Die Angaben zum Bericht wurden zuletzt mit ${geteilt.datei.geaendertMit}${geteilt.von ? ` (${geteilt.von})` : ''} gespeichert – dort galten sie fürs ganze Projekt. Was damit für eine weitere Mitteilung eingegeben wurde, steht jetzt bei der 1. Mitteilung – bitte prüfen. Alle BerichtKit-Fenster einmal neu laden.`);
   if (geteilt) {
     // Weggefallenes auch aus der Datei nehmen; eine Datei ohne Kennzeichen „nurEigene“ einmal neu schreiben
     for (const k of r.entfernt) S.zustand.offen.add(k);
     formLokal(); if (r.entfernt.length || geteilt.alt) zustandPlanen();
-  } else if (Object.keys(S.eigen).length && !S.zustand.nurLokal && !S.zustand.unlesbar) formMerken(...Object.keys(S.eigen));   // frühere Angaben aus diesem Browser einmal in den Projektordner übernehmen
+  } else if (Object.keys(S.eigen).length && !S.zustand.nurLokal && !S.zustand.unlesbar) {
+    // frühere Angaben aus diesem Browser einmal in den Projektordner übernehmen. Mit Mitteilungs-Ebene liegt S.eigen schon in der Form der Datei
+    // (form + jeMitteilung) – so übernehmen, nicht über die Sicht der gewählten Mitteilung (die enthielte jeMitteilung nicht; Review 4)
+    if (S.mt) { for (const k of Object.keys(S.eigen)) S.zustand.offen.add(k); formLokal(); zustandPlanen(); }
+    else formMerken(...Object.keys(S.eigen));
+  }
   else formLokal();   // m3/M7: bleiben in diesem Browser (früherer Ort ohne Datei, Datei nicht lesbar)
 }
 /** Berichtsart ausdrücklich merken (Adresse, bestätigte Rückfrage M2): in _BerichtKit.json – am früheren Ort ohne Datei nur im Browser (m3) */

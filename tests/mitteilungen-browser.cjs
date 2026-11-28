@@ -248,6 +248,23 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
     assert.equal(neu.word, alt.word, 'Word-Datei (ohne Zeitstempel) byte-gleich mit 1.27.0');
     ok('Projekt E (ein Termin, ein Auftrag): Word-Datei und _BerichtKit.json byte-gleich mit BerichtKit 1.27.0 (K15)');
 
+    // ---------- 9: Datei zuletzt von 1.27.0 → gelbe Zeile (K5); Angaben aus dem Browser übernehmen, ohne jeMitteilung zu verlieren (Review 4) ----------
+    await page.evaluate(() => localStorage.clear());
+    await oeffne(page, `projekt=${encodeURIComponent(OA)}&art=brand&mitteilung=m2`);
+    assert.ok(await page.evaluate(() => S.meldungen.some(t => /^Die Angaben zum Bericht wurden zuletzt mit BerichtKit 1\.27\.0 .*gespeichert – dort galten sie fürs ganze Projekt/.test(t))), 'Zeile zu 1.27.0');
+    for (const id of ['m1', 'm2']) {
+      await loesche(BK_A);
+      await page.evaluate(([k, f]) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify({ v: 2, form: f })); }, ['berichtkit:form:' + D.NR.A,
+        { labor: 'Labor L', brand: { schadenbild: 'Text 1 aus dem Browser', gb: '2' }, jeMitteilung: { m2: { brand: { schadenbild: 'Text 2 aus dem Browser' } } } }]);
+      await oeffne(page, `projekt=${encodeURIComponent(OA)}&art=brand&mitteilung=${id}`);
+      await page.waitForTimeout(3000);
+      const j = JSON.parse(await lies(BK_A));
+      assert.deepEqual(j.form.brand, { schadenbild: 'Text 1 aus dem Browser', gb: '2' }, `mit ${id} geöffnet: Angaben der 1. Mitteilung unverändert`);
+      assert.deepEqual(j.form.jeMitteilung, { m2: { brand: { schadenbild: 'Text 2 aus dem Browser' } } }, `mit ${id} geöffnet: jeMitteilung bleibt`);
+      assert.equal(j.form.labor, 'Labor L');
+    }
+    ok('Datei zuletzt mit 1.27.0 gespeichert → gelbe Zeile (K5); Angaben aus dem Browser übernommen, jeMitteilung und 1. Mitteilung unverändert (Review 4)');
+
     assert.deepEqual(fehler, [], 'keine Seitenfehler');
     console.log(`${n} Teile bestanden.`);
   } finally { await browser.close(); server.close(); fs.rmSync(ALT, { recursive: true, force: true }); }
