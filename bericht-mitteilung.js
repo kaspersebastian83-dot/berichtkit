@@ -68,7 +68,7 @@ function bestimmen(o) {
   o = o || {};
   if (!ebene(o.pj)) return null;
   const word = (o.word || []).map(w => ({ name: w.name, rel: 'Mitteilungen/' + w.name, t: w.t }));
-  const l = M.liste(o.pj, word, o.aufgaben || [], { versandt: versandt(o.pj) });
+  let l = M.liste(o.pj, word, o.aufgaben || [], { versandt: versandt(o.pj) });
   const mit = l.mitteilungen.filter(x => x.eintrag), per = id => mit.find(x => x.id === id), hinweise = [];
   let m = null, quelle = 'vorwahl';
   if (s(o.link)) { m = per(s(o.link)) || null; if (m) quelle = 'link'; else hinweise.push(`Die Mitteilung „${s(o.link)}“ aus dem Link gibt es in der Projektzentrale nicht (mehr) – BerichtKit hat eine andere gewählt, bitte oben prüfen.`); }
@@ -86,6 +86,11 @@ function bestimmen(o) {
     // nicht beim Büro → frei, auch wenn die Datei mit der Nummer aus dem Eintrag beim Büro liegt (Codex #41, Runden 3 und 6)
     const r = l.mitteilungen.find(x => x !== m && x.nr === nrB);
     fest = !!(r && r.fest); aufgabe = r && r.fest ? r.aufgabe : null;
+    // … auch für die Zeile, mit der Filter und Anlagen rechnen (deren feste Liste ergänzt die Aufträge) – sonst rechnete der Filter mit der
+    // festen Liste der anderen Datei (Codex #41, Runde 7). Die Zeile wird in der Liste ersetzt, damit sie nicht als „andere Mitteilung“ zählt.
+    const neu = { ...m, fest, aufgabe };
+    l = { ...l, mitteilungen: l.mitteilungen.map(x => x === m ? neu : x) };
+    m = neu;
   }
   const erste = Math.min(...mit.map(x => x.eintrag.nr)) === m.eintrag.nr;
   const kacheln = mit.map(x => ({ id: x.id, nr: x.nr, zustand: M.zustandText(x), fest: x.fest, gewaehlt: x === m,
@@ -139,9 +144,11 @@ function filter(o) {
   if (!lkL) {
     const kennungen = [...(mt.eintrag.auftraege || []), ...((o.erg && o.erg.auftrag && Array.isArray(o.erg.auftrag.proben) ? o.erg.auftrag.proben : []).map(p => p && p.auftrag))].filter(Boolean);
     // ebenso eine weitere Mitteilung, sobald es Laborergebnisse gibt: ohne LabelKit lässt sich nicht prüfen, ob sie zu ihr gehören (Codex #41, Runde 5)
+    // … und jede Mitteilung, der ausdrücklich kein Laborauftrag zugeordnet ist (auch die erste; Codex #41, Runde 7)
     const weitereMt = !mt.erste && mt.l.mitteilungen.filter(x => x.eintrag).length > 1;
+    const ohneAuftrag = Array.isArray(mt.eintrag.auftraege) && !mt.eintrag.auftraege.some(x => s(x));
     const werte = !!(o.erg && Array.isArray(o.erg.berichte) && o.erg.berichte.some(b => b && Array.isArray(b.proben) && b.proben.length));
-    if (kennungen.some(k => LA.auftragNr(k) >= 2) || (weitereMt && werte)) return { lk: o.lk, erg: o.erg, lkL: null, lage: null, ids: null, sperren: [`Laboraufträge gerade nicht zuzuordnen: ${M.GRUND.labelkit} – nur Entwurf.`], hinweise, brandgeruch: true };
+    if (kennungen.some(k => LA.auftragNr(k) >= 2) || ((weitereMt || ohneAuftrag) && werte)) return { lk: o.lk, erg: o.erg, lkL: null, lage: null, ids: null, sperren: [`Laboraufträge gerade nicht zuzuordnen: ${M.GRUND.labelkit} – nur Entwurf.`], hinweise, brandgeruch: true };
     return null;
   }
   // B8 auch ohne Filter über den Auftrag: Brandgeruch nur in der Mitteilung mit Termin 1

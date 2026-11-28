@@ -294,6 +294,8 @@ fall('Codex #41 Runde 3: Datei unter anderer Nummer beim Büro → fest; Termin 
   const auf2 = BM.aufgabenFuerListe([{ id: 'aufg-2', art: 'gutachten', word: `Mitteilungen/${w2b.name}`, erstellt: '2026-11-27T09:00:00.000Z', anlagen: [] }], []);
   const mtb = BM.bestimmen({ pj, link: 'm2', word: [W1, w2b, w2], aufgaben: [...BM.aufgabenFuerListe([AUF1], []), ...auf2], berichte: [{ datei: w2.name, am: '2026-11-28T08:00:00Z', mitteilung: 3, mitteilungId: 'm2' }] });
   assert.equal(mtb.nr, 3); assert.equal(mtb.fest, false, 'die 3. ist nicht beim Büro'); assert.equal(mtb.aufgabe, null);
+  assert.equal(mtb.m.fest, false, 'auch die Zeile für Filter und Anlagen (Runde 7)'); assert.ok(mtb.l.mitteilungen.includes(mtb.m));
+  assert.ok(!mtb.l.mitteilungen.some(x => x.eintrag && x.eintrag.id === 'm2' && x !== mtb.m), 'die alte Zeile ist ersetzt');
   const ohneT1 = D.pj('A'); ohneT1.weitereMitteilungen[0].termine = ['t2']; ohneT1.weitereMitteilungen[1].termine = ['t2'];
   const a = bericht('A', { pj: ohneT1, link: 'm2' });
   assert.ok(a.m.sperren.some(x => /^Die Brandgeruch-Prüfung gehört zur Mitteilung mit dem ersten Ortstermin, aber keiner Mitteilung ist Termin 1 zugeordnet/.test(x)));
@@ -310,6 +312,8 @@ fall('Codex #41 Runde 5: LabelKit nicht lesbar, Übernahme nur mit Auftrag 1 →
   const f2 = BM.filter({ pj, lk: null, erg, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm2', word: [], aufgaben: [] }) });
   assert.ok(f2 && f2.sperren.some(x => /^Laboraufträge gerade nicht zuzuordnen: .* – nur Entwurf\.$/.test(x)));
   assert.equal(BM.filter({ pj, lk: null, erg, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm1', word: [], aufgaben: [] }) }), null);
+  const pj1 = D.pj('A'); pj1.weitereMitteilungen[0].auftraege = [];   // Runde 7: auch die 1. Mitteilung ausdrücklich ohne Auftrag
+  assert.ok(BM.filter({ pj: pj1, lk: null, erg, ergStand: ST, mt: BM.bestimmen({ pj: pj1, link: 'm1', word: [], aufgaben: [] }) }).sperren.length);
   assert.equal(BM.filter({ pj, lk: null, erg: null, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm2', word: [], aufgaben: [] }) }), null, 'ohne Werte nichts zu vermischen');
 });
 
