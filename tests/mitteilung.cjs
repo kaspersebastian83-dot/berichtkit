@@ -303,6 +303,9 @@ fall('Codex #41 Runde 3: Datei unter anderer Nummer beim Büro → fest; Termin 
   const w4 = { name: `4._Mitteilung_${D.NR.A}.docx`, t: 4 };
   const ohneLink = BM.bestimmen({ pj: pj3, word: [W1, w4], aufgaben: BM.aufgabenFuerListe([AUF1], []), berichte: [{ datei: w4.name, am: '2026-11-28T08:00:00Z', mitteilung: 4, mitteilungId: 'm2' }] });
   assert.equal(ohneLink.id, 'm3', 'm2 ist schon als 4. gespeichert – vorgewählt die nächste ohne Datei');
+  // Runde 10: neuester Eintrag zeigt auf eine gelöschte Datei, ein älterer auf eine vorhandene → die vorhandene gilt
+  const weg = BM.bestimmen({ pj, link: 'm2', word: [W1, w2], aufgaben: [], berichte: [{ datei: w2.name, am: '2026-11-27T08:00:00Z', mitteilung: 3, mitteilungId: 'm2' }, { datei: `5._Mitteilung_${D.NR.A}.docx`, am: '2026-11-28T08:00:00Z', mitteilung: 5, mitteilungId: 'm2' }] });
+  assert.equal(weg.nr, 3);
   const ohneT1 = D.pj('A'); ohneT1.weitereMitteilungen[0].termine = ['t2']; ohneT1.weitereMitteilungen[1].termine = ['t2'];
   const a = bericht('A', { pj: ohneT1, link: 'm2' });
   assert.ok(a.m.sperren.some(x => /^Die Brandgeruch-Prüfung gehört zur Mitteilung mit dem ersten Ortstermin, aber keiner Mitteilung ist Termin 1 zugeordnet/.test(x)));

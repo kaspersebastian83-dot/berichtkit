@@ -74,9 +74,11 @@ function bestimmen(o) {
   // Dateiname – für jede Mitteilung vorab, damit Vorwahl, Kacheln, Büro-Stand, Filter und Anlagen dieselbe Zeile sehen: die Zeile der Datei
   // geht in der Mitteilung auf (Datei, Zustand, Büro-Stand; Codex #41, Runden 3 und 6–9)
   for (const x of l.mitteilungen.filter(y => y.eintrag)) {
-    const b = (o.berichte || []).filter(y => y && y.mitteilungId === x.id && y.datei).sort((a, c) => s(a.am).localeCompare(s(c.am))).pop();
+    // nur Einträge, deren Datei noch in „Mitteilungen“ liegt – davon der neueste (Codex #41, Runde 10)
+    const da = d => word.some(w => w.name.normalize('NFC').toLowerCase() === s(d).normalize('NFC').toLowerCase());
+    const b = (o.berichte || []).filter(y => y && y.mitteilungId === x.id && y.datei && da(y.datei)).sort((a, c) => s(a.am).localeCompare(s(c.am))).pop();
     const nrB = b ? M.nrAusName(b.datei) : 0;
-    if (!nrB || nrB === x.eintrag.nr || !word.some(w => w.name.normalize('NFC').toLowerCase() === s(b.datei).normalize('NFC').toLowerCase())) continue;
+    if (!nrB || nrB === x.eintrag.nr) continue;
     const r = l.mitteilungen.find(y => y !== x && !y.eintrag && y.nr === nrB);
     const neu = { ...x, datei: r ? r.datei : x.datei, zustand: r ? r.zustand : x.zustand, versandtAm: r ? r.versandtAm : x.versandtAm,
       jeUebergeben: !!(r && r.jeUebergeben), fest: !!(r && r.fest), aufgabe: r && r.fest ? r.aufgabe : null };
