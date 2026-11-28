@@ -69,32 +69,35 @@ function bestimmen(o) {
   if (!ebene(o.pj)) return null;
   const word = (o.word || []).map(w => ({ name: w.name, rel: 'Mitteilungen/' + w.name, t: w.t }));
   let l = M.liste(o.pj, word, o.aufgaben || [], { versandt: versandt(o.pj) });
-  const mit = l.mitteilungen.filter(x => x.eintrag), per = id => mit.find(x => x.id === id), hinweise = [];
+  const hinweise = [], nrVon = new Map();
+  // Nummer aus dem Eintrag (M13). Hat BerichtKit eine Mitteilung unter einer anderen Nummer gespeichert und liegt die Datei noch da, gilt der
+  // Dateiname – für jede Mitteilung vorab, damit Vorwahl, Kacheln, Büro-Stand, Filter und Anlagen dieselbe Zeile sehen: die Zeile der Datei
+  // geht in der Mitteilung auf (Datei, Zustand, Büro-Stand; Codex #41, Runden 3 und 6–9)
+  for (const x of l.mitteilungen.filter(y => y.eintrag)) {
+    const b = (o.berichte || []).filter(y => y && y.mitteilungId === x.id && y.datei).sort((a, c) => s(a.am).localeCompare(s(c.am))).pop();
+    const nrB = b ? M.nrAusName(b.datei) : 0;
+    if (!nrB || nrB === x.eintrag.nr || !word.some(w => w.name.normalize('NFC').toLowerCase() === s(b.datei).normalize('NFC').toLowerCase())) continue;
+    const r = l.mitteilungen.find(y => y !== x && !y.eintrag && y.nr === nrB);
+    const neu = { ...x, datei: r ? r.datei : x.datei, zustand: r ? r.zustand : x.zustand, versandtAm: r ? r.versandtAm : x.versandtAm,
+      jeUebergeben: !!(r && r.jeUebergeben), fest: !!(r && r.fest), aufgabe: r && r.fest ? r.aufgabe : null };
+    l = { ...l, mitteilungen: l.mitteilungen.filter(y => y !== r).map(y => y === x ? neu : y) };
+    nrVon.set(x.id, { nrB, alt: x.eintrag.nr, datei: s(b.datei) });
+  }
+  const mit = l.mitteilungen.filter(x => x.eintrag), per = id => mit.find(x => x.id === id);
   let m = null, quelle = 'vorwahl';
   if (s(o.link)) { m = per(s(o.link)) || null; if (m) quelle = 'link'; else hinweise.push(`Die Mitteilung „${s(o.link)}“ aus dem Link gibt es in der Projektzentrale nicht (mehr) – BerichtKit hat eine andere gewählt, bitte oben prüfen.`); }
   if (!m && s(o.gemerkt) && per(s(o.gemerkt))) { m = per(s(o.gemerkt)); quelle = 'gemerkt'; }
   if (!m) m = mit.filter(x => !x.datei && !x.jeUebergeben).sort((a, b) => a.nr - b.nr)[0] || mit.filter(x => !x.fest).sort((a, b) => a.nr - b.nr).pop() || mit[mit.length - 1] || null;
   if (!m) return null;
-  // Nummer aus dem Eintrag (M13); hat BerichtKit diese Mitteilung unter einer anderen Nummer gespeichert und liegt die Datei noch da, gilt der Dateiname
-  let nr = m.eintrag.nr, fest = !!m.fest, aufgabe = m.aufgabe;
-  const b = (o.berichte || []).filter(x => x && x.mitteilungId === m.id && x.datei).sort((a, c) => s(a.am).localeCompare(s(c.am))).pop();
-  const nrB = b ? M.nrAusName(b.datei) : 0;
-  if (nrB && nrB !== nr && word.some(w => w.name.normalize('NFC').toLowerCase() === s(b.datei).normalize('NFC').toLowerCase())) {
-    hinweise.push(`Die ${nr}. Mitteilung (laut Projektzentrale) ist als „${s(b.datei)}“ gespeichert – BerichtKit nimmt die Nummer aus dem Dateinamen (${nrB}). Bitte in der Projektzentrale prüfen.`);
-    nr = nrB;
-    // Büro-Stand der Datei mit dieser Nummer (die Liste führt sie als eigene Zeile) gilt – in beide Richtungen: beim Büro → nur Entwurf,
-    // nicht beim Büro → frei, auch wenn die Datei mit der Nummer aus dem Eintrag beim Büro liegt (Codex #41, Runden 3 und 6)
-    const r = l.mitteilungen.find(x => x !== m && x.nr === nrB);
-    fest = !!(r && r.fest); aufgabe = r && r.fest ? r.aufgabe : null;
-    // … auch für die Zeile, mit der Filter und Anlagen rechnen (deren feste Liste ergänzt die Aufträge) – sonst rechnete der Filter mit der
-    // festen Liste der anderen Datei (Codex #41, Runde 7). Die Zeile wird in der Liste ersetzt, damit sie nicht als „andere Mitteilung“ zählt.
-    const neu = { ...m, fest, aufgabe };
-    // Die Zeile der Datei selbst geht in ihr auf – sonst zählte dieselbe Übergabe als „andere Mitteilung“ (Codex #41, Runde 8)
-    l = { ...l, mitteilungen: l.mitteilungen.filter(x => x !== r).map(x => x === m ? neu : x) };
-    m = neu;
+  let nr = m.eintrag.nr;
+  const v = nrVon.get(m.id);
+  if (v) {
+    hinweise.push(`Die ${v.alt}. Mitteilung (laut Projektzentrale) ist als „${v.datei}“ gespeichert – BerichtKit nimmt die Nummer aus dem Dateinamen (${v.nrB}). Bitte in der Projektzentrale prüfen.`);
+    nr = v.nrB;
   }
+  const fest = !!m.fest, aufgabe = m.aufgabe;
   const erste = Math.min(...mit.map(x => x.eintrag.nr)) === m.eintrag.nr;
-  const kacheln = mit.map(x => ({ id: x.id, nr: x.nr, zustand: M.zustandText(x), fest: x.fest, gewaehlt: x === m,
+  const kacheln = mit.map(x => ({ id: x.id, nr: nrVon.has(x.id) ? nrVon.get(x.id).nrB : x.nr, zustand: M.zustandText(x), fest: x.fest, gewaehlt: x === m,
     bezug: (Array.isArray(x.eintrag.termine) ? x.eintrag.termine : []).map(id => M.terminText(M.termine(o.pj).find(t => t.id === id) || { id, entfernt: true }, true)).join(' · ') }));
   return { l, m, id: m.id, nr, eintrag: m.eintrag, erste, quelle, fest, aufgabe, hinweise, kacheln };
 }
