@@ -289,6 +289,11 @@ fall('Codex #41 Runde 3: Datei unter anderer Nummer beim Büro → fest; Termin 
   const auf = BM.aufgabenFuerListe([{ id: 'aufg-3', art: 'gutachten', word: `Mitteilungen/${w2.name}`, erstellt: '2026-11-28T09:00:00.000Z', anlagen: [] }], []);
   const mt = BM.bestimmen({ pj, link: 'm2', word: [W1, w2], aufgaben: [...BM.aufgabenFuerListe([AUF1], []), ...auf], berichte: [{ datei: w2.name, am: '2026-11-28T08:00:00Z', mitteilung: 3, mitteilungId: 'm2' }] });
   assert.equal(mt.nr, 3); assert.equal(mt.fest, true, 'die Datei unter Nummer 3 ist beim Büro'); assert.equal(mt.aufgabe.id, 'aufg-3');
+  // umgekehrt: die Datei mit der Nummer aus dem Eintrag (2.) ist beim Büro, die gespeicherte 3. nicht → frei (Runde 6)
+  const w2b = { name: `2._Mitteilung_${D.NR.A}.docx`, t: 2 };
+  const auf2 = BM.aufgabenFuerListe([{ id: 'aufg-2', art: 'gutachten', word: `Mitteilungen/${w2b.name}`, erstellt: '2026-11-27T09:00:00.000Z', anlagen: [] }], []);
+  const mtb = BM.bestimmen({ pj, link: 'm2', word: [W1, w2b, w2], aufgaben: [...BM.aufgabenFuerListe([AUF1], []), ...auf2], berichte: [{ datei: w2.name, am: '2026-11-28T08:00:00Z', mitteilung: 3, mitteilungId: 'm2' }] });
+  assert.equal(mtb.nr, 3); assert.equal(mtb.fest, false, 'die 3. ist nicht beim Büro'); assert.equal(mtb.aufgabe, null);
   const ohneT1 = D.pj('A'); ohneT1.weitereMitteilungen[0].termine = ['t2']; ohneT1.weitereMitteilungen[1].termine = ['t2'];
   const a = bericht('A', { pj: ohneT1, link: 'm2' });
   assert.ok(a.m.sperren.some(x => /^Die Brandgeruch-Prüfung gehört zur Mitteilung mit dem ersten Ortstermin, aber keiner Mitteilung ist Termin 1 zugeordnet/.test(x)));

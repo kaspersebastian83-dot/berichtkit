@@ -82,9 +82,10 @@ function bestimmen(o) {
   if (nrB && nrB !== nr && word.some(w => w.name.normalize('NFC').toLowerCase() === s(b.datei).normalize('NFC').toLowerCase())) {
     hinweise.push(`Die ${nr}. Mitteilung (laut Projektzentrale) ist als „${s(b.datei)}“ gespeichert – BerichtKit nimmt die Nummer aus dem Dateinamen (${nrB}). Bitte in der Projektzentrale prüfen.`);
     nr = nrB;
-    // Büro-Stand der Datei mit dieser Nummer (die Liste führt sie als eigene Zeile) – sonst bliebe sie still bearbeitbar (Codex #41)
+    // Büro-Stand der Datei mit dieser Nummer (die Liste führt sie als eigene Zeile) gilt – in beide Richtungen: beim Büro → nur Entwurf,
+    // nicht beim Büro → frei, auch wenn die Datei mit der Nummer aus dem Eintrag beim Büro liegt (Codex #41, Runden 3 und 6)
     const r = l.mitteilungen.find(x => x !== m && x.nr === nrB);
-    if (r && r.fest && !fest) { fest = true; aufgabe = r.aufgabe; }
+    fest = !!(r && r.fest); aufgabe = r && r.fest ? r.aufgabe : null;
   }
   const erste = Math.min(...mit.map(x => x.eintrag.nr)) === m.eintrag.nr;
   const kacheln = mit.map(x => ({ id: x.id, nr: x.nr, zustand: M.zustandText(x), fest: x.fest, gewaehlt: x === m,
