@@ -137,7 +137,10 @@ function filter(o) {
   // LabelKit nicht lesbar: weiß BerichtKit trotzdem, dass es mehrere Aufträge gibt (Kennung im Eintrag oder in der Übernahme), wird gesperrt (B4)
   if (!lkL) {
     const kennungen = [...(mt.eintrag.auftraege || []), ...((o.erg && o.erg.auftrag && Array.isArray(o.erg.auftrag.proben) ? o.erg.auftrag.proben : []).map(p => p && p.auftrag))].filter(Boolean);
-    if (kennungen.some(k => LA.auftragNr(k) >= 2)) return { lk: o.lk, erg: o.erg, lkL: null, lage: null, ids: null, sperren: [`Laboraufträge gerade nicht zuzuordnen: ${M.GRUND.labelkit} – nur Entwurf.`], hinweise, brandgeruch: true };
+    // ebenso eine weitere Mitteilung, sobald es Laborergebnisse gibt: ohne LabelKit lässt sich nicht prüfen, ob sie zu ihr gehören (Codex #41, Runde 5)
+    const weitereMt = !mt.erste && mt.l.mitteilungen.filter(x => x.eintrag).length > 1;
+    const werte = !!(o.erg && Array.isArray(o.erg.berichte) && o.erg.berichte.some(b => b && Array.isArray(b.proben) && b.proben.length));
+    if (kennungen.some(k => LA.auftragNr(k) >= 2) || (weitereMt && werte)) return { lk: o.lk, erg: o.erg, lkL: null, lage: null, ids: null, sperren: [`Laboraufträge gerade nicht zuzuordnen: ${M.GRUND.labelkit} – nur Entwurf.`], hinweise, brandgeruch: true };
     return null;
   }
   // B8 auch ohne Filter über den Auftrag: Brandgeruch nur in der Mitteilung mit Termin 1

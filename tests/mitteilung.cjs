@@ -299,4 +299,13 @@ fall('Codex #41 Runde 3: Datei unter anderer Nummer beim Büro → fest; Termin 
   assert.deepEqual(Mi.bilddokuJeMitteilung(m2, l, { pj, fotos: fremd, fk: null, projektNr: D.NR.A }, A, null).map(x => x.dateien), [[`Fotos/${fremd[0].name}`]], 'Projektzentrale ohne Fund wie 1.56.0');
 });
 
+fall('Codex #41 Runde 5: LabelKit nicht lesbar, Übernahme nur mit Auftrag 1 → weitere Mitteilung nur Entwurf, 1. Mitteilung wie bisher', () => {
+  const pj = D.pj('A'); pj.weitereMitteilungen[1].auftraege = [];
+  const erg = D.fix('ergebnisse-2.7.0-E.json');   // ein Auftrag, keine Kennung
+  const f2 = BM.filter({ pj, lk: null, erg, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm2', word: [], aufgaben: [] }) });
+  assert.ok(f2 && f2.sperren.some(x => /^Laboraufträge gerade nicht zuzuordnen: .* – nur Entwurf\.$/.test(x)));
+  assert.equal(BM.filter({ pj, lk: null, erg, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm1', word: [], aufgaben: [] }) }), null);
+  assert.equal(BM.filter({ pj, lk: null, erg: null, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm2', word: [], aufgaben: [] }) }), null, 'ohne Werte nichts zu vermischen');
+});
+
 console.log(`${n} Fälle bestanden.`);
