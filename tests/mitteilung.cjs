@@ -284,4 +284,19 @@ fall('Codex #41 Runde 2: ohne Ortstermin mit Datum Lücke in 3. (nie Termin 1); 
   assert.match(z.grund, /Teil fehlt/); assert.match(z.grund, /nach dem Erstellen geändert/);
 });
 
+fall('Codex #41 Runde 3: Datei unter anderer Nummer beim Büro → fest; Termin 1 keiner Mitteilung zugeordnet → nur Entwurf; Bilddoku eines anderen Projekts kein Fund', () => {
+  const pj = D.pj('A'), w2 = { name: `3._Mitteilung_${D.NR.A}.docx`, t: 3 };
+  const auf = BM.aufgabenFuerListe([{ id: 'aufg-3', art: 'gutachten', word: `Mitteilungen/${w2.name}`, erstellt: '2026-11-28T09:00:00.000Z', anlagen: [] }], []);
+  const mt = BM.bestimmen({ pj, link: 'm2', word: [W1, w2], aufgaben: [...BM.aufgabenFuerListe([AUF1], []), ...auf], berichte: [{ datei: w2.name, am: '2026-11-28T08:00:00Z', mitteilung: 3, mitteilungId: 'm2' }] });
+  assert.equal(mt.nr, 3); assert.equal(mt.fest, true, 'die Datei unter Nummer 3 ist beim Büro'); assert.equal(mt.aufgabe.id, 'aufg-3');
+  const ohneT1 = D.pj('A'); ohneT1.weitereMitteilungen[0].termine = ['t2']; ohneT1.weitereMitteilungen[1].termine = ['t2'];
+  const a = bericht('A', { pj: ohneT1, link: 'm2' });
+  assert.ok(a.m.sperren.some(x => /^Die Brandgeruch-Prüfung gehört zur Mitteilung mit dem ersten Ortstermin, aber keiner Mitteilung ist Termin 1 zugeordnet/.test(x)));
+  const Mi = require('../mitteilungen.js'), l = Mi.liste(pj, [], []), m2 = l.mitteilungen.find(x => x.eintrag && x.eintrag.id === 'm2');
+  const fremd = [{ name: `Bilddokumentation_26.0123_Anderswo_${D.T2}.pdf`, t: 5 }];
+  const z = Mi.bilddokuJeMitteilung(m2, l, { pj, fotos: fremd, fk: null, projektNr: D.NR.A }, A, { fund: true });
+  assert.equal(z[0].fehlt, true); assert.deepEqual(z[0].dateien, []);
+  assert.deepEqual(Mi.bilddokuJeMitteilung(m2, l, { pj, fotos: fremd, fk: null, projektNr: D.NR.A }, A, null).map(x => x.dateien), [[`Fotos/${fremd[0].name}`]], 'Projektzentrale ohne Fund wie 1.56.0');
+});
+
 console.log(`${n} Fälle bestanden.`);

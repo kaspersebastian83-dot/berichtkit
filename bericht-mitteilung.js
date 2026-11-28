@@ -76,17 +76,20 @@ function bestimmen(o) {
   if (!m) m = mit.filter(x => !x.datei && !x.jeUebergeben).sort((a, b) => a.nr - b.nr)[0] || mit.filter(x => !x.fest).sort((a, b) => a.nr - b.nr).pop() || mit[mit.length - 1] || null;
   if (!m) return null;
   // Nummer aus dem Eintrag (M13); hat BerichtKit diese Mitteilung unter einer anderen Nummer gespeichert und liegt die Datei noch da, gilt der Dateiname
-  let nr = m.eintrag.nr;
+  let nr = m.eintrag.nr, fest = !!m.fest, aufgabe = m.aufgabe;
   const b = (o.berichte || []).filter(x => x && x.mitteilungId === m.id && x.datei).sort((a, c) => s(a.am).localeCompare(s(c.am))).pop();
   const nrB = b ? M.nrAusName(b.datei) : 0;
   if (nrB && nrB !== nr && word.some(w => w.name.normalize('NFC').toLowerCase() === s(b.datei).normalize('NFC').toLowerCase())) {
     hinweise.push(`Die ${nr}. Mitteilung (laut Projektzentrale) ist als „${s(b.datei)}“ gespeichert – BerichtKit nimmt die Nummer aus dem Dateinamen (${nrB}). Bitte in der Projektzentrale prüfen.`);
     nr = nrB;
+    // Büro-Stand der Datei mit dieser Nummer (die Liste führt sie als eigene Zeile) – sonst bliebe sie still bearbeitbar (Codex #41)
+    const r = l.mitteilungen.find(x => x !== m && x.nr === nrB);
+    if (r && r.fest && !fest) { fest = true; aufgabe = r.aufgabe; }
   }
   const erste = Math.min(...mit.map(x => x.eintrag.nr)) === m.eintrag.nr;
   const kacheln = mit.map(x => ({ id: x.id, nr: x.nr, zustand: M.zustandText(x), fest: x.fest, gewaehlt: x === m,
     bezug: (Array.isArray(x.eintrag.termine) ? x.eintrag.termine : []).map(id => M.terminText(M.termine(o.pj).find(t => t.id === id) || { id, entfernt: true }, true)).join(' · ') }));
-  return { l, m, id: m.id, nr, eintrag: m.eintrag, erste, quelle, fest: !!m.fest, aufgabe: m.aufgabe, hinweise, kacheln };
+  return { l, m, id: m.id, nr, eintrag: m.eintrag, erste, quelle, fest, aufgabe, hinweise, kacheln };
 }
 /** Projekt ohne Ebene, aber mehrere Mitteilungs-Dateien („Bestand“) → gelbe Zeile; sonst '' */
 function bestandHinweis(pj, word) {
@@ -143,7 +146,9 @@ function filter(o) {
   const brandgeruch = !!mitT1 && mitT1.eintrag.id === mt.id;
   const ohneBrandgeruch = lk => {
     if (brandgeruch || !Array.isArray(lk.brandgeruchProben) || !lk.brandgeruchProben.some(p => p && !p.storniert)) return lk;
-    hinweise.push(`Brandgeruch-Prüfung gehört zur ${mitT1 ? mitT1.nr + '. Mitteilung' : 'Mitteilung mit dem ersten Ortstermin'} – hier nicht im Bericht.`);
+    // Keiner Mitteilung ist Termin 1 zugeordnet: die Prüfung stünde in keinem Bericht – nur Entwurf, bis eine ihn hat (Codex #41)
+    if (!mitT1) { sperren.push('Die Brandgeruch-Prüfung gehört zur Mitteilung mit dem ersten Ortstermin, aber keiner Mitteilung ist Termin 1 zugeordnet – in der Projektzentrale zuordnen; bis dahin nur Entwurf.'); return { ...lk, brandgeruchProben: [] }; }
+    hinweise.push(`Brandgeruch-Prüfung gehört zur ${mitT1.nr}. Mitteilung – hier nicht im Bericht.`);
     return { ...lk, brandgeruchProben: [] };
   };
   const proben = NUMMERIERT.some(k => Array.isArray(o.lk[k]) && o.lk[k].some(p => p && typeof p === 'object' && !p.storniert));
