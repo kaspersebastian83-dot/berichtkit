@@ -465,4 +465,54 @@ fall('Audit m9: Bilddokumentation eines anderen Projekts nie Anlage; ohne Nummer
   });
 }
 
+// ---------- 1.28.0: Anlage Probenahme je Termin (wordFinden mit wahl), Funde zusammenlegen, erkennen mit wahl (B9, B10) ----------
+{
+  const t0 = Date.parse('2026-08-22T10:00:00Z'), min = 60000;
+  const plan = { name: 'Probenplan x.probenplan', t: t0 - 10 * min, sha: 'b'.repeat(64) };
+  const W = (name, dt = 0) => ({ name, t: t0 + dt });
+  const ohne = W('26-0999_Anlage-3_Probenahme_2026-08-13.docx', -9 * min), t2 = W('26-0999_Anlage-3_Termin-20-08-2026_Probenahme_2026-08-21.docx', -5 * min),
+    alle = W('26-0999_Anlage-3_alle-Termine_Probenahme_2026-08-22.docx'), t1 = W('26-0999_Anlage-3_Termin-12-08-2026_Probenahme_2026-08-22.docx', -20 * min),
+    falsch = W('26-0999_Anlage-3_Termin-31-02-2026_Probenahme_2026-08-22.docx', 5 * min), raum = W('26-0999_Raumbuch_2026-08-22.docx', 3 * min);
+  const name = k => k ? k.dateien[0].replace('Mitteilungen/', '') : null;
+  fall('1.28 wordTermin: Termin-Teil, alle-Termine, ohne Teil, ungültiges Datum', () => {
+    assert.equal(A.wordTermin(t2.name), '2026-08-20'); assert.equal(A.wordTermin(alle.name), 'alle'); assert.equal(A.wordTermin(ohne.name), ''); assert.equal(A.wordTermin(falsch.name), '?');
+    assert.equal(A.wordTermin('26-0999_Anlage-3_Termin-20-08-2026_Probenahme_2026-08-21_2.docx'), '2026-08-20', 'zweite Datei am selben Tag');
+  });
+  fall('1.28 wordFinden mit wahl: nur dieser Termin, ohne Teil = Termin 1 (solange keine mit dem Teil von Termin 1), nie ein anderer Termin', () => {
+    const l = [ohne, t2, alle, falsch, raum];
+    assert.equal(name(A.wordFinden('probenahme', l, '', plan, { termin: '2026-08-20' })), t2.name);
+    assert.equal(name(A.wordFinden('probenahme', l, '', plan, { termin: 'alle' })), alle.name);
+    assert.equal(name(A.wordFinden('probenahme', l, '', plan, { termin: '2026-08-12', ersterTermin: true })), ohne.name, 'ohne Teil = Termin 1');
+    assert.equal(A.wordFinden('probenahme', l, '', plan, { termin: '2026-08-12', ersterTermin: false }), null, 'nie die ohne Teil für einen anderen Termin');
+    assert.equal(name(A.wordFinden('probenahme', [...l, t1], '', plan, { termin: '2026-08-12', ersterTermin: true })), t1.name, 'mit dem Teil von Termin 1 geht vor (auch älter)');
+    assert.equal(A.wordFinden('probenahme', [t2, alle], '', plan, { termin: '2026-08-12', ersterTermin: true }), null, 'nie die Anlage eines anderen Termins');
+    assert.equal(A.wordFinden('probenahme', l, '', plan, { termin: '2026-02-31' }), null, 'ungültiges Datum');
+    assert.equal(A.wordFinden('probenahme', l, '', plan, { termin: '2026-08-20' }).termin, '2026-08-20');
+    assert.equal(name(A.wordFinden('raumbuch', l, '', plan, { termin: '2026-08-20' })), raum.name, 'Raumbuch ohne Termin: wie bisher');
+  });
+  fall('1.28 wordFinden ohne wahl genau wie 1.27.0 (die neueste)', () => {
+    const l = [ohne, t2, alle, falsch, raum];
+    const k = A.wordFinden('probenahme', l, '', plan);
+    assert.equal(name(k), falsch.name, 'die neueste, wie bis 1.27.0'); assert.equal(k.termin, undefined);
+    assert.deepEqual(Object.keys(k), ['art', 'dateien', 't', 'key', 'veraltet', 'grund', 'unvollstaendig', 'nrImDokument', 'nrQuelle', 'details']);
+  });
+  fall('1.28 zusammenlegen: mehrere Funde einer Art als eine Anlage; veraltet, wenn einer es ist', () => {
+    const a = { art: 'probenplan', dateien: ['Pläne/a.pdf'], t: 1, key: 'a@1', veraltet: false, grund: '', unvollstaendig: false, nrImDokument: null, nrQuelle: '', details: 'EG' };
+    const b = { ...a, dateien: ['Pläne/b.pdf'], t: 2, key: 'b@2', veraltet: true, grund: 'Plan in PlanKit nach dem Export geändert', details: '' };
+    assert.equal(A.zusammenlegen([a]), a); assert.equal(A.zusammenlegen([]), null); assert.equal(A.zusammenlegen([null, a]), a);
+    const k = A.zusammenlegen([a, b]);
+    assert.deepEqual(k.dateien, ['Pläne/a.pdf', 'Pläne/b.pdf']); assert.equal(k.veraltet, true); assert.equal(k.grund, 'Plan in PlanKit nach dem Export geändert'); assert.equal(k.key, 'a@1+b@2'); assert.equal(k.t, 2);
+    assert.equal(A.zusammenlegen([a, { ...b, veraltet: null, grund: 'nicht prüfbar' }]).veraltet, null);
+  });
+  fall('1.28 erkennen mit wahl: Fund je Art übernommen, null = für diese Mitteilung nicht gefunden; ohne wahl wie 1.27.0', () => {
+    const e = { ordnerName: 'x', fotos: [], plaene: [], mitteilungen: [ohne, t2], plan };
+    const ohneWahl = A.erkennen(e);
+    assert.equal(name(ohneWahl.probenahme), t2.name);
+    const k = A.wordFinden('probenahme', [ohne], '', plan, { termin: '2026-08-12', ersterTermin: true });
+    const mit = A.erkennen({ ...e, wahl: { probenahme: k, probenplan: null } });
+    assert.equal(name(mit.probenahme), ohne.name); assert.equal(mit.probenplan, undefined);
+    assert.deepEqual(A.erkennen({ ...e, wahl: {} }), ohneWahl, 'leere Wahl = wie bisher');
+  });
+}
+
 console.log(`\n${n} Fälle bestanden.`);

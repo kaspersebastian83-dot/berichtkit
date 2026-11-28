@@ -1,0 +1,738 @@
+{
+ "format": "spektron-ergebnisse",
+ "version": 1,
+ "projekt": "26.0999",
+ "uebernommen": "2026-11-28T18:19:06.258Z",
+ "app": {
+  "name": "ResultKit",
+  "version": "2.7.0"
+ },
+ "vollstaendig": false,
+ "stand": "AR-26-0001-01.pdf|870|1795889923105\nAR-26-0001-01.xml|9279|1795889923097\nAR-26-0002-01.pdf|870|1795889923119\nAR-26-0002-01.xml|5965|1795889923115\nLaboraufträge/26.0999_Daten.json|8870|1795889923090",
+ "dateien": [
+  {
+   "name": "AR-26-0002-01.xml",
+   "size": 5965,
+   "t": 1795889923115
+  },
+  {
+   "name": "AR-26-0002-01.pdf",
+   "size": 870,
+   "t": 1795889923119
+  },
+  {
+   "name": "AR-26-0001-01.xml",
+   "size": 9279,
+   "t": 1795889923097
+  },
+  {
+   "name": "AR-26-0001-01.pdf",
+   "size": 870,
+   "t": 1795889923105
+  },
+  {
+   "name": "Laboraufträge/26.0999_Daten.json",
+   "size": 8870,
+   "t": 1795889923090
+  }
+ ],
+ "auftrag": {
+  "quelle": "26.0999_Daten.json",
+  "proben": [
+   {
+    "label": "P1",
+    "typ": "PAK",
+    "ref": "Probe 1",
+    "desc": "EG Raum 1 Decke, verrußt, Untersicht, 600 cm²",
+    "surface": "ceiling",
+    "raum": "EG Raum 1 Decke",
+    "auftrag": "a1"
+   },
+   {
+    "label": "P2",
+    "typ": "PAK",
+    "ref": "Probe 2",
+    "desc": "EG Raum 2 Decke, verrußt, Untersicht, 600 cm²",
+    "surface": "ceiling",
+    "raum": "EG Raum 2 Decke",
+    "auftrag": "a1"
+   },
+   {
+    "label": "P3",
+    "typ": "PAK",
+    "ref": "Probe 3",
+    "desc": "EG Raum 3 Decke, verrußt, Untersicht, 600 cm²",
+    "surface": "ceiling",
+    "raum": "EG Raum 3 Decke",
+    "auftrag": "a1"
+   },
+   {
+    "label": "P4",
+    "typ": "PAK",
+    "ref": "Probe 4",
+    "desc": "EG Raum 4 Decke, verrußt, Untersicht, 600 cm²",
+    "surface": "ceiling",
+    "raum": "EG Raum 4 Decke",
+    "auftrag": "a1"
+   },
+   {
+    "label": "P5",
+    "typ": "PAK",
+    "ref": "Probe 5",
+    "desc": "EG Raum 5 Decke, verrußt, Untersicht, 600 cm²",
+    "surface": "ceiling",
+    "raum": "EG Raum 5 Decke",
+    "auftrag": "a1"
+   },
+   {
+    "label": "P6",
+    "typ": "PAK",
+    "ref": "Probe 6",
+    "desc": "EG Raum 6 Decke, verrußt, Untersicht, 600 cm²",
+    "surface": "ceiling",
+    "raum": "EG Raum 6 Decke",
+    "auftrag": "a1"
+   },
+   {
+    "label": "P7",
+    "typ": "PAK",
+    "ref": "Probe 7",
+    "desc": "EG Raum 7 Decke, verrußt, Untersicht, 600 cm²",
+    "surface": "ceiling",
+    "raum": "EG Raum 7 Decke",
+    "auftrag": "a1"
+   },
+   {
+    "label": "P8",
+    "typ": "PAK",
+    "ref": "Probe 8",
+    "desc": "EG Raum 8 Decke, verrußt, Untersicht, 600 cm²",
+    "surface": "ceiling",
+    "raum": "EG Raum 8 Decke",
+    "auftrag": "a1"
+   },
+   {
+    "label": "P9",
+    "typ": "Chlorid",
+    "ref": "Probe 9",
+    "desc": "EG Raum 1 Wand, verrußt, Ansicht, 100 cm²",
+    "surface": "wall",
+    "raum": "EG Raum 1 Wand",
+    "auftrag": "a1"
+   },
+   {
+    "label": "P10",
+    "typ": "Chlorid",
+    "ref": "Probe 10",
+    "desc": "EG Raum 2 Wand, verrußt, Ansicht, 100 cm²",
+    "surface": "wall",
+    "raum": "EG Raum 2 Wand",
+    "auftrag": "a1"
+   },
+   {
+    "label": "P11",
+    "typ": "Chlorid",
+    "ref": "Probe 11",
+    "desc": "EG Raum 3 Wand, verrußt, Ansicht, 100 cm²",
+    "surface": "wall",
+    "raum": "EG Raum 3 Wand",
+    "auftrag": "a1"
+   },
+   {
+    "label": "P12",
+    "typ": "Chlorid",
+    "ref": "Probe 12",
+    "desc": "EG Raum 4 Wand, verrußt, Ansicht, 100 cm²",
+    "surface": "wall",
+    "raum": "EG Raum 4 Wand",
+    "auftrag": "a1"
+   },
+   {
+    "label": "P13",
+    "typ": "Chlorid",
+    "ref": "Probe 13",
+    "desc": "EG Raum 5 Wand, verrußt, Ansicht, 100 cm²",
+    "surface": "wall",
+    "raum": "EG Raum 5 Wand",
+    "auftrag": "a1"
+   },
+   {
+    "label": "P14",
+    "typ": "PAK",
+    "ref": "Probe 14",
+    "desc": "OG Raum 1 Decke, verrußt, Untersicht, 600 cm²",
+    "surface": "ceiling",
+    "raum": "OG Raum 1 Decke",
+    "auftrag": "a2"
+   },
+   {
+    "label": "P15",
+    "typ": "PAK",
+    "ref": "Probe 15",
+    "desc": "OG Raum 2 Decke, verrußt, Untersicht, 600 cm²",
+    "surface": "ceiling",
+    "raum": "OG Raum 2 Decke",
+    "auftrag": "a2"
+   },
+   {
+    "label": "P16",
+    "typ": "PAK",
+    "ref": "Probe 16",
+    "desc": "OG Raum 3 Decke, verrußt, Untersicht, 600 cm²",
+    "surface": "ceiling",
+    "raum": "OG Raum 3 Decke",
+    "auftrag": "a2"
+   },
+   {
+    "label": "P17",
+    "typ": "PAK",
+    "ref": "Probe 17",
+    "desc": "OG Raum 4 Decke, verrußt, Untersicht, 600 cm²",
+    "surface": "ceiling",
+    "raum": "OG Raum 4 Decke",
+    "auftrag": "a2"
+   },
+   {
+    "label": "P18",
+    "typ": "Asbest",
+    "ref": "Probe 18",
+    "desc": "OG Raum 1, Putz",
+    "raum": "OG Raum 1",
+    "auftrag": "a2"
+   },
+   {
+    "label": "P19",
+    "typ": "Asbest",
+    "ref": "Probe 19",
+    "desc": "OG Raum 2, Putz",
+    "raum": "OG Raum 2",
+    "auftrag": "a2"
+   },
+   {
+    "label": "P20",
+    "typ": "Asbest",
+    "ref": "Probe 20",
+    "desc": "OG Raum 3, Putz",
+    "raum": "OG Raum 3",
+    "auftrag": "a2"
+   },
+   {
+    "label": "P21",
+    "typ": "Asbest",
+    "ref": "Probe 21",
+    "desc": "OG Raum 4, Putz",
+    "raum": "OG Raum 4",
+    "auftrag": "a2"
+   },
+   {
+    "label": "P22",
+    "typ": "PAK",
+    "ref": "Probe 22",
+    "desc": "EG Flur Decke, verrußt, Untersicht, 600 cm²",
+    "surface": "ceiling",
+    "raum": "EG Flur Decke"
+   }
+  ]
+ },
+ "berichte": [
+  {
+   "id": "b1",
+   "bericht": "AR-26-0001-01",
+   "labor": "Eurofins",
+   "auftragsreferenz": "26.0999 Teststadt Ka",
+   "batch": "999-2099-000001",
+   "sources": {
+    "xml": "AR-26-0001-01.xml",
+    "pdf": "AR-26-0001-01.pdf"
+   },
+   "datum": "2026-10-12",
+   "proben": [
+    {
+     "label": "P1",
+     "ref": "Probe 1",
+     "desc": "EG Raum 1 Decke, verrußt, Untersicht, 600 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1001",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0001-01",
+     "werte": [
+      {
+       "p": "Summe 16 EPA-PAK exkl. BG",
+       "r": "10",
+       "u": "µg/m²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "PAK",
+     "surface": "ceiling",
+     "raum": "EG Raum 1 Decke",
+     "reportId": "b1"
+    },
+    {
+     "label": "P2",
+     "ref": "Probe 2",
+     "desc": "EG Raum 2 Decke, verrußt, Untersicht, 600 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1002",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0001-01",
+     "werte": [
+      {
+       "p": "Summe 16 EPA-PAK exkl. BG",
+       "r": "17",
+       "u": "µg/m²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "PAK",
+     "surface": "ceiling",
+     "raum": "EG Raum 2 Decke",
+     "reportId": "b1"
+    },
+    {
+     "label": "P3",
+     "ref": "Probe 3",
+     "desc": "EG Raum 3 Decke, verrußt, Untersicht, 600 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1003",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0001-01",
+     "werte": [
+      {
+       "p": "Summe 16 EPA-PAK exkl. BG",
+       "r": "24",
+       "u": "µg/m²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "PAK",
+     "surface": "ceiling",
+     "raum": "EG Raum 3 Decke",
+     "reportId": "b1"
+    },
+    {
+     "label": "P4",
+     "ref": "Probe 4",
+     "desc": "EG Raum 4 Decke, verrußt, Untersicht, 600 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1004",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0001-01",
+     "werte": [
+      {
+       "p": "Summe 16 EPA-PAK exkl. BG",
+       "r": "31",
+       "u": "µg/m²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "PAK",
+     "surface": "ceiling",
+     "raum": "EG Raum 4 Decke",
+     "reportId": "b1"
+    },
+    {
+     "label": "P5",
+     "ref": "Probe 5",
+     "desc": "EG Raum 5 Decke, verrußt, Untersicht, 600 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1005",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0001-01",
+     "werte": [
+      {
+       "p": "Summe 16 EPA-PAK exkl. BG",
+       "r": "38",
+       "u": "µg/m²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "PAK",
+     "surface": "ceiling",
+     "raum": "EG Raum 5 Decke",
+     "reportId": "b1"
+    },
+    {
+     "label": "P6",
+     "ref": "Probe 6",
+     "desc": "EG Raum 6 Decke, verrußt, Untersicht, 600 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1006",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0001-01",
+     "werte": [
+      {
+       "p": "Summe 16 EPA-PAK exkl. BG",
+       "r": "45",
+       "u": "µg/m²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "PAK",
+     "surface": "ceiling",
+     "raum": "EG Raum 6 Decke",
+     "reportId": "b1"
+    },
+    {
+     "label": "P7",
+     "ref": "Probe 7",
+     "desc": "EG Raum 7 Decke, verrußt, Untersicht, 600 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1007",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0001-01",
+     "werte": [
+      {
+       "p": "Summe 16 EPA-PAK exkl. BG",
+       "r": "52",
+       "u": "µg/m²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "PAK",
+     "surface": "ceiling",
+     "raum": "EG Raum 7 Decke",
+     "reportId": "b1"
+    },
+    {
+     "label": "P8",
+     "ref": "Probe 8",
+     "desc": "EG Raum 8 Decke, verrußt, Untersicht, 600 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1008",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0001-01",
+     "werte": [
+      {
+       "p": "Summe 16 EPA-PAK exkl. BG",
+       "r": "59",
+       "u": "µg/m²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "PAK",
+     "surface": "ceiling",
+     "raum": "EG Raum 8 Decke",
+     "reportId": "b1"
+    },
+    {
+     "label": "P9",
+     "ref": "Probe 9",
+     "desc": "EG Raum 1 Wand, verrußt, Ansicht, 100 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1009",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0001-01",
+     "werte": [
+      {
+       "p": "Chlorid",
+       "r": "3",
+       "u": "µg/cm²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "Chlorid",
+     "surface": "wall",
+     "raum": "EG Raum 1 Wand",
+     "reportId": "b1"
+    },
+    {
+     "label": "P10",
+     "ref": "Probe 10",
+     "desc": "EG Raum 2 Wand, verrußt, Ansicht, 100 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1010",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0001-01",
+     "werte": [
+      {
+       "p": "Chlorid",
+       "r": "4",
+       "u": "µg/cm²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "Chlorid",
+     "surface": "wall",
+     "raum": "EG Raum 2 Wand",
+     "reportId": "b1"
+    },
+    {
+     "label": "P11",
+     "ref": "Probe 11",
+     "desc": "EG Raum 3 Wand, verrußt, Ansicht, 100 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1011",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0001-01",
+     "werte": [
+      {
+       "p": "Chlorid",
+       "r": "12",
+       "u": "µg/cm²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "Chlorid",
+     "surface": "wall",
+     "raum": "EG Raum 3 Wand",
+     "reportId": "b1"
+    },
+    {
+     "label": "P12",
+     "ref": "Probe 12",
+     "desc": "EG Raum 4 Wand, verrußt, Ansicht, 100 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1012",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0001-01",
+     "werte": [
+      {
+       "p": "Chlorid",
+       "r": "6",
+       "u": "µg/cm²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "Chlorid",
+     "surface": "wall",
+     "raum": "EG Raum 4 Wand",
+     "reportId": "b1"
+    },
+    {
+     "label": "P13",
+     "ref": "Probe 13",
+     "desc": "EG Raum 5 Wand, verrußt, Ansicht, 100 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1013",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0001-01",
+     "werte": [
+      {
+       "p": "Chlorid",
+       "r": "7",
+       "u": "µg/cm²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "Chlorid",
+     "surface": "wall",
+     "raum": "EG Raum 5 Wand",
+     "reportId": "b1"
+    }
+   ]
+  },
+  {
+   "id": "b2",
+   "bericht": "AR-26-0002-01",
+   "labor": "Eurofins",
+   "auftragsreferenz": "26.0999 Teststadt Ka",
+   "batch": "999-2099-000001",
+   "sources": {
+    "xml": "AR-26-0002-01.xml",
+    "pdf": "AR-26-0002-01.pdf"
+   },
+   "datum": "2026-10-12",
+   "proben": [
+    {
+     "label": "P14",
+     "ref": "Probe 14",
+     "desc": "OG Raum 1 Decke, verrußt, Untersicht, 600 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1014",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0002-01",
+     "werte": [
+      {
+       "p": "Summe 16 EPA-PAK exkl. BG",
+       "r": "101",
+       "u": "µg/m²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "PAK",
+     "surface": "ceiling",
+     "raum": "OG Raum 1 Decke",
+     "reportId": "b2"
+    },
+    {
+     "label": "P15",
+     "ref": "Probe 15",
+     "desc": "OG Raum 2 Decke, verrußt, Untersicht, 600 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1015",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0002-01",
+     "werte": [
+      {
+       "p": "Summe 16 EPA-PAK exkl. BG",
+       "r": "108",
+       "u": "µg/m²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "PAK",
+     "surface": "ceiling",
+     "raum": "OG Raum 2 Decke",
+     "reportId": "b2"
+    },
+    {
+     "label": "P16",
+     "ref": "Probe 16",
+     "desc": "OG Raum 3 Decke, verrußt, Untersicht, 600 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1016",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0002-01",
+     "werte": [
+      {
+       "p": "Summe 16 EPA-PAK exkl. BG",
+       "r": "115",
+       "u": "µg/m²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "PAK",
+     "surface": "ceiling",
+     "raum": "OG Raum 3 Decke",
+     "reportId": "b2"
+    },
+    {
+     "label": "P17",
+     "ref": "Probe 17",
+     "desc": "OG Raum 4 Decke, verrußt, Untersicht, 600 cm²",
+     "art": "Wischprobe",
+     "labNr": "999-26-1017",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0002-01",
+     "werte": [
+      {
+       "p": "Summe 16 EPA-PAK exkl. BG",
+       "r": "122",
+       "u": "µg/m²",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "PAK",
+     "surface": "ceiling",
+     "raum": "OG Raum 4 Decke",
+     "reportId": "b2"
+    },
+    {
+     "label": "P18",
+     "ref": "Probe 18",
+     "desc": "OG Raum 1, Putz",
+     "art": "Material",
+     "labNr": "999-26-1018",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0002-01",
+     "werte": [
+      {
+       "p": "Asbestart",
+       "r": "Kein Asbest nachgewiesen",
+       "u": "\n",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "Asbest",
+     "raum": "OG Raum 1",
+     "reportId": "b2"
+    },
+    {
+     "label": "P19",
+     "ref": "Probe 19",
+     "desc": "OG Raum 2, Putz",
+     "art": "Material",
+     "labNr": "999-26-1019",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0002-01",
+     "werte": [
+      {
+       "p": "Asbestart",
+       "r": "Kein Asbest nachgewiesen",
+       "u": "\n",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "Asbest",
+     "raum": "OG Raum 2",
+     "reportId": "b2"
+    },
+    {
+     "label": "P20",
+     "ref": "Probe 20",
+     "desc": "OG Raum 3, Putz",
+     "art": "Material",
+     "labNr": "999-26-1020",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0002-01",
+     "werte": [
+      {
+       "p": "Asbestart",
+       "r": "Kein Asbest nachgewiesen",
+       "u": "\n",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "Asbest",
+     "raum": "OG Raum 3",
+     "reportId": "b2"
+    },
+    {
+     "label": "P21",
+     "ref": "Probe 21",
+     "desc": "OG Raum 4, Putz",
+     "art": "Material",
+     "labNr": "999-26-1021",
+     "datum": "2026-10-08",
+     "bericht": "AR-26-0002-01",
+     "werte": [
+      {
+       "p": "Asbestart",
+       "r": "Chrysotil",
+       "u": "\n",
+       "loq": "0,5"
+      },
+      {
+       "p": "Asbestgehalt",
+       "r": "1 - 5",
+       "u": "%",
+       "loq": "0,5"
+      }
+     ],
+     "typ": "Asbest",
+     "raum": "OG Raum 4",
+     "reportId": "b2"
+    }
+   ]
+  }
+ ],
+ "ersetzt": [],
+ "storniertMitWert": [],
+ "offen": [
+  "P22"
+ ],
+ "hinweise": [
+  "P1: Probenahmedatum: LabelKit 2026-08-12, Bericht AR-26-0001-01 2026-10-08.",
+  "P2: Probenahmedatum: LabelKit 2026-08-12, Bericht AR-26-0001-01 2026-10-08.",
+  "P3: Probenahmedatum: LabelKit 2026-08-12, Bericht AR-26-0001-01 2026-10-08.",
+  "P4: Probenahmedatum: LabelKit 2026-08-12, Bericht AR-26-0001-01 2026-10-08.",
+  "P5: Probenahmedatum: LabelKit 2026-08-12, Bericht AR-26-0001-01 2026-10-08.",
+  "P6: Probenahmedatum: LabelKit 2026-08-12, Bericht AR-26-0001-01 2026-10-08.",
+  "P7: Probenahmedatum: LabelKit 2026-08-12, Bericht AR-26-0001-01 2026-10-08.",
+  "P8: Probenahmedatum: LabelKit 2026-08-12, Bericht AR-26-0001-01 2026-10-08.",
+  "P9: Probenahmedatum: LabelKit 2026-08-12, Bericht AR-26-0001-01 2026-10-08.",
+  "P10: Probenahmedatum: LabelKit 2026-08-12, Bericht AR-26-0001-01 2026-10-08.",
+  "P11: Probenahmedatum: LabelKit 2026-08-12, Bericht AR-26-0001-01 2026-10-08.",
+  "P12: Probenahmedatum: LabelKit 2026-08-12, Bericht AR-26-0001-01 2026-10-08.",
+  "P13: Probenahmedatum: LabelKit 2026-08-12, Bericht AR-26-0001-01 2026-10-08.",
+  "P14: Probenahmedatum: LabelKit 2026-08-20, Bericht AR-26-0002-01 2026-10-08.",
+  "P15: Probenahmedatum: LabelKit 2026-08-20, Bericht AR-26-0002-01 2026-10-08.",
+  "P16: Probenahmedatum: LabelKit 2026-08-20, Bericht AR-26-0002-01 2026-10-08.",
+  "P17: Probenahmedatum: LabelKit 2026-08-20, Bericht AR-26-0002-01 2026-10-08.",
+  "P18: Probenahmedatum: LabelKit 2026-08-20, Bericht AR-26-0002-01 2026-10-08.",
+  "P19: Probenahmedatum: LabelKit 2026-08-20, Bericht AR-26-0002-01 2026-10-08.",
+  "P20: Probenahmedatum: LabelKit 2026-08-20, Bericht AR-26-0002-01 2026-10-08.",
+  "P21: Probenahmedatum: LabelKit 2026-08-20, Bericht AR-26-0002-01 2026-10-08."
+ ]
+}

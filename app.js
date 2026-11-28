@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.27.0';
+const APP_VERSION = '1.28.0';
 const APP_DATE = '28.11.2026';
 const CHANGELOG = [
+  ['1.28.0', '28.11.2026', 'Bericht je Mitteilung (mehrere Ortstermine und Laboraufträge, Stufe 4): Hat die Projektzentrale für ein Projekt mehrere Mitteilungen angelegt, weiß BerichtKit jetzt, für welche es schreibt – aus dem Link der Projektzentrale, sonst oben über „Für welche Mitteilung?“ (vorgewählt: die nächste ohne Word-Datei, sonst die neueste, die nicht beim Büro ist). Darunter steht der Bezug, z. B. „2. Mitteilung · Bezug: Termin 20.08. (Nachbeprobung) · Auftrag 2 (P14–P21)“. Die Nummer kommt aus der Projektzentrale. In den Bericht kommen nur die Proben und Prüfberichte der Laboraufträge dieser Mitteilung – ein Prüfbericht mit Proben beider Runden nur mit den eigenen Werten, dazu eine gelbe Zeile. Neue Proben, die noch keinem Laborauftrag angehören, stehen in keiner Mitteilung (gelbe Zeile). Kann BerichtKit die Laboraufträge gerade nicht sicher zuordnen (z. B. ResultKit-Übernahme veraltet), geht nur der Entwurf. Abschnitt 3 nennt die Ortstermine der Mitteilung („Am 20.08.2026 fand eine Besichtigung der Schadenstelle mit Probenahme statt.“; bei zwei Terminen „Am 12.08.2026 und am 20.08.2026 fanden Besichtigungen … statt“). Bilddokumentation, Probenplan, Ergebniskarte und Anlage Probenahme werden je Termin gewählt – mit derselben Rechnung wie die Projektzentrale, über alle Termine zuerst die Fassung „alle Termine“; fehlt etwas, sagt es eine gelbe Zeile. Die Brandgeruch-Prüfung steht nur in der Mitteilung mit dem ersten Ortstermin. Eigene Eingaben (Texte, Anwesende, Gefahrenbereich, abgewählte Proben, Anlagen-Haken, Datum, Sanierungsvorschlag/Untersuchungsbericht) gelten je Mitteilung; Labor, Versicherer, Deckblatt, Auftraggeber im Satz und Unterschriften fürs Projekt. Ist die Mitteilung schon beim Büro, gibt es nur „Entwurf herunterladen“ (Ändern über „Zurückholen“ in der Projektzentrale). „Ans Büro übergeben →“ und „Gegenlesen“ führen zu genau dieser Mitteilung zurück. Die Berichtsart bleibt je Projekt. Auch ohne mehrere Mitteilungen: Offene Asbestproben haben in der Probenliste immer ein Kästchen zum Abwählen (auch wenn es noch kein Asbestergebnis gibt), und bei zwei Laboraufträgen mit nur einer Mitteilung fragt eine gelbe Zeile, ob der zweite Auftrag hierher gehört. Ein Projekt mit einer Mitteilung sieht aus wie bisher.'],
   ['1.27.0', '28.11.2026', 'Probenpläne mit Ortstermin im Namen (Vorbereitung für PlanKit 2.7.0): Ein Plan „Probenplan … - Termin 20.08.2026.pdf“ (oder „… - alle Termine.pdf“) gilt nie mehr als Geschoss. Liegen Pläne für mehrere Ortstermine in „Pläne“, hakt BerichtKit keinen davon vor – die Anlagenliste nennt alle und schlägt den neuesten vor („bitte wählen“). Pläne verschiedener Termine werden nie gemischt, Pläne anderer Projekte nie genommen. Ein eigener Plan, dessen Termin im Namen nicht lesbar ist (z. B. „… - 2. Termin.pdf“ oder „Termin 20.8.2026“), wird keinem Termin zugeordnet – der Hinweis nennt ihn. Ist ein Termin-Plan älter als die PlanKit-Datei, heißt der Hinweis „… – prüfen, ob dieser Termin betroffen ist“ (nur Hinweis, sperrt nichts). Ohne solche Pläne ändert sich nichts.'],
   ['1.26.1', '28.11.2026', 'Brandbericht mit mehreren Ortsterminen: Steht in LabelKit kein Probenahmedatum (keine LabelKit-Datei oder Proben ohne Datum), bleibt in 3. „… mit Probenahme statt“ stehen, aber eine gelbe Zeile bittet, das zu prüfen. Nur Hinweis, sperrt nichts. Mit einem Ortstermin ändert sich nichts.'],
   ['1.26.0', '28.11.2026', 'Mehrere Ortstermine: Die gelbe Zeile zum Probenahmedatum (Brandbericht 3. und Asbestbericht „Probenahme durch uns“) vergleicht die LabelKit-Daten jetzt mit allen Ortsterminen der Projektzentrale (Termin 1 und „+ Weiterer Ortstermin“). Passt jedes Datum zu einem der Termine, gibt es keine Zeile mehr; sonst nennt sie nur die Daten, die zu keinem Termin passen, und alle Termine („… passt zu keinem Ortstermin der Projektzentrale (12.08.2026, 20.08.2026) – bitte prüfen.“). Ist nur der erste Ortstermin leer, aber ein weiterer eingetragen, sagt der Brandbericht „Der erste Ortstermin (Feld „Ortstermin“) fehlt …“ statt „Ortstermin fehlt …“. Mit einem Ortstermin bleibt alles wie bisher. Nur Hinweis, sperrt nichts. Der Satz „Am … fand eine Besichtigung statt“ nennt weiter den ersten Ortstermin – bei mehreren Ortsterminen ohne „mit Probenahme“, wenn laut LabelKit an diesem Tag keine Probe genommen wurde.'],
@@ -46,6 +47,8 @@ const CHANGELOG = [
   ['1.0.0', '30.10.2026', 'Erste Fassung: Asbest-Untersuchungsbericht (Mitteilung) aus Projektzentrale, LabelKit, ResultKit und FotoKit – Vorschau, Lücken gelb, Word-Datei in „Mitteilungen“.'],
 ];
 const SO = globalThis.SpektronOrdner, T = globalThis.BerichtText, V = globalThis.BerichtVorgaben;
+// ab 1.28.0 (Stufe 4): Bericht je Mitteilung – Bausteine der Projektzentrale (mitteilungen.js, laborauftraege.js) und bericht-mitteilung.js
+const BM = globalThis.BerichtMitteilung, LAU = globalThis.Laborauftraege;
 const CFG_DATEI = '_Spektron-BerichtKit.json', MA_DATEI = '_Spektron-Mitarbeiter.json', SIG_ORDNER = '_Spektron-Unterschriften';
 /** Unterschrift-Datei ↔ Kürzel ohne Groß-/Kleinschreibung, Leerzeichen und Punkte (wie SPEKTRON-ORDNERNAME): „Dr. Ka.png“ = „Dr.Ka“ = „DrKa“ */
 const sigKey = k => String(k == null ? '' : k).normalize('NFC').toLowerCase().replace(/[\s.]/g, '');
@@ -107,6 +110,19 @@ const VORSCHAU_URL = {
     if (url.href !== location.href) try { history.replaceState(history.state, '', url); } catch (e) { /* file:// */ }
   },
 };
+/* ---------- Mitteilung: #…&mitteilung=m2 (Projektzentrale, ab 1.28.0, B1) ----------
+   Gilt nur für das Projekt aus dem Link: „Anderen Projektordner wählen …“ und ein Projektwechsel nehmen den Teil aus der Adresse (Risiko K3).
+   Ohne Mitteilungs-Ebene wird er weder gelesen noch gesetzt. */
+const MITTEILUNG_URL = {
+  lesen: () => String(new URLSearchParams(location.hash.slice(1)).get('mitteilung') ?? '').trim(),
+  setzen(id) {
+    const url = new URL(location.href);
+    const teile = url.hash.slice(1).split('&').filter(t => t && !new URLSearchParams(t).has('mitteilung'));
+    if (id) teile.push('mitteilung=' + encodeURIComponent(id));
+    url.hash = teile.join('&');
+    if (url.href !== location.href) try { history.replaceState(history.state, '', url); } catch (e) { /* file:// */ }
+  },
+};
 /** Berichtsart laut Adresse → { art, name, bereit, modul, zeigen } oder { art, unbekannt: true }.
     zeigen: Formular öffnen – bereit, oder im Aufbau mit #…&vorschau=1 */
 function artAusAdresse() {
@@ -120,7 +136,9 @@ const S = { art: 'asbest', artWahl: null, bald: '', archiv: null, archivOk: fals
   // Formular = Vorgaben (bei jedem Öffnen neu berechnet) + eigene Angaben (nur die stehen in _BerichtKit.json) – siehe bericht-vorgaben.js
   vorgabe: {}, eigen: {}, naechste: 1,
   // Projektdaten, LabelKit, ResultKit: Stempel (Name|Größe|Zeit) vom letzten Lesen und deren Quellen-Hinweise
-  stempel: null, quellenDaten: [], meldungen: [] };
+  stempel: null, quellenDaten: [], meldungen: [],
+  // ab 1.28.0: gewählte Mitteilung (bericht-mitteilung.js bestimmen; null = keine Mitteilungs-Ebene, alles wie bis 1.27.0), Link-Teil beim Öffnen
+  mt: null, mtLink: '', mtHinweise: [], mtWord: [], anlagenMt: null };
 
 /* ---------- Dateien ---------- */
 async function leseJson(dir, name) {
@@ -294,6 +312,7 @@ async function waehlen() {
   // Anderes Projekt als in der Adresse: die Berichtsart gehört zum vorigen – BerichtKit entscheidet neu (gemerkt → Proben → Asbest).
   // Aus „kommt bald“ heraus gewählt: ebenso. Dasselbe Projekt (z. B. ohne Archivzugriff gewählt): Berichtsart bleibt.
   if (PROJEKT_URL.lesen() !== dir.name || !artAusAdresse().zeigen) { ART_URL.setzen(''); VORSCHAU_URL.setzen(false); S.bald = ''; }
+  if (PROJEKT_URL.lesen() !== dir.name) MITTEILUNG_URL.setzen('');   // ab 1.28.0 (K3): die Mitteilung gehört zum vorigen Projekt
   PROJEKT_URL.setzen(dir.name);
   await oeffnen(dir);
 }
@@ -314,6 +333,10 @@ async function oeffnen(dir) {
   await zustandAbschliessen();
   S.laedt = true;
   S.dir = dir; S.kartenGesetzt = false; S.sperreOffen = false; S.wahlFrage = ''; S.asbestBestaetigt = '';   // Karten beim ersten vollständigen Zeichnen nach den offenen Stellen auf-/zuklappen
+  // ab 1.28.0: Mitteilung aus dem Link nur für das Projekt aus dem Link (K3) – sonst fällt der Teil aus der Adresse
+  S.mt = null; S.mtHinweise = []; S.mtWord = []; S.anlagenMt = null;
+  S.mtLink = PROJEKT_URL.lesen() === dir.name ? MITTEILUNG_URL.lesen() : '';
+  if (!S.mtLink && MITTEILUNG_URL.lesen()) MITTEILUNG_URL.setzen('');
   $('start').hidden = true; $('app').hidden = false; $('leisteAktionen').hidden = false;
   fehler('');
   const nr = SO.projektNr(dir.name);   // wie die anderen Apps (2–6 Stellen nach dem Punkt), m11
@@ -480,7 +503,13 @@ async function quellenAuffrischen(anlass) {
     return geaendert;
   }
   if (dir !== S.dir || lauf !== S.quellenLauf) return [];
+  const sigAlt = mtSignatur(S.pj);
   S.stempel = jetzt; quellenUebernehmen(r);
+  // ab 1.28.0: Mitteilungen oder Ortstermine in der Projektzentrale geändert → das Projekt für die (dann neu bestimmte) Mitteilung neu öffnen
+  if (geaendert.includes('projekt') && mtSignatur(S.pj) !== sigAlt) {
+    setTimeout(() => { if (S.dir === dir) oeffnen(dir).then(() => meldung('Mitteilungen oder Ortstermine in der Projektzentrale geändert – BerichtKit hat das Projekt neu geöffnet.')); }, 0);
+    return geaendert;
+  }
   vorgabenNeu();
   S.ungesehen = Date.now();
   meldung(`Daten neu gelesen${anlass === 'speichern' ? ' vor dem Speichern' : ''} (${uhr}): ${geaendert.map(k => QUELLE_NAME[k]).join(', ')} – die Vorschau zeigt jetzt den neuen Stand.`);
@@ -577,10 +606,23 @@ async function anlagenLesen() {
   const rf = of.dir ? await leseJson(of.dir, '_Bildumbenenner.json').catch(() => null) : null;
   const vorhanden = new Set();
   for (const x of S.form.anlagenExtra || []) if (x && await pfadDa(dir, x.pfad)) vorhanden.add(x.pfad);
+  // ab 1.28.0 (Stufe 4, B9/B10): mit Mitteilungs-Ebene Bilddoku, Plan, Ergebniskarte und Anlage Probenahme je Termin der Mitteilung – mit den
+  // Bausteinen der Projektzentrale (mitteilungen.js), damit beide dieselbe Liste rechnen. Ohne Ebene sucht erkennen() wie bis 1.27.0.
+  const labor = S.mt ? (await laborDateien(dir).catch(() => [])).filter(d => /\.pdf$/i.test(d.name)).map(d => ({ name: d.name, t: d.t })) : [];
   if (lauf !== S.anlagenLauf || dir !== S.dir) return;
   if (rf && rf.data) { S.fk = rf.data; fotoListeBauen(); }
   S.planSkalen = planSkalen;
-  S.anlagen = BerichtAnlagen.erkennen({ ordnerName: dir.name, projektNr: S.ordner && S.ordner.nr, fotos, plaene, mitteilungen, protokoll, fk: S.fk, plan, planNamen, bilder, projekt: S.pj });
+  let wahl = null; S.anlagenMt = null;
+  if (S.mt && BM) {
+    const lage = BM.lageVon(S.lk && LAU ? LAU.lesen(S.lk) : null, S.erg, S.ergStand);
+    const e = { pj: S.pj, fotos, plaene, labor, fk: S.fk, bk: (S.zustand && S.zustand.berichte) || [], plan, ordnerName: dir.name, projektNr: S.ordner && S.ordner.nr, lage, mitteilungen, protokoll };
+    const r = BM.anlagenWahl(S.mt, e, BerichtAnlagen);
+    wahl = r.wahl; S.anlagenMt = { hinweise: r.hinweise };
+  }
+  S.anlagen = BerichtAnlagen.erkennen({ ordnerName: dir.name, projektNr: S.ordner && S.ordner.nr, fotos, plaene, mitteilungen, protokoll, fk: S.fk, plan, planNamen, bilder, projekt: S.pj, ...(wahl ? { wahl } : {}) });
+  // Raumbuch und Wandansichten haben keinen Termin (PlanKit T9): bei mehreren Ortsterminen sagen, dass sie alle Proben zeigen
+  if (S.anlagenMt && (S.anlagen.raumbuch || S.anlagen.wandansichten) && globalThis.Mitteilungen.termine(S.pj).filter(t => t.datum).length > 1)
+    S.anlagenMt.hinweise.push(`${[S.anlagen.raumbuch && 'Raumbuch', S.anlagen.wandansichten && 'Wandansichten'].filter(Boolean).join(' und ')} aus PlanKit ${S.anlagen.raumbuch && S.anlagen.wandansichten ? 'enthalten' : 'enthält'} Proben aller Ortstermine – nur anhaken, wenn das für diese Mitteilung passt.`);
   S.anlagenVorhanden = vorhanden;
 }
 async function anlageHinzufuegen() {
@@ -610,13 +652,78 @@ async function naechsteMitteilung() {
   if (m) for await (const h of m.values()) if (h.kind === 'file') namen.push(h.name);
   return V.naechsteNr(namen);
 }
+/** Word-Dateien in „Mitteilungen“ mit Dateizeit (ab 1.28.0, für die Liste der Mitteilungen wie in der Projektzentrale) */
+async function mitteilungenListe() {
+  const m = await SO.unter(S.dir, ['Mitteilungen']).catch(() => null);
+  return dateienIn(m, /\.docx$/i);
+}
+/* ---------- Bericht je Mitteilung (ab 1.28.0, Stufe 4) ---------- */
+const mtKey = () => 'berichtkit:mitteilung:' + ((S.ordner && (S.ordner.nr || S.ordner.name)) || '');
+/** Welche Mitteilung? (B1) Nur mit Mitteilungs-Ebene (_Projekt.json „weitereMitteilungen“); sonst bleibt S.mt null – alles wie bis 1.27.0. */
+async function mitteilungBestimmen() {
+  const dir = S.dir; S.mt = null; S.mtHinweise = [];
+  const word = await mitteilungenListe().catch(() => []);
+  if (S.dir !== dir) return;
+  S.mtWord = word;
+  if (!BM || !BM.ebene(S.pj)) { const h = BM ? BM.bestandHinweis(S.pj, word) : ''; if (h) S.mtHinweise.push(h); return; }
+  const buero = await bueroLesen().catch(() => null);
+  if (S.dir !== dir) return;
+  let gemerkt = ''; try { gemerkt = localStorage.getItem(mtKey()) || ''; } catch (e) { /* leer */ }
+  const mt = BM.bestimmen({ pj: S.pj, link: S.mtLink, gemerkt, word, aufgaben: buero ? BM.aufgabenFuerListe(buero.aufgaben, buero.vermerke) : [], berichte: S.zustand.berichte });
+  if (!mt) return;
+  S.mt = mt; S.mtHinweise.push(...mt.hinweise);
+  if (!buero) S.mtHinweise.push('Büroaufgaben gerade nicht lesbar – ob eine Mitteilung schon beim Büro ist, weiß BerichtKit nicht. Vor dem Speichern in der Projektzentrale prüfen.');
+  if (mt.quelle === 'link') try { localStorage.setItem(mtKey(), mt.id); } catch (e) { /* voll/gesperrt */ }
+  MITTEILUNG_URL.setzen(mt.id);   // Neu laden bleibt bei dieser Mitteilung
+}
+/** Kennung der Mitteilungs-Ebene in _Projekt.json – ändert sie sich beim Neu-Lesen, wird das Projekt neu geöffnet */
+const mtSignatur = pj => BM && BM.ebene(pj) ? JSON.stringify([globalThis.Mitteilungen.eintraege(pj), globalThis.Mitteilungen.termine(pj)]) : '';
+/** Kachel „Für welche Mitteilung?“: gewählt wird im Browser je Projekt gemerkt; das Projekt öffnet neu für diese Mitteilung */
+async function mitteilungWaehlen(id) {
+  if (!S.dir || !S.mt || S.laedt || id === S.mt.id) return;
+  try { localStorage.setItem(mtKey(), id); } catch (e) { /* voll/gesperrt */ }
+  MITTEILUNG_URL.setzen(id);
+  await oeffnen(S.dir);
+}
+/** Filter der Proben und Prüfberichte für die gewählte Mitteilung (B2–B4) – null ohne Ebene bzw. mit einem Laborauftrag (dieselben Objekte) */
+const mtFilter = () => S.mt && BM ? BM.filter({ pj: S.pj, lk: S.lk, erg: S.erg, ergStand: S.ergStand, mt: S.mt }) : null;
+/** Sperre B11: die Mitteilung ist schon beim Büro (oder versandt) – nur Entwurf, Änderungen über „Zurückholen“ in der Projektzentrale */
+function mtBueroSperre() {
+  const mt = S.mt; if (!mt || !mt.fest) return [];
+  const am = mt.aufgabe && Date.parse(mt.aufgabe.erstellt) ? ` (übergeben am ${tagDE(Date.parse(mt.aufgabe.erstellt))})` : '';
+  return [`Die ${mt.nr}. Mitteilung ist schon beim Büro${am} – hier nur „Entwurf herunterladen“. Ändern geht über „Zurückholen“ in der Projektzentrale.`];
+}
+/** Bereinigen der eigenen Angaben (bericht-vorgaben.js formBereinigen) mit Mitteilungs-Ebene: „form“ gehört zur 1. Mitteilung, die Angaben
+    einer weiteren unter form.jeMitteilung.<Kennung> werden mit ihrer eigenen Nummer bereinigt – nie die Angaben einer anderen Mitteilung. */
+function mtBereinigen(roh, alt) {
+  const mt = S.mt, ctx = bereinigenCtx(alt, S.zustand.berichte);
+  if (!mt) return V.formBereinigen(roh, ctx);
+  const ersteNr = Math.min(...mt.l.mitteilungen.filter(x => x.eintrag).map(x => x.eintrag.nr));
+  const r = V.formBereinigen(roh, { ...ctx, naechste: ersteNr });
+  const JK = BM.JE_KEY, je = !mt.erste && r.form[JK] && typeof r.form[JK] === 'object' ? r.form[JK][mt.id] : null;
+  if (je && typeof je === 'object') {
+    const r2 = V.formBereinigen(je, { ...ctx, alt: false, naechste: mt.nr });
+    r.form = { ...r.form, [JK]: { ...r.form[JK], [mt.id]: r2.form } };
+    r.entfernt.push(...r2.entfernt.map(k => [JK, mt.id, k].join('\u0000'))); r.hinweise.push(...r2.hinweise);
+  }
+  return r;
+}
+/** Zeile „Für welche Mitteilung?“ (nur mit Ebene) und Bezug darunter */
+function mtZeigen() {
+  const mt = S.mt, zeile = $('zeileMitteilung'); if (!zeile) return;
+  zeile.hidden = !mt; if (!mt) return;
+  const html = mt.kacheln.map(k => `<button type="button" class="sp-kachel flach" data-mt="${esc(k.id)}" aria-pressed="${k.id === mt.id}" title="${esc(`${k.nr}. Mitteilung · ${k.zustand}${k.bezug ? ' · ' + k.bezug : ''}`)}"><span>${esc(k.nr)}. Mitteilung</span><small>${esc(k.zustand)}</small></button>`).join('');
+  if ($('wahlMt').innerHTML !== html) $('wahlMt').innerHTML = html;
+  const lkL = S.lk && LAU ? LAU.lesen(S.lk) : null, t = BM.bezugText(mt, S.pj, lkL);
+  if ($('wahlMtNotiz').textContent !== t) $('wahlMtNotiz').textContent = t;
+}
 /** Vorgaben – bei jedem Öffnen neu berechnet, nie in _BerichtKit.json geschrieben (S.naechste bleibt bis zum nächsten Öffnen). */
 function vorgabenBerechnen() {
   const P = T.projektSicht(S.pj, S.ordner);
   const pn = (S.feldbogen && S.feldbogen.kuerzel) || P.zustaendig;
   // Unterschrift: Zuständiger, wenn Sachverständige(r) – sonst erste(r) SV der Liste, als Annahme sichtbar (bericht-gemeinsam.js svVorschlag)
   const svV = T.svVorschlag(S.cfg, S.mitarbeiter, P.zustaendig);
-  return { art: S.art, datum: heute(), mitteilung: S.naechste, variante: 'eigen', eingangsdatum: '', auftragsdatum: P.auftragsdatum,
+  return { art: S.art, datum: heute(), mitteilung: S.mt ? S.mt.nr : S.naechste, variante: 'eigen', eingangsdatum: '', auftragsdatum: P.auftragsdatum,
     agSatz: T.mitArtikel(T.zeilen(P.ag)[0] || '').text, probenehmer: pn, sv: svV.kuerzel, svVorschlag: svV, mt: pn && rolle(pn) === 'mt' ? pn : '', labor: S.cfg.labor || '', einbau: 'unbekannt',
     aus: {}, kmf: {}, who: {}, ki: {}, foto: {},
     // Brand-Seite: eigene Angaben stehen in form.brand (in _BerichtKit.json unter „brand“), je Feld gemerkt wie die Probenangaben
@@ -624,8 +731,10 @@ function vorgabenBerechnen() {
 }
 /** Formular = Vorgaben + eigene Angaben; die Brand-Seite feldweise (eigene Angaben nur für die geänderten Felder) */
 const formNeu = () => {
-  const eb = S.eigen.brand && typeof S.eigen.brand === 'object' ? S.eigen.brand : {};
-  S.form = { ...S.vorgabe, ...S.eigen, brand: { ...S.vorgabe.brand, ...eb, umfang: { ...((S.vorgabe.brand || {}).umfang || {}), ...(eb.umfang || {}) } } };
+  // ab 1.28.0: Sicht auf die eigenen Angaben der gewählten Mitteilung (B5) – ohne Mitteilungs-Ebene genau die Datei
+  const ei = BM ? BM.sicht(S.eigen, S.mt) : S.eigen;
+  const eb = ei.brand && typeof ei.brand === 'object' ? ei.brand : {};
+  S.form = { ...S.vorgabe, ...ei, brand: { ...S.vorgabe.brand, ...eb, umfang: { ...((S.vorgabe.brand || {}).umfang || {}), ...(eb.umfang || {}) } } };
 };
 /** Projektdaten oder Einstellungen neu: Vorgaben neu, eigene Angaben bleiben. */
 function vorgabenNeu() { S.vorgabe = vorgabenBerechnen(); formNeu(); }
@@ -652,13 +761,14 @@ async function formStart() {
   // ab jetzt gemerkt bzw. automatisch: Neu laden wählt wieder nach der Regel. M2: nicht gemerkter Asbestbericht (Brand-Proben) behält
   // art=asbest ohne auto – Neu laden bleibt beim Asbestbericht, Leiste und „Jetzt dran“ entscheiden weiter nach den Proben.
   ART_URL.setzen(w.art, !w.rueckfrage);
+  await mitteilungBestimmen();   // ab 1.28.0 (B1): welche Mitteilung – ohne Mitteilungs-Ebene nichts
   S.vorgabe = vorgabenBerechnen();
   const artMerken = w.merken && w.art !== (S.zustand.art || S.zustand.artLokal);
   if (geteilt) S.quellen.push({ ok: true, text: 'Angaben zum Bericht aus dem Projektordner' + (geteilt.von ? ` (zuletzt ${geteilt.von})` : '') });
   // Eigene Angaben: aus dem Projektordner, sonst aus diesem Browser. Bis 1.6.1 stand dort das ganze Formular (alt) – siehe bericht-vorgaben.js.
   const lokalNeu = !!(lokal && lokal.v === 2 && lokal.form && typeof lokal.form === 'object');
   const roh = geteilt ? geteilt.form : lokalNeu ? lokal.form : (lokal && typeof lokal === 'object' ? lokal : {});
-  const r = V.formBereinigen(roh, bereinigenCtx(geteilt ? geteilt.alt : !lokalNeu, S.zustand.berichte));
+  const r = mtBereinigen(roh, geteilt ? geteilt.alt : !lokalNeu);
   S.eigen = r.form; formNeu();
   // Ausdrücklich gewählte Berichtsart sofort schreiben (nicht erst nach 900 ms – das Fenster könnte gleich wieder zugehen)
   if (artMerken) artMerkenJetzt(w.art);
@@ -720,30 +830,37 @@ async function zustandLesen() {
 }
 /** Formular-Teil einer gelesenen Datei: nur eigene Angaben – ältere Dateien (ganzes Formular) bereinigt */
 const dateiForm = d => d.nurEigene === true ? d.form : V.formBereinigen(d.form, bereinigenCtx(true, Array.isArray(d.berichte) ? d.berichte : [])).form;
-function pfadWert(form, pfad) { const [k, sub] = pfad.split('\u0000'); return sub === undefined ? form[k] : (form[k] || {})[sub]; }
-/** Stand der Datei + eigene offene Felder */
-function mischen(fremd, eigen, offen) {
-  const r = JSON.parse(JSON.stringify(fremd || {}));
-  for (const pfad of offen) {
-    const [k, sub] = pfad.split('\u0000');
-    if (sub === undefined) { if (eigen[k] === undefined) delete r[k]; else r[k] = eigen[k]; continue; }
-    const m = r[k] = { ...(r[k] && typeof r[k] === 'object' ? r[k] : {}) };
-    if (eigen[k] && sub in eigen[k]) m[sub] = eigen[k][sub]; else delete m[sub];
+/** Wert unter einem Pfad („brand\u0000gb“; ab 1.28.0 beliebig tief, z. B. „jeMitteilung\u0000m2\u0000brand\u0000gb“ – K6) */
+function pfadWert(form, pfad) { let v = form; for (const k of (Array.isArray(pfad) ? pfad : pfad.split('\u0000'))) { if (!v || typeof v !== 'object') return undefined; v = v[k]; } return v; }
+/** In ziel (Kopie) die Werte aus quelle übertragen: paare = [[Pfad im Ziel, Pfad in der Quelle]]; fehlt der Wert in der Quelle, wird er im Ziel
+    gelöscht. Die Ebenen auf dem Weg werden als Kopie angelegt (wie bis 1.27.0 bei zwei Stufen) – so ersetzt ein Fenster nie die ganzen
+    Angaben einer Mitteilung des anderen, sondern nur das geänderte Feld. */
+function uebertragen(ziel, quelle, paare) {
+  const r = JSON.parse(JSON.stringify(ziel || {}));
+  for (const [zp, qp] of paare) {
+    const z = zp.split('\u0000'), wert = pfadWert(quelle, qp);
+    let o = r;
+    for (const k of z.slice(0, -1)) o = o[k] = { ...(o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) ? o[k] : {}) };
+    if (wert === undefined) delete o[z[z.length - 1]]; else o[z[z.length - 1]] = wert;
   }
   return r;
 }
+/** Stand der Datei + eigene offene Felder */
+const mischen = (fremd, eigen, offen) => uebertragen(fremd, eigen, [...offen].map(p => [p, p]));
+/** Pfad einer Formular-Angabe in der Datei (ab 1.28.0, B5: Angaben einer weiteren Mitteilung unter form.jeMitteilung.<Kennung>) */
+const dateiPfad = p => (BM ? BM.dateiPfad(p, S.mt) : p).join('\u0000');
 const berichteVereinen = (a, b) => [...a, ...b].filter((x, i, l) => x && l.findIndex(y => y && y.datei === x.datei && y.am === x.am) === i).slice(-50);
 /** Eigene Änderung merken (Feldnamen; Probenangaben als [Feld, Probe]): Wert aus dem Formular in die eigenen Angaben, Speichern planen */
 function formMerken(...pfade) {
-  const keys = pfade.map(p => Array.isArray(p) ? p.join('\u0000') : p);
+  const paare = pfade.map(p => Array.isArray(p) ? p : [p]).map(p => [dateiPfad(p), p.join('\u0000')]);
   S.statusFest = null;   // eigene Eingabe: Statuszeile wieder normal
-  for (const k of keys) S.zustand.offen.add(k);
-  S.eigen = mischen(S.eigen, S.form, keys);
+  for (const [k] of paare) S.zustand.offen.add(k);
+  S.eigen = uebertragen(S.eigen, S.form, paare);
   formLokal(); zustandPlanen();
 }
 /** Eigene Angabe aufgeben – das Feld folgt wieder der Vorgabe (auch in der Datei) */
 function eigenWeg(...keys) {
-  for (const k of keys) { delete S.eigen[k]; S.zustand.offen.add(k); }
+  for (const k of keys) { const d = dateiPfad([k]); S.eigen = uebertragen(S.eigen, {}, [[d, d]]); S.zustand.offen.add(d); }
   formNeu(); formLokal(); zustandPlanen();
 }
 function zustandPlanen() { clearTimeout(S.zustand.geplant); S.zustand.geplant = setTimeout(() => zustandSchreiben().catch(e => fehler('Angaben zum Bericht nicht gespeichert: ' + (e && e.message || e))), 900); }
@@ -899,7 +1016,14 @@ async function brandRueckfrage(m, was) {
 /* ---------- Modell ---------- */
 function modell(ueber) {
   const da = S.anlagenVorhanden, form = { ...S.form, ...(ueber || {}), anlagenExtra: (S.form.anlagenExtra || []).map(x => ({ ...x, fehlt: !!da && !da.has(x.pfad) })) };
-  return T.bericht({ pj: S.pj, ordner: S.ordner, lk: S.lk, erg: S.erg, ergStand: S.ergStand, cfg: S.cfg, mitarbeiter: S.mitarbeiter, fotos: S.fotoListe, feldbogen: S.feldbogen, anlagen: S.anlagen, planSkalen: S.planSkalen,
+  // ab 1.28.0 (Stufe 4): gefiltert wird nur hier (Plan 4.3) – die Berichtsart, „Datum weicht ab“ und der Stand sehen weiter alle Proben (lkAlle).
+  // Ohne Mitteilungs-Ebene ist der Filter null: dieselben Objekte und keine weiteren Eingaben wie bis 1.27.0.
+  const f = mtFilter(), b13 = !S.mt && BM ? BM.einAuftragHinweis(S.pj, S.lk, S.mtWord) : '';
+  const hinweise = [...S.mtHinweise, ...(b13 ? [b13] : []), ...(f ? f.hinweise : []), ...((S.mt && S.anlagenMt && S.anlagenMt.hinweise) || [])];
+  const mitteilung = S.mt ? { id: S.mt.id, nr: S.mt.nr, termine: BM.termineDaten(S.mt, S.pj), sperren: [...mtBueroSperre(), ...(f ? f.sperren : [])], hinweise }
+    : hinweise.length ? { termine: [], sperren: [], hinweise } : undefined;
+  return T.bericht({ pj: S.pj, ordner: S.ordner, lk: f ? f.lk : S.lk, erg: f ? f.erg : S.erg, ...(f ? { lkAlle: S.lk, ergAlle: S.erg } : {}), ...(mitteilung ? { mitteilung } : {}),
+    ergStand: S.ergStand, cfg: S.cfg, mitarbeiter: S.mitarbeiter, fotos: S.fotoListe, feldbogen: S.feldbogen, anlagen: S.anlagen, planSkalen: S.planSkalen,
     unterschriftDa: S.sigGelesen ? k => !!S.sig[sigKey(k)] : undefined,
     fotoKit: S.fk && S.fk.bilder && typeof S.fk.bilder === 'object' ? S.fk.bilder : null, form });
 }
@@ -918,6 +1042,9 @@ function render() {
   const f = S.form, m = modell(), P = T.projektSicht(S.pj, S.ordner);
   meldungenZeigen();
   $('fDatum').value = f.datum || ''; $('fMitteilung').value = f.mitteilung || 1;
+  // ab 1.28.0 (M13): mit Mitteilungs-Ebene kommt die Nummer aus der Projektzentrale – hier nicht änderbar
+  $('fMitteilung').readOnly = !!S.mt; $('fMitteilung').title = S.mt ? 'Nummer aus der Projektzentrale (Mitteilung oben gewählt)' : '';
+  mtZeigen();
   document.querySelectorAll('input[name=variante]').forEach(r => { r.checked = r.value === (f.variante || 'eigen'); });
   const brand = !!m.brand, zug = !brand && f.variante === 'zugestellt';   // Brandbericht: immer eigene Probenahme
   wahlZeigen(m);   // Berichtswahl oben: „Welcher Bericht?“ / „Welche Form?“
@@ -951,9 +1078,10 @@ function render() {
   $('fR2').value = f.rolle2 || rolle(f.mt); $('fR2').disabled = !f.mt;
   $('fLabor').value = f.labor || '';
   // Proben
-  const alle = T.probenSammeln(S.erg, S.lk).proben, imBericht = new Map(m.proben.map(p => [p.label, p]));
+  const fq = mtFilter(), alle = T.probenSammeln(fq ? fq.erg : S.erg, fq ? fq.lk : S.lk).proben, imBericht = new Map(m.proben.map(p => [p.label, p]));
   $('probenInfo').textContent = alle.length ? `${m.proben.length} von ${alle.length} im Bericht` : '';
-  $('probenListe').innerHTML = alle.length ? alle.map(p => {
+  // B13 (ab 1.28.0, auch ohne Mitteilungs-Ebene): offene Asbestproben haben immer ein Kästchen zum Abwählen – auch ohne jedes Ergebnis
+  $('probenListe').innerHTML = alle.length || m.offen.length ? alle.map(p => {
     const b = imBericht.get(p.label), an = !!b, x = b || p;
     const bef = p.befund ? `<span class="befund ${p.befund.gefunden ? 'pos' : p.befund.eindeutig ? 'neg' : 'unk'}">${esc(p.befund.text)}</span>` : '<span class="befund unk">–</span>';
     const fotos = S.fotoListe[p.label] || [];
@@ -987,7 +1115,8 @@ function render() {
       + (a.labels ? ` <button type="button" class="klein-knopf" data-nein="${esc(a.id)}" title="Keine ${a.wert === 'frei' ? 'Freimessung' : 'Referenzprobe'} – in BerichtKit als normale Probe einordnen (Probenbezeichnung bleibt)">Normale Probe</button>` : '') + '</li>'),
     ...lz.map(x => `<li class="luecke">Lücke im Bericht: ${esc(x.luecke)} <span class="klein">– ${esc(x.wo)}</span></li>`),
     ...m.hinweise.map(h => `<li>${esc(h)}${aktionHtml(m.hinweisAktionen[h])}</li>`),
-    ...[...S.quellenDaten, ...S.quellen].map(q => `<li class="${q.ok ? 'ok' : ''}">${q.ok ? '✓ ' : ''}${esc(q.text)}</li>`),
+    // ab 1.28.0: mit Filter je Mitteilung nennt der Hinweis „Noch nicht alle Ergebnisse da: Auftrag …“ nur die eigenen Aufträge
+    ...[...S.quellenDaten.filter(q => !(fq && fq.ids && q.text === 'ResultKit: noch nicht alle Ergebnisse da.')), ...S.quellen].map(q => `<li class="${q.ok ? 'ok' : ''}">${q.ok ? '✓ ' : ''}${esc(q.text)}</li>`),
     ...(S.cfgOrt === 'lokal' ? ['<li>Archivordner nicht verbunden: Einstellungen gelten nur in diesem Browser.</li>'] : []),
   ].join('');
   hinweisBoxZeigen(m);
@@ -1371,6 +1500,8 @@ async function speichern() {
     if (await dateiDa(ziel, name)) {
       // Datei gibt es schon: Ersetzen / daneben / abbrechen – ist sie schon beim Büro, wird nicht ersetzt
       const buero = await beimBuero(name).catch(() => ({ unklar: true })), naechste = await naechsteMitteilung();
+      // ab 1.28.0 (B11): mit Mitteilungs-Ebene nie „Als n. Mitteilung speichern“ – eine Datei ohne Eintrag kennt die Projektzentrale nicht
+      if (S.mt && buero) { statusFest(`<span class="warn">${esc(buero.unklar ? `Ob „${name}“ schon beim Büro ist, ließ sich nicht prüfen` : `„${name}“ ist inzwischen beim Büro`)} – nicht gespeichert. Ändern geht über „Zurückholen“ in der Projektzentrale.</span>`); return; }
       const wahl = await ersetzenFragen(name, buero, naechste);
       if (wahl === 'abbrechen') { statusFest(esc(`Nicht gespeichert – „${name}“ ist unverändert.`)); return; }
       if (wahl === 'daneben') name = await freierName(ziel, name);
@@ -1394,7 +1525,9 @@ async function speichern() {
     clearTimeout(S.zustand.geplant);
     // Protokoll: welche Dateien als Anlage dazugehören (für die Übergabe: Pfade im Projektordner), wie viele Lücken beim Speichern offen waren,
     // Nummer und Datum (beim nächsten Öffnen: eine Nummer, die es schon gibt, und das Datum dazu werden nicht mehr vorgeschlagen)
-    const prot = await zustandSchreiben({ datei: name, am: new Date().toISOString(), von: ich(), art: T.berichtsart(S.form), mitteilung: +S.form.mitteilung || 1, datum: S.form.datum || '',
+    // ab 1.28.0 (B12, nur bei mehreren Mitteilungen): Kennung der Mitteilung und Form des Brandberichts im Eintrag – oben in der Datei nichts Neues (K7)
+    const mtFelder = S.mt ? { mitteilungId: S.mt.id, ...(m.brand && m.brand.titel ? { titel: m.brand.titel } : {}) } : {};
+    const prot = await zustandSchreiben({ datei: name, am: new Date().toISOString(), von: ich(), art: T.berichtsart(S.form), mitteilung: +S.form.mitteilung || 1, ...mtFelder, datum: S.form.datum || '',
       anlagen: m.anlagenDateien, anlagenListe: m.anlagenListe, luecken: BerichtLuecken.offene(m, fehlen).length })
       .catch(e => { fehler('Bericht gespeichert, Angaben dazu nicht: ' + (e && e.message || e)); return null; });
     if (window.MosaikLeiste) MosaikLeiste.aktualisieren();
@@ -1428,6 +1561,11 @@ function ersetzenFragen(name, buero, naechste) {
 }
 /** Büroaufgaben des Projekts lesen (nur lesen; Ort wie BüroKit: spektron-ordner.js, Bereich „buero“) und prüfen, ob eine die Datei nennt. */
 async function beimBuero(datei) {
+  const b = await bueroLesen();
+  return b ? V.beimBuero(b.aufgaben, b.vermerke, datei) : null;
+}
+/** Büroaufgaben und Vermerke des Projekts (BUEROKIT-AUFGABEN v1 und frühere Büroübergaben) → { aufgaben, vermerke } | null (kein Ordner) */
+async function bueroLesen() {
   const o = await SO.ort(S.dir, 'buero').catch(() => ({})), aufgaben = [], vermerke = [];
   if (!o.dir) return null;
   const lies = async (d, n) => { try { return JSON.parse(await (await (await d.getFileHandle(n)).getFile()).text()); } catch (e) { return null; } };
@@ -1454,16 +1592,18 @@ async function beimBuero(datei) {
       aufgaben.push(a);
     }
   }
-  return V.beimBuero(aufgaben, vermerke, datei);
+  return { aufgaben, vermerke };
 }
 /** Nach dem Speichern: in der Projektzentrale „Ans Büro übergeben“ – Word-Datei und Prüfberichte dort vorbelegt. */
 function uebergabeZeigen(datei) {
   const a = $('btnUebergabe'); if (!a) return;
   a.hidden = !datei || !S.dir;
-  a.href = datei && S.dir ? `../Projektzentrale/#projekt=${encodeURIComponent(S.dir.name)}&uebergabe=${encodeURIComponent('Mitteilungen/' + datei)}` : '#';
+  // ab 1.28.0: mit gewählter Mitteilung zurück zu genau dieser (die Projektzentrale wählt sie dann vor)
+  const mt = S.mt ? `&mitteilung=${encodeURIComponent(S.mt.id)}` : '';
+  a.href = datei && S.dir ? `../Projektzentrale/#projekt=${encodeURIComponent(S.dir.name)}&uebergabe=${encodeURIComponent('Mitteilungen/' + datei)}${mt}` : '#';
   // D19 (Audit Lauf 4): gleich danach gegenlesen – LektorKit öffnet Projekt und Datei direkt (#projekt=…&datei=Mitteilungen/…)
   const l = $('btnLektor');
-  if (l){ l.hidden = a.hidden; l.href = datei && S.dir ? `../lektorkit/#projekt=${encodeURIComponent(S.dir.name)}&datei=${encodeURIComponent('Mitteilungen/' + datei)}` : '#'; }
+  if (l){ l.hidden = a.hidden; l.href = datei && S.dir ? `../lektorkit/#projekt=${encodeURIComponent(S.dir.name)}&datei=${encodeURIComponent('Mitteilungen/' + datei)}${mt}` : '#'; }
   aktionenZeigen();
 }
 /** „Ans Büro übergeben →“: im Fenster „projektzentrale“ (wie ⌂ in der Leiste) – die Leiste lädt dort neu, auch wenn nur #… anders ist */
@@ -1578,6 +1718,7 @@ function verbinden() {
     S.form[S.art] = { ...(S.form[S.art] || {}), [fo.feld]: b.dataset.form }; formMerken([S.art, fo.feld]); render();
   });
   $('btnWahlJa').onclick = () => { const art = S.wahlFrage; if (art && !S.laedt && !S.artWechsel) wahlWechseln(art); };
+  $('wahlMt').addEventListener('click', e => { const b = e.target.closest('[data-mt]'); if (b) mitteilungWaehlen(b.dataset.mt).catch(x => fehler('Mitteilung nicht gewechselt: ' + (x && x.message || x))); });
   $('btnWahlNein').onclick = wahlNein;
   $('wahlRueckfrage').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); wahlNein(); } });
   $('fbUmfang').addEventListener('change', e => { const k = e.target.dataset.umfang; if (k) setzeBrand({ umfang: { ...((S.form.brand || {}).umfang || {}), [k]: e.target.checked } }); });
@@ -1635,6 +1776,7 @@ function verbinden() {
     // Von „kommt bald“ zurück zu einer bereiten Berichtsart (Link aus der Projektzentrale, Zurück im Browser): Bericht wieder zeigen
     if (S.bald && a.zeigen && S.dir && (!n || n === S.dir.name) && a.art === S.art) { S.bald = ''; $('start').hidden = true; $('app').hidden = false; $('leisteAktionen').hidden = false; titelSetzen(); return; }
     if ((n && (!S.dir || n !== S.dir.name)) || !a.zeigen || S.bald || (S.dir && a.art !== S.art)) start();
+    else if (S.dir && S.mt && MITTEILUNG_URL.lesen() && MITTEILUNG_URL.lesen() !== S.mt.id && !S.laedt) oeffnen(S.dir);   // ab 1.28.0: andere Mitteilung im Link
     else if (S.dir && !ART_URL.lesen()) ART_URL.setzen(S.art, true);   // Berichtsart steht immer in der Adresse
   });
 }

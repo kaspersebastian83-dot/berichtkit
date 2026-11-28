@@ -321,6 +321,14 @@ function labelkitProjektPruefen(e, P, sperren, hinweise) {
   else if (e.lk && !lkNr && hinweise) hinweise.push(`Die LabelKit-Datei enthält keine Projektnummer (ältere Datei) – ob sie zu ${nr ? 'Projekt ' + nr : 'diesem Projekt'} gehört, kann BerichtKit nicht prüfen. Bitte in LabelKit nachsehen.`);
 }
 
+/** Bericht je Mitteilung (ab 1.28.0, Stufe 4): Sperren und Hinweise der gewählten Mitteilung (bericht-mitteilung.js, app.js) übernehmen.
+    Ohne e.mitteilung (keine Mitteilungs-Ebene) geschieht nichts – Reihenfolge und Inhalt der Hinweise wie bis 1.27.0. */
+function mitteilungUebernehmen(e, sperren, hinweise) {
+  const mt = e && e.mitteilung; if (!mt) return;
+  for (const x of mt.sperren || []) sperren.push(x);
+  for (const x of mt.hinweise || []) hinweise.push(x);
+}
+
 /* ---------- B2 (Audit Lauf 2, Entscheidung 20.11.2026): passt die ResultKit-Übernahme noch zum Ordner? ----------
    Wie ResultKit seinen Stand bildet (src/main.ts einlesen, standKennung): die Dateien *.xml/*.pdf direkt in „Laborergebnisse“ (Name|Größe|Zeit)
    und die LabelKit-Datei dieses Projekts als „Laboraufträge/<Name>“. Beide Teile getrennt: geänderte Prüfberichte sperren das Speichern
@@ -558,7 +566,7 @@ function freitext(roh, o = {}) {
   return out;
 }
 
-const API = { VERSION: 1, ABGLEICH_SPERRT,
+const API = { VERSION: 1, ABGLEICH_SPERRT, mitteilungUebernehmen,
   // Helfer
   s, L, datumDE, liste, zahlwort, zeilen, nameVon, PNR, gleicherName, text, luecken, alsEntwurf, freitext, textRuns,
   // Proben und Befund

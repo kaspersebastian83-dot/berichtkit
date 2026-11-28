@@ -50,6 +50,12 @@ jobs:
           AIDKIT_PFLICHT: '1'
       - name: Anlagen (erkennen, Hausreihenfolge, veraltet)
         run: node tests/anlagen.cjs
+      - name: mitteilungen.js und laborauftraege.js byte-gleich mit der Projektzentrale (Stufe 4, B9)
+        run: node tests/mitteilungen-gleich.cjs && node tests/laborauftraege-gleich.cjs
+        env:
+          MITTEILUNGEN_PFLICHT: '1'
+      - name: Bericht je Mitteilung (Proben über den Laborauftrag, Texte und Anlagen je Termin, Eingaben je Mitteilung)
+        run: node tests/mitteilung.cjs
       - name: Berichtsart, gemeinsame Bausteine, Word-Tabellen und Unterüberschriften
         run: node tests/berichtsart.cjs
       - name: Asbestbericht wie festgeschrieben (Beispielberichte)
@@ -104,6 +110,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # mitteilungen-browser.cjs vergleicht mit BerichtKit 1.27.0 aus der Git-Historie
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -116,3 +124,5 @@ jobs:
         run: node tests/browser.cjs
       - name: Fotos in Unterordnern von „Fotos“ (FotoKit ab 2.7.0) – Vorschau und Word über den Weg
         run: node tests/fotos-unterordner.cjs
+      - name: Bericht je Mitteilung im Browser (Link, Kacheln, Speichern wie die Projektzentrale, beim Büro, zwei Fenster, 1.27.0 danach, ein Termin wie 1.27.0)
+        run: node tests/mitteilungen-browser.cjs

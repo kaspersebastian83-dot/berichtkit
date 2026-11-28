@@ -1,0 +1,213 @@
+// Bericht je Mitteilung (bericht-mitteilung.js + Berichtsmodell) – reine Rechnung, erfundene Daten (claude/berichtkit-ortstermine-plan.md 4.2–4.7).
+// node tests/mitteilung.cjs
+'use strict';
+process.env.TZ = process.env.TZ || 'Europe/Berlin';
+const assert = require('node:assert/strict');
+const T = require('../bericht-text.js'), V = require('../bericht-vorgaben.js'), BM = require('../bericht-mitteilung.js'), A = require('../anlagen.js'), LA = require('../laborauftraege.js');
+const D = require('./daten/mitteilungen.cjs');
+let n = 0; const fall = (name, fn) => { fn(); n++; console.log('ok –', name); };
+const tx = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' ? (r.gap != null ? r.gap : r.b || '') : String(r)).join('');
+const ST = { fremd: '', labor: { neu: [], fehlt: [], geaendert: [] }, laborAnders: false, labelkitAnders: false, uebernommen: '' };
+const W1 = { name: `1._Mitteilung_${D.NR.A}.docx`, t: Date.parse('2026-08-19T08:00:00Z') };
+const AUF1 = { id: 'aufg-1', art: 'gutachten', word: `Mitteilungen/${W1.name}`, erstellt: '2026-08-19T09:00:00.000Z', anlagen: ['Laborergebnisse/AR-26-0001-01.pdf'] };
+/** Berichtsmodell wie app.js modell() es baut (Filter nur hier, lkAlle für Berichtsart und „Datum weicht ab“) */
+function bericht(k, o = {}) {
+  const pj = o.pj || D.pj(k), lk = o.lk || D.lk(k), erg = o.erg !== undefined ? o.erg : D.fix(`ergebnisse-2.7.0-${k}.json`), ergStand = o.ergStand || ST;
+  const mt = BM.bestimmen({ pj, link: o.link || '', word: o.word || [W1], aufgaben: BM.aufgabenFuerListe(o.aufgaben || [AUF1], []), berichte: o.berichte || [] });
+  const f = mt ? BM.filter({ pj, lk, erg, ergStand, mt }) : null;
+  const b13 = !mt ? BM.einAuftragHinweis(pj, lk, o.word || [W1]) : '';
+  const hinweise = [...(b13 ? [b13] : []), ...(f ? f.hinweise : [])];
+  const mitteilung = mt ? { id: mt.id, nr: mt.nr, termine: BM.termineDaten(mt, pj), sperren: f ? f.sperren : [], hinweise } : hinweise.length ? { termine: [], sperren: [], hinweise } : undefined;
+  const art = o.art || 'brand';
+  const m = T.bericht({ pj, ordner: { name: D.ORDNER[k], nr: D.NR[k] }, lk: f ? f.lk : lk, erg: f ? f.erg : erg, ...(f ? { lkAlle: lk, ergAlle: erg } : {}), ...(mitteilung ? { mitteilung } : {}),
+    ergStand, cfg: { labor: 'Eurofins Umwelt West GmbH' }, mitarbeiter: [], fotos: {}, anlagen: {}, form: { art, mitteilung: mt ? mt.nr : 1, datum: '2026-11-28', brand: T.brandVorgabe(pj), ...(o.form || {}) } });
+  const abschnitt = nr => (m.abschnitte.find(a => a.titel.startsWith(nr + '.')) || { inhalt: [] }).inhalt.map(x => x.runs ? tx(x.runs) : x.t === 'tab' ? 'TAB:' + x.zeilen.map(z => z[0]).join(',') : '').join(' | ');
+  return { m, mt, f, abschnitt, pj, lk };
+}
+
+fall('Projekt A: m1 → P1–P13 und AR-0001, m2 → P14–P21 und AR-0002 (B2)', () => {
+  const a2 = bericht('A', { link: 'm2' }), a1 = bericht('A', { link: 'm1' });
+  assert.equal(a2.mt.nr, 2); assert.equal(a1.mt.nr, 1);
+  assert.match(a2.abschnitt(4), /PAK-Belastung wurden vier Wischproben/); assert.match(a2.abschnitt(4), /vier Materialproben \(Putz\)/); assert.doesNotMatch(a2.abschnitt(4), /Chlorid/);
+  assert.deepEqual(a2.m.anlagenListe.filter(x => x.art === 'pruefbericht').map(x => x.dateien[0]), ['Laborergebnisse/AR-26-0002-01.pdf']);
+  assert.match(a1.abschnitt(4), /Chloridbelastung wurden fünf Wischproben/); assert.match(a1.abschnitt(4), /PAK-Belastung wurden acht Wischproben/); assert.doesNotMatch(a1.abschnitt(4), /Asbest/);
+  assert.deepEqual(a1.m.anlagenListe.filter(x => x.art === 'pruefbericht').map(x => x.dateien[0]), ['Laborergebnisse/AR-26-0001-01.pdf']);
+  assert.deepEqual(a2.m.proben.map(p => p.label), ['P18', 'P19', 'P20', 'P21']); assert.deepEqual(a1.m.proben, []);
+});
+
+fall('Projekt B: ein Prüfbericht mit beiden Runden in beiden Mitteilungen, je nur mit den eigenen Werten, gelbe Zeile', () => {
+  const b1 = bericht('B', { link: 'm1', word: [] }), b2 = bericht('B', { link: 'm2', word: [] });
+  for (const b of [b1, b2]) assert.deepEqual(b.m.anlagenListe.filter(x => x.art === 'pruefbericht').map(x => x.dateien[0]), ['Laborergebnisse/AR-26-0003-01.pdf']);
+  assert.ok(b1.m.hinweise.some(h => /AR-26-0003-01 enthält auch Proben aus Auftrag 2 \(P14–P21\) – nicht in diesem Bericht/.test(h)));
+  assert.ok(b2.m.hinweise.some(h => /AR-26-0003-01 enthält auch Proben aus Auftrag 1 \(P1–P13\) – nicht in diesem Bericht/.test(h)));
+  assert.ok(b1.f.erg.berichte[0].proben.every(p => +p.label.slice(1) <= 13)); assert.ok(b2.f.erg.berichte[0].proben.every(p => +p.label.slice(1) >= 14));
+  assert.match(b1.abschnitt(4), /acht Wischproben/); assert.match(b2.abschnitt(4), /vier Wischproben/);
+});
+
+fall('P22 (neu, ohne Auftrag) in keiner Mitteilung, gelbe Zeile nennt sie (B3); „noch nicht alle Ergebnisse“ nur je Auftrag', () => {
+  for (const id of ['m1', 'm2']) {
+    const a = bericht('A', { link: id });
+    assert.ok(!a.f.lk.proben.some(p => p._nr === 22)); assert.ok(a.m.hinweise.some(h => /Noch keinem Laborauftrag zugeordnet, darum in keiner Mitteilung: P22/.test(h)));
+    assert.ok(!a.m.hinweise.some(h => /noch kein Ergebnis für P22/.test(h)), 'P22 zählt nicht als „ohne Ergebnis“');
+    assert.ok(!a.m.hinweise.some(h => /Noch nicht alle Ergebnisse da/.test(h)), 'beide Aufträge vollständig');
+  }
+  const nn = bericht('N', { link: 'm2', word: [] });
+  assert.ok(nn.m.hinweise.some(h => /Noch nicht alle Ergebnisse da: Auftrag 2: 8 von 8 offen/.test(h)));
+});
+
+fall('Ein Auftrag (keine Kennung in LabelKit) → kein Filter, dieselben Objekte (K15)', () => {
+  const lk = D.lk('E'), erg = D.fix('ergebnisse-2.7.0-E.json'), pj = D.pj('A');
+  const mt = BM.bestimmen({ pj, link: 'm2', word: [], aufgaben: [] });
+  assert.equal(BM.filter({ pj, lk, erg, ergStand: ST, mt }), null);
+  assert.equal(BM.filter({ pj: D.pj('E'), lk, erg, ergStand: ST, mt: null }), null, 'ohne Ebene');
+  assert.equal(BM.bestimmen({ pj: D.pj('E'), word: [] }), null, 'Projekt E: keine Ebene');
+  assert.equal(BM.bestimmen({ pj: D.pj('A', { mitteilungen: false }), word: [] }), null, 'ohne weitereMitteilungen keine Ebene');
+});
+
+fall('Lage unbekannt (Übernahme veraltet, Kennungen ≠, LabelKit nicht lesbar) → Sperre mit dem Grund (B4); ohne Übernahme nur LabelKit', () => {
+  let a = bericht('A', { link: 'm2', ergStand: { ...ST, laborAnders: true, labor: { neu: ['AR-26-0009-01.pdf'], fehlt: [], geaendert: [] } } });
+  assert.ok(a.m.sperren.some(x => /Laboraufträge gerade nicht sicher zuzuordnen: ResultKit-Übernahme veraltet/.test(x)));
+  a = bericht('A', { link: 'm2', ergStand: { ...ST, labelkitAnders: true } });
+  assert.ok(a.m.sperren.some(x => /ResultKit-Übernahme veraltet/.test(x)), 'LabelKit-Datei seit der Übernahme geändert');
+  const erg = D.fix('ergebnisse-2.7.0-A.json'); erg.auftrag.proben.find(p => p.label === 'P14').auftrag = 'a1';
+  a = bericht('A', { link: 'm2', erg });
+  assert.ok(a.m.sperren.some(x => /passen nicht zu LabelKit/.test(x)), 'Kennungen ≠');
+  const pj = D.pj('A'), mt = BM.bestimmen({ pj, link: 'm2', word: [], aufgaben: [] });
+  const f = BM.filter({ pj, lk: null, erg: D.fix('ergebnisse-2.7.0-A.json'), ergStand: ST, mt });
+  assert.ok(f.sperren.some(x => /LabelKit-Datei gerade nicht lesbar/.test(x)), 'LabelKit nicht lesbar');
+  a = bericht('A', { link: 'm2', erg: null });
+  assert.deepEqual(a.m.sperren.filter(x => /Laboraufträge/.test(x)), [], 'ohne Übernahme keine Werte – nur nach LabelKit gefiltert');
+  assert.match(a.abschnitt(4), /vier Wischproben/);
+});
+
+fall('Runde 2 nur Asbest → Berichtsart bleibt Brand (K2); Asbestbericht-Rückfrage sieht alle Proben', () => {
+  const lk = D.lk('A'); lk.proben = lk.proben.filter(p => p._nr <= 8);   // Runde 2 ohne PAK: nur P18–P21 (Asbest)
+  lk.weitereAuftraege[0].proben = [18, 19, 20, 21];
+  const a = bericht('A', { link: 'm2', lk });
+  assert.equal(V.artAusProben(a.f.lk).art, 'asbest', 'die gefilterten Proben allein sähen nach Asbest aus');
+  assert.equal(V.artWaehlen({ adresse: '', datei: null, lk }).art, 'brand', 'Berichtsart aus allen Proben');
+  const asb = bericht('A', { link: 'm2', lk, art: 'asbest' });
+  assert.match(asb.m.brandProben || '', /^5 Chlorid-Proben, 8 PAK-Proben und 2 Brandgeruch-Proben$/, 'Rückfrage „Asbestbericht für ein Brandprojekt?“ aus allen Proben');
+  assert.deepEqual(asb.m.proben.map(p => p.label), ['P18', 'P19', 'P20', 'P21']);
+});
+
+fall('N (1. Mitteilung nach Runde 2): mit Mitteilungen keine Sperre; ohne Mitteilungen gesperrt, aber offene Asbestproben abwählbar (B13)', () => {
+  const mit = bericht('N', { link: 'm1', word: [] });
+  assert.deepEqual(mit.m.sperren, []); assert.deepEqual(mit.m.offen, []);
+  const ohne = bericht('N', { pj: D.pj('N', { mitteilungen: false }), word: [] });
+  assert.equal(ohne.mt, null);
+  assert.deepEqual(ohne.m.offen.map(o => o.label), ['P18', 'P19', 'P20', 'P21']); assert.equal(ohne.m.sperren.length, 4);
+  assert.ok(ohne.m.hinweise.some(h => /^2 Laboraufträge, 1 Mitteilung – gehört Auftrag 2 \(P14–P21\) hierher\?/.test(h)), 'B13 gelbe Zeile');
+  const ab = bericht('N', { pj: D.pj('N', { mitteilungen: false }), word: [], form: { aus: { P18: false, P19: false, P20: false, P21: false } } });
+  assert.deepEqual(ab.m.sperren, [], 'abgewählt → frei');
+  assert.equal(BM.einAuftragHinweis(D.pj('E'), D.lk('E'), []), '', 'ein Auftrag: keine Zeile');
+});
+
+fall('3. Ortsbesichtigung: Termin der Mitteilung, beide Termine, „mit Probenahme“ je Termin (B6)', () => {
+  assert.match(bericht('A', { link: 'm2' }).abschnitt(3), /^Am 20\.08\.2026 fand eine Besichtigung der Schadenstelle mit Probenahme statt\. \|/);
+  assert.match(bericht('A', { link: 'm1' }).abschnitt(3), /^Am 12\.08\.2026 fand eine Besichtigung der Schadenstelle mit Probenahme statt\. \|/);
+  const beide = D.pj('A'); beide.weitereMitteilungen[1].termine = ['t1', 't2']; beide.weitereMitteilungen[1].auftraege = ['a1', 'a2'];
+  assert.match(bericht('A', { pj: beide, link: 'm2' }).abschnitt(3), /^Am 12\.08\.2026 und am 20\.08\.2026 fanden Besichtigungen der Schadenstelle mit Probenahme statt\. \|/);
+  const t1ohne = D.pj('A'); t1ohne.weitereMitteilungen[1].termine = ['t1', 't2'];   // nur Auftrag 2: keine Probe vom 12.08.
+  assert.match(bericht('A', { pj: t1ohne, link: 'm2' }).abschnitt(3), /^Am 12\.08\.2026 fand eine Besichtigung der Schadenstelle statt\. Am 20\.08\.2026 fand eine Besichtigung der Schadenstelle mit Probenahme statt\. \|/);
+  // „Datum weicht ab“ bleibt gegen alle Termine und alle LabelKit-Proben (P22 vom 21.08. auch in m1)
+  assert.ok(bericht('A', { link: 'm1' }).m.hinweise.some(h => /Probenahmedatum in LabelKit \(21\.08\.2026\) passt zu keinem Ortstermin/.test(h)));
+  // ohne Ebene: Wortlaut wie bis 1.27.0
+  assert.match(bericht('A', { pj: D.pj('A', { mitteilungen: false }), word: [] }).abschnitt(3), /^Am 12\.08\.2026 fand eine Besichtigung der Schadenstelle mit Probenahme statt\./);
+});
+
+fall('Nummer aus dem Eintrag (M13), Dateiname gilt mit Hinweis; beim Büro → fest (B11); Vorwahl und unbekannte Kennung (B1)', () => {
+  const pj = D.pj('A'), auf = BM.aufgabenFuerListe([AUF1], []);
+  let mt = BM.bestimmen({ pj, link: 'm2', word: [W1], aufgaben: auf });
+  assert.equal(mt.nr, 2); assert.equal(mt.erste, false); assert.equal(mt.fest, false);
+  mt = BM.bestimmen({ pj, link: 'm1', word: [W1], aufgaben: auf });
+  assert.equal(mt.fest, true, 'beim Büro'); assert.equal(mt.erste, true);
+  assert.equal(BM.bestimmen({ pj, link: 'm1', word: [W1], aufgaben: BM.aufgabenFuerListe([AUF1], [{ id: 'v', aufgabe: 'aufg-1', schritt: 'geloescht', wert: true, zeit: '2026-08-20T00:00:00Z' }]) }).fest, false, 'zurückgezogen');
+  mt = BM.bestimmen({ pj, word: [W1], aufgaben: auf });
+  assert.equal(mt.id, 'm2'); assert.equal(mt.quelle, 'vorwahl', 'nächste ohne Datei');
+  mt = BM.bestimmen({ pj, link: 'm7', word: [W1], aufgaben: auf });
+  assert.equal(mt.id, 'm2'); assert.ok(mt.hinweise.some(h => /„m7“ aus dem Link gibt es in der Projektzentrale nicht/.test(h)));
+  assert.equal(BM.bestimmen({ pj, gemerkt: 'm1', word: [W1], aufgaben: auf }).id, 'm1', 'im Browser gemerkt');
+  const w3 = { name: `3._Mitteilung_${D.NR.A}.docx`, t: 3 };
+  mt = BM.bestimmen({ pj, link: 'm2', word: [W1, w3], aufgaben: auf, berichte: [{ datei: w3.name, am: '2026-11-28T10:00:00Z', mitteilung: 3, mitteilungId: 'm2' }] });
+  assert.equal(mt.nr, 3); assert.ok(mt.hinweise.some(h => /als „3\._Mitteilung_26\.0999\.docx“ gespeichert/.test(h)));
+  assert.match(BM.bestandHinweis(D.pj('A', { mitteilungen: false }), [W1, { name: `2._Mitteilung_${D.NR.A}.docx` }]), /in der Projektzentrale zuordnen/);
+  assert.equal(BM.bestandHinweis(D.pj('A', { mitteilungen: false }), [W1]), '');
+});
+
+fall('Eingaben je Mitteilung (B5): m2 erbt nichts von m1, m1 unverändert; Pfade mehrstufig', () => {
+  const eigen = { labor: 'L', brand: { schadenbild: 'Text 1', gb: '2', umfang: { waren: true } }, aus: { P3: false }, datum: '2026-08-19', mitteilung: 1,
+    jeMitteilung: { m2: { brand: { schadenbild: 'Text 2' }, aus: { P15: false } } } };
+  const m1 = { id: 'm1', erste: true }, m2 = { id: 'm2', erste: false };
+  assert.deepEqual(BM.sicht(eigen, null), { labor: 'L', brand: eigen.brand, aus: { P3: false }, datum: '2026-08-19', mitteilung: 1 }, 'ohne Ebene: die Datei');
+  assert.deepEqual(BM.sicht(eigen, m1), { labor: 'L', brand: eigen.brand, aus: { P3: false }, datum: '2026-08-19' }, 'm1: ohne Nummer');
+  assert.deepEqual(BM.sicht(eigen, m2), { labor: 'L', brand: { umfang: { waren: true }, schadenbild: 'Text 2' }, aus: { P15: false } }, 'm2: projektweit + eigene');
+  assert.deepEqual(BM.dateiPfad(['brand', 'schadenbild'], m2), ['jeMitteilung', 'm2', 'brand', 'schadenbild']);
+  assert.deepEqual(BM.dateiPfad(['brand', 'umfang'], m2), ['brand', 'umfang'], 'Umfang projektweit');
+  assert.deepEqual(BM.dateiPfad(['labor'], m2), ['labor']); assert.deepEqual(BM.dateiPfad(['versOk'], m2), ['versOk']); assert.deepEqual(BM.dateiPfad(['sv'], m2), ['sv']);
+  assert.deepEqual(BM.dateiPfad(['aus', 'P15'], m2), ['jeMitteilung', 'm2', 'aus', 'P15']);
+  assert.deepEqual(BM.dateiPfad(['brand', 'schadenbild'], m1), ['brand', 'schadenbild'], '1. Mitteilung wie bisher');
+  assert.deepEqual(BM.dateiPfad(['brand', 'schadenbild'], null), ['brand', 'schadenbild']);
+});
+
+fall('Brandgeruch nur in der Mitteilung mit Termin 1 (B8)', () => {
+  const a1 = bericht('A', { link: 'm1' }), a2 = bericht('A', { link: 'm2' });
+  assert.match(a1.abschnitt(4), /sensorisch auf Brandgeruch geprüft/); assert.match(a1.abschnitt(5), /Sensorische Prüfung auf Brandgeruch/);
+  assert.doesNotMatch(a2.abschnitt(4), /Brandgeruch/); assert.doesNotMatch(a2.abschnitt(5), /Brandgeruch/);
+  assert.ok(a2.m.hinweise.includes('Brandgeruch-Prüfung gehört zur 1. Mitteilung – hier nicht im Bericht.'));
+  assert.ok(!a1.m.hinweise.some(h => /Brandgeruch-Prüfung gehört/.test(h)));
+});
+
+fall('Anlagen je Termin: Bilddoku, Plan, Ergebniskarte, Anlage Probenahme; über alle Termine „alle Termine“ (B9, B10)', () => {
+  const ms = iso => Date.parse(iso), O = D.ORDNER.A;
+  const fk = D.fk('A', { alle: `Bilddokumentation_${D.NR.A}_Teststadt_2026-08-22 - alle Termine.pdf` });
+  const fotos = [...new Set([...fk.bilddoku.dateien, ...Object.values(fk.bilddokus).flatMap(x => x.dateien)])].map(name => ({ name, t: ms('2026-08-22T10:00:00') }));
+  const plaene = D.PLAENE('A').map(name => ({ name, t: ms('2026-08-22T11:00:00') })), mitteilungen = ['t1', 't2', 'alle'].map(k => ({ name: D.ANLAGE[k]('A'), t: ms('2026-08-22T12:00:00') }));
+  const wahl = (pj, link) => {
+    const mt = BM.bestimmen({ pj, link, word: [], aufgaben: [] });
+    const e = { pj, fotos, plaene, labor: [], fk, bk: [], plan: { name: 'x', t: ms('2026-08-22T10:59:00'), sha: 'a'.repeat(64) }, ordnerName: O, projektNr: D.NR.A, lage: null, mitteilungen, protokoll: '' };
+    const r = BM.anlagenWahl(mt, e, A), g = A.erkennen({ ordnerName: O, projektNr: D.NR.A, fotos, plaene, mitteilungen, fk, plan: e.plan, wahl: r.wahl });
+    return { r, g, Z: A.zusammenstellen({ profil: 'brand', pruefberichte: [], gefunden: g, ohnePruefbericht: true }) };
+  };
+  let w = wahl(D.pj('A'), 'm2');
+  const name = (g, art) => g[art] ? g[art].dateien.map(p => p.split('/').pop()) : null;
+  assert.deepEqual(name(w.g, 'bilddoku'), [`Bilddokumentation_${D.NR.A}_Teststadt_${D.T2}.pdf`]);
+  assert.deepEqual(name(w.g, 'probenplan'), [`Probenplan ${O} - EG - Termin 20.08.2026.pdf`]);
+  assert.deepEqual(name(w.g, 'ergebniskarte'), [`Probenplan ${O} - EG - Termin 20.08.2026 - Ergebniskarte.pdf`]);
+  assert.deepEqual(name(w.g, 'probenahme'), [D.ANLAGE.t2('A')]);
+  assert.deepEqual(w.Z.liste.map(x => x.art), ['bilddoku', 'probenplan'], 'Bilddoku und Plan angehakt, Ergebniskarte und Anlage Probenahme nur angeboten');
+  w = wahl(D.pj('A'), 'm1');
+  assert.deepEqual(name(w.g, 'probenplan'), [`Probenplan ${O} - EG - Termin 12.08.2026.pdf`], 'Termin 1 mit eigenem Zusatz');
+  assert.equal(w.g.ergebniskarte, undefined, 'keine Ergebniskarte für den 12.08. – nie die eines anderen Termins');
+  assert.deepEqual(name(w.g, 'probenahme'), [D.ANLAGE.t1('A')], 'Anlage ohne Termin-Teil = Termin 1');
+  const beide = D.pj('A'); beide.weitereMitteilungen[1].termine = ['t1', 't2'];
+  w = wahl(beide, 'm2');
+  assert.deepEqual(name(w.g, 'bilddoku'), [`Bilddokumentation_${D.NR.A}_Teststadt_2026-08-22 - alle Termine.pdf`]);
+  assert.deepEqual(name(w.g, 'probenplan'), [`Probenplan ${O} - EG - alle Termine.pdf`]);
+  assert.deepEqual(name(w.g, 'probenahme'), [D.ANLAGE.alle('A')]);
+  // ohne „alle Termine“: je Termin, als eine Anlage
+  const fk2 = D.fk('A');
+  const mt = BM.bestimmen({ pj: beide, link: 'm2', word: [], aufgaben: [] });
+  const r = BM.anlagenWahl(mt, { pj: beide, fotos, plaene: plaene.filter(p => !/alle Termine/.test(p.name)), labor: [], fk: fk2, bk: [], ordnerName: O, projektNr: D.NR.A, mitteilungen: [], protokoll: '' }, A);
+  assert.equal(r.wahl.bilddoku.dateien.length, 2); assert.equal(r.wahl.probenplan.dateien.length, 2);
+  // fehlt der Plan eines Termins → gelb „fehlt“
+  const r2 = BM.anlagenWahl(BM.bestimmen({ pj: D.pj('A'), link: 'm2', word: [], aufgaben: [] }), { pj: D.pj('A'), fotos: [], plaene: plaene.filter(p => !/20\.08/.test(p.name)), labor: [], fk: null, bk: [], ordnerName: O, projektNr: D.NR.A, mitteilungen: [], protokoll: '' }, A);
+  assert.equal(r2.wahl.probenplan, null); assert.ok(r2.hinweise.includes('Probenplan: Plan für 20.08. fehlt – nicht im Bericht.'), r2.hinweise.join(' / '));
+  assert.ok(r2.hinweise.some(h => /^Bilddokumentation fehlt für den 20\.08\./.test(h)));
+  // Plan ohne Termin im Namen (= Termin 1), aber erst nach Termin 2 entstanden → Hinweis, sperrt nichts (K11)
+  const r3 = BM.anlagenWahl(BM.bestimmen({ pj: D.pj('A'), link: 'm1', word: [], aufgaben: [] }), { pj: D.pj('A'), fotos: [], plaene: [{ name: `Probenplan ${O} - EG.pdf`, t: ms('2026-08-25T10:00:00') }, { name: `Probenplan ${O} - EG - Termin 20.08.2026.pdf`, t: ms('2026-08-21T10:00:00') }], labor: [], fk: null, bk: [], ordnerName: O, projektNr: D.NR.A, mitteilungen: [], protokoll: '' }, A);
+  assert.deepEqual(r3.wahl.probenplan.dateien, [`Pläne/Probenplan ${O} - EG.pdf`]);
+  assert.ok(r3.hinweise.some(h => /^Probenplan: „Probenplan .* - EG\.pdf“ hat keinen Termin im Namen, ist aber nach dem 20\.08\.2026 entstanden/.test(h)));
+  const r4 = BM.anlagenWahl(BM.bestimmen({ pj: D.pj('A'), link: 'm1', word: [], aufgaben: [] }), { pj: D.pj('A'), fotos: [], plaene: [{ name: `Probenplan ${O} - EG.pdf`, t: ms('2026-08-13T10:00:00') }, { name: `Probenplan ${O} - EG - Termin 20.08.2026.pdf`, t: ms('2026-08-21T10:00:00') }], labor: [], fk: null, bk: [], ordnerName: O, projektNr: D.NR.A, mitteilungen: [], protokoll: '' }, A);
+  assert.ok(!r4.hinweise.some(h => /hat keinen Termin im Namen/.test(h)), 'vor Termin 2 entstanden: kein Hinweis');
+});
+
+fall('Kein Filter ohne Mitteilungs-Ebene: Brand- und Asbestbericht wie bis 1.27.0 (Golden-Tests prüfen die Beispielberichte)', () => {
+  const pj = D.pj('A', { mitteilungen: false }), lk = D.lk('A'), erg = D.fix('ergebnisse-2.7.0-A.json');
+  const e = { pj, ordner: { name: D.ORDNER.A, nr: D.NR.A }, lk, erg, ergStand: ST, cfg: { labor: 'X' }, mitarbeiter: [], fotos: {}, anlagen: {}, form: { art: 'brand', mitteilung: 2, datum: '2026-11-28', brand: T.brandVorgabe(pj) } };
+  assert.equal(JSON.stringify(T.bericht(e)), JSON.stringify(T.bericht({ ...e })), 'gleich');
+  const m = T.bericht(e);
+  assert.match(m.abschnitte[3].inhalt.map(x => tx(x.runs)).join(' '), /PAK-Belastung wurden 13 Wischproben/, 'wie heute: alle Proben');
+});
+
+console.log(`${n} Fälle bestanden.`);

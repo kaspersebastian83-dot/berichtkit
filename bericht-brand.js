@@ -30,7 +30,7 @@ const ANL = root.BerichtAnlagen || (typeof require === 'function' ? require('./a
 const G = root.BerichtGemeinsam || (typeof require === 'function' ? require('./bericht-gemeinsam.js') : null);
 const BW = root.BerichtBewertung || (typeof require === 'function' ? require('./bericht-bewertung.js') : null);
 const { s, L, datumDE, liste, zahlwort, PNR, tidy, ABGLEICH_SPERRT, IST_KMF, RAUM_KUERZEL, raumAusschreiben, istStorniert, probenSammeln,
-  person, nominativ, pnQuelle, projektSicht, mehrereOrtstermine, probenahmeTerminHinweis, objektImSatz, labelkitProjektPruefen, ergebnisStandPruefen, deckblattFelder, kopfZeilen, auftraggeberImSatz,
+  person, nominativ, pnQuelle, projektSicht, mehrereOrtstermine, probenahmeTerminHinweis, objektImSatz, labelkitProjektPruefen, mitteilungUebernehmen, ergebnisStandPruefen, deckblattFelder, kopfZeilen, auftraggeberImSatz,
   unterschriftenBlock, pruefberichtPdf, anlagenUebernehmen, anlagenAusgabe, kennzeilenVorlaeufig, annahmenAus, luecken } = G;
 
 const TITEL = ['Sanierungsvorschlag', 'Untersuchungsbericht'];
@@ -265,6 +265,7 @@ function bericht(eingabe) {
   const offen = offenAlle.map(o => ({ ...o, aus: !!(f.aus && f.aus[o.label] === false) }));
   storniert.forEach(x => hinweise.push(`${x.label} ist in LabelKit storniert – der Laborwert${x.bericht ? ` (Prüfbericht ${x.bericht})` : ''} kommt nicht in den Bericht.`));
   labelkitProjektPruefen(e, P, sperren, hinweise);
+  mitteilungUebernehmen(e, sperren, hinweise);   // ab 1.28.0: Sperren/Hinweise der gewählten Mitteilung (ohne Mitteilungs-Ebene nichts)
   ergebnisStandPruefen(e, P, sperren);   // B2: ResultKit-Übernahme passt nicht mehr zu „Laborergebnisse“ oder gehört zu einem anderen Projekt
   offen.filter(o => !o.aus).forEach(o => sperren.push(`${o.label}: in LabelKit als Asbestprobe erfasst, aber noch kein Ergebnis in ResultKit – Ergebnis übernehmen oder die Probe unter „Proben“ abwählen.`));
   proben.forEach(p => {
@@ -368,28 +369,44 @@ function bericht(eingabe) {
   if (sanierung) auf.push(' Aus den getroffenen Feststellungen ist ein Sanierungskonzept abzuleiten.');
 
   /* 3. Ortsbesichtigung: Ortstermin aus der Projektzentrale, sonst Probenahmedatum aus LabelKit */
-  const lkDaten = [...new Set([...lk.pakWisch, ...lk.pakMaterial, ...lk.clWisch, ...lk.clAndere, ...lk.asbest, ...lk.bohrmehl, ...lk.sonstige]
+  const datenVon = l => [...new Set([...l.pakWisch, ...l.pakMaterial, ...l.clWisch, ...l.clAndere, ...l.asbest, ...l.bohrmehl, ...l.sonstige]
     .map(p => datumDE(p.datum)).filter(Boolean))].sort((a, b) => a.split('.').reverse().join('').localeCompare(b.split('.').reverse().join('')));
+  const lkDaten = datenVon(lk);
   const ortstermin = datumDE(P.ortstermin);
-  // 1.26.0: gegen alle Ortstermine (mit einem Termin wie bisher); der Text in 3. nennt weiter nur Termin 1 (Stufe 4)
-  const terminHinweis = probenahmeTerminHinweis(lkDaten, P);
+  // 1.26.0: gegen alle Ortstermine (mit einem Termin wie bisher). Ab 1.28.0 immer über ALLE LabelKit-Proben des Projekts (e.lkAlle) – sonst
+  // meldete eine Rückstellprobe vom 12.08. in der 2. Mitteilung falschen Alarm; ohne Mitteilungs-Ebene ist e.lkAlle die LabelKit-Datei selbst.
+  const terminHinweis = probenahmeTerminHinweis(e.lkAlle ? datenVon(lkProben(e.lkAlle)) : lkDaten, P);
   if (terminHinweis) hinweise.push(terminHinweis);
-  // Termin 1 leer, aber weitere Termine (Codex-Review #38): nicht „fehlt“ schlechthin – nur das Feld „Ortstermin“ (Termin 1), das 3. nimmt
-  if (!ortstermin && lkDaten.length) hinweise.push(P.ortstermine.length
-    ? `Der erste Ortstermin (Feld „Ortstermin“) fehlt in der Projektzentrale – in 3. steht das Probenahmedatum aus LabelKit (${liste(lkDaten)}).`
-    : `Ortstermin fehlt in der Projektzentrale – in 3. steht das Probenahmedatum aus LabelKit (${liste(lkDaten)}).`);
   const wir = [pn, p2].filter(Boolean);
   const wirSatz = wir.length ? liste(wir.map(nominativ)) : { gap: '[Probenehmer]' };
-  // 1.26.0 (Basti, 28.11.2026): mehrere Ortstermine und laut LabelKit keine Probe am ersten Termin → der Satz nennt weiter Termin 1,
-  // aber ohne „mit Probenahme“. Mit einem Termin wie bisher (dort sagt die gelbe Zeile, wenn die Daten abweichen); ohne LabelKit-Daten wie bisher.
-  const ohneProbenahme = ortstermin && mehrereOrtstermine(P) && lkDaten.length && !lkDaten.includes(ortstermin);
-  // 1.26.1 (Basti, 28.11.2026): mehrere Ortstermine, aber kein Probenahmedatum in LabelKit → „mit Probenahme“ bleibt (Vorgabe),
-  // aber nicht still – gelbe Zeile, nur Hinweis. Mit einem Termin wie bisher.
-  if (ortstermin && mehrereOrtstermine(P) && !lkDaten.length)
-    hinweise.push(`Kein Probenahmedatum in LabelKit – bitte in 3. prüfen, ob am ersten Ortstermin (${ortstermin}) Proben genommen wurden („mit Probenahme“).`);
-  const ob = [{ t: 'p', runs: !ortstermin && lkDaten.length > 1
-    ? [`Am ${liste(lkDaten.map((d, i) => (i ? 'am ' : '') + d))} fanden Besichtigungen der Schadenstelle mit Probenahme statt.`]
-    : ['Am ', ortstermin ? ortstermin : lkDaten.length ? lkDaten[0] : { gap: '[Ortstermin]' }, ohneProbenahme ? ' fand eine Besichtigung der Schadenstelle statt.' : ' fand eine Besichtigung der Schadenstelle mit Probenahme statt.'] }];
+  /* Ab 1.28.0 (Stufe 4, B6): mit Mitteilungs-Ebene die Daten der Ortstermine DIESER Mitteilung – „mit Probenahme“ je Termin, wenn eine Probe
+     der Mitteilung dieses Datum trägt (ohne LabelKit-Datum bleibt es stehen, mit gelber Zeile wie 1.26.1). Gleicher Wortlaut wie bisher, keine
+     Bezeichnung im Satz, kein neuer Textbaustein: ein Termin „Am … fand eine Besichtigung …“, mehrere „Am … und am … fanden Besichtigungen …“;
+     nur wenn „mit Probenahme“ nicht für alle Termine gilt, ein Satz je Termin. */
+  const mtTermine = e.mitteilung && Array.isArray(e.mitteilung.termine) ? e.mitteilung.termine.map(datumDE).filter(Boolean) : [];
+  let ob;
+  if (mtTermine.length) {
+    const mit = d => !lkDaten.length || lkDaten.includes(d), satz = d => `Am ${d} fand eine Besichtigung der Schadenstelle${mit(d) ? ' mit Probenahme' : ''} statt.`;
+    if (!lkDaten.length) hinweise.push(`Kein Probenahmedatum in LabelKit für diese Mitteilung – bitte in 3. prüfen, ob am ${liste(mtTermine)} Proben genommen wurden („mit Probenahme“).`);
+    ob = [{ t: 'p', runs: [mtTermine.length === 1 ? satz(mtTermine[0])
+      : mtTermine.every(d => mit(d) === mit(mtTermine[0])) ? `Am ${liste(mtTermine.map((d, i) => (i ? 'am ' : '') + d))} fanden Besichtigungen der Schadenstelle${mit(mtTermine[0]) ? ' mit Probenahme' : ''} statt.`
+      : mtTermine.map(satz).join(' ')] }];
+  } else {
+    // Termin 1 leer, aber weitere Termine (Codex-Review #38): nicht „fehlt“ schlechthin – nur das Feld „Ortstermin“ (Termin 1), das 3. nimmt
+    if (!ortstermin && lkDaten.length) hinweise.push(P.ortstermine.length
+      ? `Der erste Ortstermin (Feld „Ortstermin“) fehlt in der Projektzentrale – in 3. steht das Probenahmedatum aus LabelKit (${liste(lkDaten)}).`
+      : `Ortstermin fehlt in der Projektzentrale – in 3. steht das Probenahmedatum aus LabelKit (${liste(lkDaten)}).`);
+    // 1.26.0 (Basti, 28.11.2026): mehrere Ortstermine und laut LabelKit keine Probe am ersten Termin → der Satz nennt weiter Termin 1,
+    // aber ohne „mit Probenahme“. Mit einem Termin wie bisher (dort sagt die gelbe Zeile, wenn die Daten abweichen); ohne LabelKit-Daten wie bisher.
+    const ohneProbenahme = ortstermin && mehrereOrtstermine(P) && lkDaten.length && !lkDaten.includes(ortstermin);
+    // 1.26.1 (Basti, 28.11.2026): mehrere Ortstermine, aber kein Probenahmedatum in LabelKit → „mit Probenahme“ bleibt (Vorgabe),
+    // aber nicht still – gelbe Zeile, nur Hinweis. Mit einem Termin wie bisher.
+    if (ortstermin && mehrereOrtstermine(P) && !lkDaten.length)
+      hinweise.push(`Kein Probenahmedatum in LabelKit – bitte in 3. prüfen, ob am ersten Ortstermin (${ortstermin}) Proben genommen wurden („mit Probenahme“).`);
+    ob = [{ t: 'p', runs: !ortstermin && lkDaten.length > 1
+      ? [`Am ${liste(lkDaten.map((d, i) => (i ? 'am ' : '') + d))} fanden Besichtigungen der Schadenstelle mit Probenahme statt.`]
+      : ['Am ', ortstermin ? ortstermin : lkDaten.length ? lkDaten[0] : { gap: '[Ortstermin]' }, ohneProbenahme ? ' fand eine Besichtigung der Schadenstelle statt.' : ' fand eine Besichtigung der Schadenstelle mit Probenahme statt.'] }];
+  }
   if (fb.teilnehmerliste) ob.push({ t: 'p', runs: ['Die bei dem Ortstermin anwesenden Personen sind der vor Ort erstellten Teilnehmerliste zu entnehmen.'] });
   else if (fb.nurBuero) ob.push({ t: 'p', runs: [`Bei dem Ortstermin ${wir.length > 1 ? 'waren' : 'war'} `, wirSatz, BUERO + ' anwesend.'] });
   else ob.push({ t: 'p', runs: ['Bei dem Ortstermin waren ', L(fb.anwesende, 'Anwesende eintragen'), ' sowie ', wirSatz, BUERO + ' anwesend.'] });

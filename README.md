@@ -228,6 +228,28 @@ Bericht (erst die Asbest-/KMF-Fotos in 4., dann 5.1, 6., 7., 8.). Leeres Feld �
 Jede Lücke (`{ gap }`) wird gelb und bekommt ihren Kommentar in `bericht-docx.js` (außer in der Kopfzeile der Folgeseiten) – das
 Modell kennt keine Kommentare.
 
+## Mehrere Mitteilungen (ab 1.28.0)
+
+Hat die Projektzentrale für ein Projekt **weitere Mitteilungen** angelegt (`_Projekt.json` → `weitereMitteilungen`, je Eintrag `id`, `nr`,
+`termine`, `auftraege`), schreibt BerichtKit **einen Bericht je Mitteilung**. Projekte ohne gültige Einträge sehen genau aus wie bis 1.27.0.
+
+- **Welche Mitteilung:** `&mitteilung=<id>` im Link (gilt nur für das Projekt im Link, fällt bei Projektwechsel weg). Ohne Link: Kacheln
+  „Für welche Mitteilung?“; vorgewählt ist die mit der nächsten freien Nummer (noch keine Datei), sonst die neueste nicht beim Büro. Die Wahl
+  merkt sich der Browser je Projekt. Unbekannte Kennung → gelbe Zeile. Nummer aus dem Eintrag; heißt die Datei anders, gilt der Dateiname (Hinweis).
+- **Beim Büro** (Aufgabe offen in `_Spektron-Buero`): nur „Entwurf herunterladen“, Hinweis auf „Zurückholen“ in der Projektzentrale.
+- **Proben und Werte nur über den Laborauftrag** (`laborauftraege.js`, byte-gleich mit der Projektzentrale): Proben der Aufträge dieser
+  Mitteilung, Prüfberichte wie die Projektzentrale (`Mitteilungen.pruefberichteFuer`). Ein Prüfbericht mit Proben beider Aufträge kommt in
+  beide Berichte, je nur mit den eigenen Werten (gelbe Zeile). Proben ohne Auftrag (neu nach dem letzten Auftrag) in keinem Bericht (gelb).
+  Ist die Zuordnung gerade nicht sicher (ResultKit-Übernahme veraltet, Kennungen passen nicht zu LabelKit, LabelKit nicht lesbar): Speichern gesperrt mit Grund.
+  Berichtsart, „Datum weicht ab“ und Stand bleiben über **alle** Proben des Projekts.
+- **Texte:** 3. Ortsbesichtigung mit den Terminen der Mitteilung („mit Probenahme“ je Termin); Brandgeruch nur in der Mitteilung mit Termin 1.
+- **Anlagen je Termin** wie die Projektzentrale (`bilddokuJeMitteilung`, `planJeMitteilung`, `wordJeMitteilung`): über alle Tage zuerst
+  „alle Termine“, sonst je Tag; Anlage Probenahme ohne Termin-Teil = Termin 1. Fehlt etwas → gelbe Zeile. Raumbuch/Wandansichten: „enthält Proben aller Ortstermine“.
+- **Eingaben je Mitteilung** unter `form.jeMitteilung.<id>` (Datum, Probenahmedatum, Auswahl, Anlagen, Probenehmer, Brand-Texte); projektweit
+  bleiben Umfang, Brandort, Referenz und Angaben je Probe. Die 1. Mitteilung schreibt wie bisher oben.
+- **`_BerichtKit.json`:** Einträge in `berichte` zusätzlich mit `mitteilungId` und `titel`; oben nichts Neues, Version bleibt 1 (1.27.0 liest und schreibt weiter).
+- Links „Übergabe“ und LektorKit tragen `&mitteilung=`. Regeln: `bericht-mitteilung.js`, Tests `tests/mitteilung.cjs`, `tests/mitteilungen-browser.cjs`.
+
 ## Tests
 
 ```
@@ -243,8 +265,12 @@ node tests/luecken-kommentare.cjs  # Word-Kommentar je Lücke (Asbest und Brand,
 node tests/sw.cjs                # Offline-Dateien vollständig; Leiste gleich wie LabelKit (falls ../labelkit daneben)
 node tests/spektron-ordner.cjs   # gemeinsames Modul (mit ../projektzentrale byte-gleich)
 node tests/ortstermine-gleich.cjs  # ortstermine.js mit ../projektzentrale byte-gleich (ORTSTERMINE_PFLICHT)
+node tests/mitteilungen-gleich.cjs   # mitteilungen.js mit ../projektzentrale byte-gleich (MITTEILUNGEN_PFLICHT)
+node tests/laborauftraege-gleich.cjs # laborauftraege.js mit ../projektzentrale byte-gleich (MITTEILUNGEN_PFLICHT)
+node tests/mitteilung.cjs        # ab 1.28.0: Bericht je Mitteilung – Proben über den Laborauftrag, Sperren, Texte und Anlagen je Termin, Eingaben je Mitteilung
 node tests/kopien-resultkit.mjs  # Beschreibungsvergleich (beschreibungKey/beschreibungWeichtAb) gleich wie ResultKit src/ergebnisse.ts (../resultkit; RESULTKIT_PFLICHT)
 node tests/browser.cjs           # im Browser: öffnen, Vorschau, Einstellungen, Word-Datei; ab 1.18.0 Audit-Fälle M2/M3/M4/M7/m3/m4 (Playwright)
+node tests/mitteilungen-browser.cjs # im Browser: Link, Kacheln, Speichern wie die Projektzentrale, beim Büro, zwei Fenster, 1.27.0 danach (braucht Git-Historie)
 node tests/fotos-unterordner.cjs # im Browser: Fotos in Unterordnern von „Fotos“ (FotoKit ab 2.7.0) – Vorschau und Word über „Unterordner/Datei“, nur eine Ebene (Playwright)
 node tests/render-beispiele.cjs <Ordner>   # Beispielberichte als .docx zum Ansehen (nicht in CI)
 ```
