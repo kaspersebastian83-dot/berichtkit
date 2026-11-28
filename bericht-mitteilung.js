@@ -89,7 +89,8 @@ function bestimmen(o) {
     // … auch für die Zeile, mit der Filter und Anlagen rechnen (deren feste Liste ergänzt die Aufträge) – sonst rechnete der Filter mit der
     // festen Liste der anderen Datei (Codex #41, Runde 7). Die Zeile wird in der Liste ersetzt, damit sie nicht als „andere Mitteilung“ zählt.
     const neu = { ...m, fest, aufgabe };
-    l = { ...l, mitteilungen: l.mitteilungen.map(x => x === m ? neu : x) };
+    // Die Zeile der Datei selbst geht in ihr auf – sonst zählte dieselbe Übergabe als „andere Mitteilung“ (Codex #41, Runde 8)
+    l = { ...l, mitteilungen: l.mitteilungen.filter(x => x !== r).map(x => x === m ? neu : x) };
     m = neu;
   }
   const erste = Math.min(...mit.map(x => x.eintrag.nr)) === m.eintrag.nr;

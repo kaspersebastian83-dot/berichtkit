@@ -296,6 +296,7 @@ fall('Codex #41 Runde 3: Datei unter anderer Nummer beim Büro → fest; Termin 
   assert.equal(mtb.nr, 3); assert.equal(mtb.fest, false, 'die 3. ist nicht beim Büro'); assert.equal(mtb.aufgabe, null);
   assert.equal(mtb.m.fest, false, 'auch die Zeile für Filter und Anlagen (Runde 7)'); assert.ok(mtb.l.mitteilungen.includes(mtb.m));
   assert.ok(!mtb.l.mitteilungen.some(x => x.eintrag && x.eintrag.id === 'm2' && x !== mtb.m), 'die alte Zeile ist ersetzt');
+  assert.ok(!mt.l.mitteilungen.some(x => x.nr === 3 && x !== mt.m), 'die Zeile der 3. Datei geht in der Mitteilung auf (Runde 8)'); assert.equal(mt.m.fest, true);
   const ohneT1 = D.pj('A'); ohneT1.weitereMitteilungen[0].termine = ['t2']; ohneT1.weitereMitteilungen[1].termine = ['t2'];
   const a = bericht('A', { pj: ohneT1, link: 'm2' });
   assert.ok(a.m.sperren.some(x => /^Die Brandgeruch-Prüfung gehört zur Mitteilung mit dem ersten Ortstermin, aber keiner Mitteilung ist Termin 1 zugeordnet/.test(x)));
