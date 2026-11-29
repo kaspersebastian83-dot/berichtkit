@@ -1611,7 +1611,9 @@ async function mtBueroAuffrischen(o) {
   return true;
 }
 async function bueroLesen() {
-  const o = await SO.ort(S.dir, 'buero').catch(() => ({})), aufgaben = [], vermerke = [];
+  // Fehler beim Suchen des Büro-Ordners (Netzlaufwerk, Rechte) gehen weiter – nur ein sicher fehlender Ordner heißt „keine Aufgaben“;
+  // sonst ginge beim Speichern still das Ersetzen einer übergebenen Mitteilung (Codex #41, Runde 28; bis 1.27.0 genauso abgefangen)
+  const o = await SO.ort(S.dir, 'buero'), aufgaben = [], vermerke = [];
   if (!o.dir) return null;
   const lies = async (d, n) => { try { return JSON.parse(await (await (await d.getFileHandle(n)).getFile()).text()); } catch (e) { return null; } };
   for await (const h of o.dir.values()) {
