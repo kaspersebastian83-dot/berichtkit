@@ -205,6 +205,14 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
     await loesche(VZ);
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await page.waitForFunction(() => S.mt && S.mt.fest === true && document.getElementById('btnErstellen').hidden);
+    // neue Übergabe mit anderer fester Liste, während das Fenster im Hintergrund war: beim Zurückkommen die neue Aufgabe (Codex Runde 13)
+    const AF = `${OA}/_Spektron/Buero/aufgaben/aufg-0001-m1.json`, af = JSON.parse(await lies(AF));
+    await schreib(AF, JSON.stringify({ ...af, anlagen: [...(af.anlagen || []), 'Fotos/neu.pdf'] }));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(() => S.mt && S.mt.fest === true && S.mt.aufgabe && S.mt.aufgabe.anlagen.includes('Fotos/neu.pdf'));
+    await schreib(AF, JSON.stringify(af));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(() => S.mt && !S.mt.aufgabe.anlagen.includes('Fotos/neu.pdf'));
     ok('m1 beim Büro → nur Entwurf, Hinweis auf „Zurückholen“ (B11); nach dem Zurückholen und wieder Übergeben beim Zurückkommen ins Fenster richtig');
 
     // ---------- 5: Projektwechsel → Link-Teil weg ----------

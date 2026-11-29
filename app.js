@@ -1584,11 +1584,13 @@ async function mtBueroAuffrischen() {
   const buero = await bueroLesen().catch(() => null);
   if (!buero || S.dir !== dir || S.mt !== mt) return false;
   const n = BM.bestimmen({ pj: S.pj, link: mt.id, word: S.mtWord || [], aufgaben: BM.aufgabenFuerListe(buero.aufgaben, buero.vermerke), berichte: S.zustand.berichte });
-  if (!n || n.id !== mt.id || n.fest === mt.fest) return false;
+  // auch eine neue Übergabe (zurückgeholt und wieder übergeben, andere feste Liste) zählt – nicht nur „beim Büro ja/nein“ (Codex #41, Runde 13)
+  const sig = x => JSON.stringify([!!x.fest, x.aufgabe ? x.aufgabe.id : '', x.aufgabe && Array.isArray(x.aufgabe.anlagen) ? x.aufgabe.anlagen : []]);
+  if (!n || n.id !== mt.id || sig(n) === sig(mt)) return false;
   // die ganze Wahl ersetzen (auch Liste und Zeile der Mitteilung) – sonst rechnete der Filter mit dem alten Stand weiter,
   // z. B. mit Aufträgen aus der festen Liste einer zurückgeholten Übergabe (Codex #41, Runde 4)
   S.mt = { ...n, quelle: mt.quelle };
-  meldung(n.fest ? `Die ${mt.nr}. Mitteilung ist inzwischen beim Büro – hier nur noch „Entwurf herunterladen“.` : `Die ${mt.nr}. Mitteilung ist nicht mehr beim Büro – Speichern geht wieder.`);
+  if (n.fest !== mt.fest) meldung(n.fest ? `Die ${mt.nr}. Mitteilung ist inzwischen beim Büro – hier nur noch „Entwurf herunterladen“.` : `Die ${mt.nr}. Mitteilung ist nicht mehr beim Büro – Speichern geht wieder.`);
   return true;
 }
 async function bueroLesen() {
