@@ -1585,7 +1585,9 @@ async function mtBueroAuffrischen() {
   if (!buero || S.dir !== dir || S.mt !== mt) return false;
   const n = BM.bestimmen({ pj: S.pj, link: mt.id, word: S.mtWord || [], aufgaben: BM.aufgabenFuerListe(buero.aufgaben, buero.vermerke), berichte: S.zustand.berichte });
   // auch eine neue Übergabe (zurückgeholt und wieder übergeben, andere feste Liste) zählt – nicht nur „beim Büro ja/nein“ (Codex #41, Runde 13)
-  const sig = x => JSON.stringify([!!x.fest, x.aufgabe ? x.aufgabe.id : '', x.aufgabe && Array.isArray(x.aufgabe.anlagen) ? x.aufgabe.anlagen : []]);
+  // … und über alle Mitteilungen: die feste Liste einer anderen entscheidet mit, was hier angeboten wird (Codex #41, Runde 14)
+  const eine = x => [!!x.fest, x.aufgabe ? x.aufgabe.id : '', x.aufgabe && Array.isArray(x.aufgabe.anlagen) ? x.aufgabe.anlagen : []];
+  const sig = x => JSON.stringify([eine(x), (x.l && x.l.mitteilungen || []).map(y => [y.id || '', y.nr, ...eine(y)])]);
   if (!n || n.id !== mt.id || sig(n) === sig(mt)) return false;
   // die ganze Wahl ersetzen (auch Liste und Zeile der Mitteilung) – sonst rechnete der Filter mit dem alten Stand weiter,
   // z. B. mit Aufträgen aus der festen Liste einer zurückgeholten Übergabe (Codex #41, Runde 4)
