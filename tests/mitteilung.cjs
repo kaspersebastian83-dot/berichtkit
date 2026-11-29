@@ -17,7 +17,7 @@ function bericht(k, o = {}) {
   const f = mt ? BM.filter({ pj, lk, erg, ergStand, mt }) : null;
   const b13 = !mt ? BM.einAuftragHinweis(pj, lk, o.word || [W1]) : '';
   const hinweise = [...(b13 ? [b13] : []), ...(f ? f.hinweise : [])];
-  const mitteilung = mt ? { id: mt.id, nr: mt.nr, termine: BM.termineDaten(mt, pj), sperren: f ? f.sperren : [], hinweise } : hinweise.length ? { termine: [], sperren: [], hinweise } : undefined;
+  const mitteilung = mt ? { id: mt.id, nr: mt.nr, termine: BM.termineDaten(mt, pj), sperren: [...(mt.sperren || []), ...(f ? f.sperren : [])], hinweise } : hinweise.length ? { termine: [], sperren: [], hinweise } : undefined;
   const art = o.art || 'brand';
   const m = T.bericht({ pj, ordner: { name: D.ORDNER[k], nr: D.NR[k] }, lk: f ? f.lk : lk, erg: f ? f.erg : erg, ...(f ? { lkAlle: lk, ergAlle: erg } : {}), ...(mitteilung ? { mitteilung } : {}),
     ergStand, cfg: { labor: 'Eurofins Umwelt West GmbH' }, mitarbeiter: [], fotos: {}, anlagen: {}, form: { art, mitteilung: mt ? mt.nr : 1, datum: '2026-11-28', brand: T.brandVorgabe(pj), ...(o.form || {}) } });
@@ -306,6 +306,14 @@ fall('Codex #41 Runde 3: Datei unter anderer Nummer beim Büro → fest; Termin 
   // Runde 10: neuester Eintrag zeigt auf eine gelöschte Datei, ein älterer auf eine vorhandene → die vorhandene gilt
   const weg = BM.bestimmen({ pj, link: 'm2', word: [W1, w2], aufgaben: [], berichte: [{ datei: w2.name, am: '2026-11-27T08:00:00Z', mitteilung: 3, mitteilungId: 'm2' }, { datei: `5._Mitteilung_${D.NR.A}.docx`, am: '2026-11-28T08:00:00Z', mitteilung: 5, mitteilungId: 'm2' }] });
   assert.equal(weg.nr, 3);
+  // Runde 11: Nummer 3 inzwischen von m3 belegt → beide nur Entwurf, nichts zugeordnet
+  const pjK = D.pj('A'); pjK.weitereMitteilungen.push({ id: 'm3', nr: 3, termine: ['t2'], auftraege: [] });
+  const ber = [{ datei: w2.name, am: '2026-11-28T08:00:00Z', mitteilung: 3, mitteilungId: 'm2' }];
+  for (const id of ['m2', 'm3']) {
+    const k = BM.bestimmen({ pj: pjK, link: id, word: [W1, w2], aufgaben: [], berichte: ber });
+    assert.ok(k.sperren.some(x => /^Die Nummer 3 ist doppelt belegt: „3\._Mitteilung_26\.0999\.docx“ wurde für die 2\. Mitteilung gespeichert/.test(x)), id);
+  }
+  assert.equal(BM.bestimmen({ pj: pjK, link: 'm2', word: [W1, w2], aufgaben: [], berichte: ber }).nr, 2, 'keine Nummer aus der Datei übernommen');
   const ohneT1 = D.pj('A'); ohneT1.weitereMitteilungen[0].termine = ['t2']; ohneT1.weitereMitteilungen[1].termine = ['t2'];
   const a = bericht('A', { pj: ohneT1, link: 'm2' });
   assert.ok(a.m.sperren.some(x => /^Die Brandgeruch-Prüfung gehört zur Mitteilung mit dem ersten Ortstermin, aber keiner Mitteilung ist Termin 1 zugeordnet/.test(x)));

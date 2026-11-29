@@ -69,7 +69,7 @@ function bestimmen(o) {
   if (!ebene(o.pj)) return null;
   const word = (o.word || []).map(w => ({ name: w.name, rel: 'Mitteilungen/' + w.name, t: w.t }));
   let l = M.liste(o.pj, word, o.aufgaben || [], { versandt: versandt(o.pj) });
-  const hinweise = [], nrVon = new Map();
+  const hinweise = [], nrVon = new Map(), konflikt = new Map();
   // Nummer aus dem Eintrag (M13). Hat BerichtKit eine Mitteilung unter einer anderen Nummer gespeichert und liegt die Datei noch da, gilt der
   // Dateiname – für jede Mitteilung vorab, damit Vorwahl, Kacheln, Büro-Stand, Filter und Anlagen dieselbe Zeile sehen: die Zeile der Datei
   // geht in der Mitteilung auf (Datei, Zustand, Büro-Stand; Codex #41, Runden 3 und 6–9)
@@ -79,6 +79,14 @@ function bestimmen(o) {
     const b = (o.berichte || []).filter(y => y && y.mitteilungId === x.id && y.datei && da(y.datei)).sort((a, c) => s(a.am).localeCompare(s(c.am))).pop();
     const nrB = b ? M.nrAusName(b.datei) : 0;
     if (!nrB || nrB === x.eintrag.nr) continue;
+    // Gehört die Nummer inzwischen einer anderen Mitteilung (z. B. m3 nach dem Speichern angelegt): nicht raten, welche die Datei hat –
+    // beide nur Entwurf, bis es in der Projektzentrale geklärt ist (Codex #41, Runde 11; nie still zuordnen)
+    const belegt = l.mitteilungen.find(y => y !== x && y.eintrag && y.nr === nrB);
+    if (belegt) {
+      const t = `Die Nummer ${nrB} ist doppelt belegt: „${s(b.datei)}“ wurde für die ${x.eintrag.nr}. Mitteilung gespeichert, die Projektzentrale führt aber eine andere Mitteilung unter dieser Nummer – bitte in der Projektzentrale klären; bis dahin nur Entwurf.`;
+      konflikt.set(x.id, t); konflikt.set(belegt.id, t);
+      continue;
+    }
     const r = l.mitteilungen.find(y => y !== x && !y.eintrag && y.nr === nrB);
     const neu = { ...x, datei: r ? r.datei : x.datei, zustand: r ? r.zustand : x.zustand, versandtAm: r ? r.versandtAm : x.versandtAm,
       jeUebergeben: !!(r && r.jeUebergeben), fest: !!(r && r.fest), aufgabe: r && r.fest ? r.aufgabe : null };
@@ -101,7 +109,7 @@ function bestimmen(o) {
   const erste = Math.min(...mit.map(x => x.eintrag.nr)) === m.eintrag.nr;
   const kacheln = mit.map(x => ({ id: x.id, nr: nrVon.has(x.id) ? nrVon.get(x.id).nrB : x.nr, zustand: M.zustandText(x), fest: x.fest, gewaehlt: x === m,
     bezug: (Array.isArray(x.eintrag.termine) ? x.eintrag.termine : []).map(id => M.terminText(M.termine(o.pj).find(t => t.id === id) || { id, entfernt: true }, true)).join(' · ') }));
-  return { l, m, id: m.id, nr, eintrag: m.eintrag, erste, quelle, fest, aufgabe, hinweise, kacheln };
+  return { l, m, id: m.id, nr, eintrag: m.eintrag, erste, quelle, fest, aufgabe, hinweise, kacheln, sperren: konflikt.has(m.id) ? [konflikt.get(m.id)] : [] };
 }
 /** Projekt ohne Ebene, aber mehrere Mitteilungs-Dateien („Bestand“) → gelbe Zeile; sonst '' */
 function bestandHinweis(pj, word) {

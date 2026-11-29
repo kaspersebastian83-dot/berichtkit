@@ -1032,7 +1032,7 @@ function modell(ueber) {
   // Ohne Mitteilungs-Ebene ist der Filter null: dieselben Objekte und keine weiteren Eingaben wie bis 1.27.0.
   const f = mtFilter(), b13 = !S.mt && BM ? BM.einAuftragHinweis(S.pj, S.lk, S.mtWord) : '';
   const hinweise = [...S.mtHinweise, ...(b13 ? [b13] : []), ...(f ? f.hinweise : []), ...((S.mt && S.anlagenMt && S.anlagenMt.hinweise) || [])];
-  const mitteilung = S.mt ? { id: S.mt.id, nr: S.mt.nr, termine: BM.termineDaten(S.mt, S.pj), sperren: [...mtBueroSperre(), ...(f ? f.sperren : [])], hinweise }
+  const mitteilung = S.mt ? { id: S.mt.id, nr: S.mt.nr, termine: BM.termineDaten(S.mt, S.pj), sperren: [...mtBueroSperre(), ...(S.mt.sperren || []), ...(f ? f.sperren : [])], hinweise }
     : hinweise.length ? { termine: [], sperren: [], hinweise } : undefined;
   return T.bericht({ pj: S.pj, ordner: S.ordner, lk: f ? f.lk : S.lk, erg: f ? f.erg : S.erg, ...(f ? { lkAlle: S.lk, ergAlle: S.erg } : {}), ...(mitteilung ? { mitteilung } : {}),
     ergStand: S.ergStand, cfg: S.cfg, mitarbeiter: S.mitarbeiter, fotos: S.fotoListe, feldbogen: S.feldbogen, anlagen: S.anlagen, planSkalen: S.planSkalen,
