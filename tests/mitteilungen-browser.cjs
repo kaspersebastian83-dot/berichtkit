@@ -284,6 +284,39 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
     assert.equal(neu.word, alt.word, 'Word-Datei (ohne Zeitstempel) byte-gleich mit 1.27.0');
     ok('Projekt E (ein Termin, ein Auftrag): Word-Datei und _BerichtKit.json byte-gleich mit BerichtKit 1.27.0 (K15)');
 
+    // ---------- 8b: Büro-Ordner da, eine Aufgaben-Datei nicht lesbar → Büro-Stand nicht prüfbar, vorhandene Word-Datei bleibt (Bastis Prüffall) ----------
+    {
+      const KA = `${OA}/_Spektron/Buero/aufgaben/kaputt.json`, W2 = `${OA}/Mitteilungen/2._Mitteilung_${D.NR.A}.docx`;
+      await page.evaluate(() => localStorage.clear());
+      await oeffne(page, `projekt=${encodeURIComponent(OA)}&art=brand&mitteilung=m2`);
+      const vorher = await lies(W2, true); assert.ok(vorher, '2. Mitteilung liegt schon da');
+      await schreib(KA, '{ "format": "spektron-buerokit", "version": 1, "typ": "aufg');   // abgebrochen geschrieben
+      await page.evaluate(() => { document.getElementById('status').textContent = ''; });
+      await page.click('#btnErstellen');
+      await page.waitForFunction(() => /ließ sich nicht prüfen – nicht gespeichert/.test(document.getElementById('status').textContent));
+      assert.equal(await lies(W2, true), vorher, 'Word-Datei unverändert (Ebene)');
+      await loesche(KA);
+      // ohne Mitteilungs-Ebene (Projekt E): Rückfrage ohne „Ersetzen“; ohne Büro-Ordner der normale Ablauf mit „Ersetzen“
+      const KE = `${OE}/_Spektron/Buero/aufgaben/kaputt.json`, vorE = await lies(WE, true);
+      await schreib(KE, 'kein JSON');
+      await oeffne(page, `projekt=${encodeURIComponent(OE)}&art=brand`);
+      await page.evaluate(() => { S.form.mitteilung = 1; S.form.mitteilungAm = new Date().toISOString(); formMerken('mitteilung', 'mitteilungAm'); render(); });   // die vorhandene 1. noch einmal
+      await page.click('#btnErstellen');
+      await page.waitForFunction(() => document.getElementById('dlgErsetzen').open);
+      assert.deepEqual(await page.evaluate(() => [document.getElementById('ersTitel').textContent, document.getElementById('ersErsetzen').hidden]), ['Büro-Stand unklar', true]);
+      await page.click('#ersAbbrechen');
+      await page.waitForFunction(() => /ist unverändert/.test(document.getElementById('status').textContent));
+      assert.equal(await lies(WE, true), vorE, 'Word-Datei unverändert (ohne Ebene)');
+      await loesche(KE); await loesche(`${OE}/_Spektron/Buero/aufgaben`); await loesche(`${OE}/_Spektron/Buero`);
+      await oeffne(page, `projekt=${encodeURIComponent(OE)}&art=brand`);
+      await page.evaluate(() => { S.form.mitteilung = 1; S.form.mitteilungAm = new Date().toISOString(); formMerken('mitteilung', 'mitteilungAm'); render(); });   // die vorhandene 1. noch einmal
+      await page.click('#btnErstellen');
+      await page.waitForFunction(() => document.getElementById('dlgErsetzen').open);
+      assert.deepEqual(await page.evaluate(() => [document.getElementById('ersTitel').textContent, document.getElementById('ersErsetzen').hidden]), ['Datei gibt es schon', false], 'ohne Büro-Ordner wie bisher');
+      await page.click('#ersAbbrechen');
+      ok('Büro-Ordner da, Aufgaben-Datei nicht lesbar → Büro-Stand nicht prüfbar, vorhandene Word-Datei unverändert (mit und ohne Ebene); ohne Büro-Ordner normaler Ablauf');
+    }
+
     // ---------- 9: Datei zuletzt von 1.27.0 → gelbe Zeile (K5); Angaben aus dem Browser übernehmen, ohne jeMitteilung zu verlieren (Review 4) ----------
     await page.evaluate(() => localStorage.clear());
     await oeffne(page, `projekt=${encodeURIComponent(OA)}&art=brand&mitteilung=m2`);
