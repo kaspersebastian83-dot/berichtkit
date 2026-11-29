@@ -167,7 +167,8 @@ function filter(o) {
     // ebenso eine weitere Mitteilung, sobald es Laborergebnisse gibt: ohne LabelKit lässt sich nicht prüfen, ob sie zu ihr gehören (Codex #41, Runde 5)
     // … und jede Mitteilung, der ausdrücklich kein Laborauftrag zugeordnet ist (auch die erste; Codex #41, Runde 7)
     const weitereMt = !mt.erste && mt.l.mitteilungen.filter(x => x.eintrag).length > 1;
-    const ohneAuftrag = !(Array.isArray(mt.eintrag.auftraege) && mt.eintrag.auftraege.some(x => s(x)));   // fehlt oder keine Liste = keiner (Runde 22)
+    // fehlt, keine Liste oder keine gültige Kennung („a1“, „a2“ …) = keiner (Codex #41, Runden 22 und 23)
+    const ohneAuftrag = !(Array.isArray(mt.eintrag.auftraege) && mt.eintrag.auftraege.some(x => LA.auftragNr(s(x)) >= 1));
     const werte = !!(o.erg && Array.isArray(o.erg.berichte) && o.erg.berichte.some(b => b && Array.isArray(b.proben) && b.proben.length));
     if (kennungen.some(k => LA.auftragNr(k) >= 2) || ((weitereMt || ohneAuftrag) && werte)) return { lk: o.lk, erg: o.erg, lkL: null, lage: null, ids: null, sperren: [`Laboraufträge gerade nicht zuzuordnen: ${M.GRUND.labelkit} – nur Entwurf.`], hinweise, brandgeruch: true };
     return null;
