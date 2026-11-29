@@ -89,7 +89,9 @@ function bestimmen(o) {
   for (const [id, t] of beteiligt) konflikt.set(id, t);
   // auch die Zeile, die die Liste nur nach der Nummer der Datei führt (ohne Eintrag) – sonst zählte ihre feste Liste als „andere Mitteilung“ (Runde 20)
   const neutral = y => ({ ...y, datei: '', fest: false, aufgabe: null, jeUebergeben: false, zustand: 'arbeit' });
-  if (beteiligt.size) l = { ...l, mitteilungen: l.mitteilungen.filter(y => y.eintrag || !strittig.has(y.nr)).map(y => y.eintrag && beteiligt.has(y.id) ? neutral(y) : y) };
+  // … auch die Ziel-Nummer jedes Beteiligten, dessen Umzug unterbleibt (Codex #41, Runde 26)
+  const ohneZeile = new Set([...strittig, ...anspruch.filter(a => beteiligt.has(a.x.id)).map(a => a.nrB)]);
+  if (beteiligt.size) l = { ...l, mitteilungen: l.mitteilungen.filter(y => y.eintrag || !ohneZeile.has(y.nr)).map(y => y.eintrag && beteiligt.has(y.id) ? neutral(y) : y) };
   for (const { x: x0, b, nrB } of anspruch) {
     if (beteiligt.has(x0.id) || strittig.has(nrB)) continue;
     const x = l.mitteilungen.find(y => y.eintrag && y.id === x0.id);

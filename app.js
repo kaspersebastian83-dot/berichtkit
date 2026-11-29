@@ -1604,6 +1604,8 @@ async function mtBueroAuffrischen(o) {
   // die ganze Wahl ersetzen (auch Liste und Zeile der Mitteilung) – sonst rechnete der Filter mit dem alten Stand weiter,
   // z. B. mit Aufträgen aus der festen Liste einer zurückgeholten Übergabe (Codex #41, Runde 4)
   S.mt = { ...n, quelle: mt.quelle };
+  // gilt jetzt eine andere Nummer (Datei wieder da), auch im Formular – sonst speicherte BerichtKit unter der alten (Codex #41, Runde 26)
+  if (n.nr !== mt.nr && S.form) { S.form.mitteilung = n.nr; meldung(`Diese Mitteilung ist als ${n.nr}. Mitteilung gespeichert – BerichtKit nimmt jetzt diese Nummer.`); }
   if (n.fest !== mt.fest) meldung(n.fest ? `Die ${mt.nr}. Mitteilung ist inzwischen beim Büro – hier nur noch „Entwurf herunterladen“.` : `Die ${mt.nr}. Mitteilung ist nicht mehr beim Büro – Speichern geht wieder.`);
   return true;
 }
