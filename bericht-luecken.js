@@ -23,6 +23,8 @@ const FELDER = {
     { luecke: '[Material]', ziel: '#probenListe', wo: 'LabelKit › Bauteil / Material' },
     { luecke: '[Probenahmedatum]', ziel: '#probenListe', wo: 'LabelKit › Datum der Probenahme' },
     { luecke: '[Prüfbericht-Nr.]', ziel: '#probenListe', wo: 'ResultKit › Laborergebnisse übernehmen' },
+    // ab 1.29.0: Satz zu einer Probe aus dem Lager – Tag, an dem sie ans Labor ging
+    { luecke: '[Datum Laborauftrag]', wo: 'LabelKit › Laborauftrag speichern (Laborübergabe in „Laboraufträge“), sonst in Word ergänzen' },
     { luecke: '[Projektnummer]', wo: PZ },
     { luecke: '[VN]', wo: PZ },
     { luecke: '[Risiko]', wo: PZ },
@@ -48,6 +50,9 @@ const FELDER = {
     { luecke: '[Material]', ziel: '#probenListe', wo: 'LabelKit › Bauteil / Material' },
     { luecke: '[Prüfbericht-Nr.]', ziel: '#anlagenListe', wo: 'ResultKit › Laborergebnisse übernehmen' },
     { luecke: '[Prüfdatum Brandgeruch]', wo: 'LabelKit › Brandgeruch › Prüfdatum' },
+    // ab 1.29.0: Satz zu einer Probe aus dem Lager (3. Ortsbesichtigung)
+    { luecke: '[Probenahmedatum]', wo: 'LabelKit › Datum der Probenahme (Probe aus dem Lager: ursprüngliches Datum)' },
+    { luecke: '[Datum Laborauftrag]', wo: 'LabelKit › Laborauftrag speichern (Laborübergabe in „Laboraufträge“), sonst in Word ergänzen' },
     { luecke: '[Probenahme beschreiben]', wo: 'LabelKit › Proben erfassen, sonst in Word ergänzen' },
     { luecke: '[Untersuchungsparameter]', wo: 'LabelKit › Sonstige Proben › Untersuchungsparameter' },
     { luecke: '[Hintergrundreferenz 10 oder 100 µg/m²]', feld: '#fbReferenz', wo: 'Befund & Texte › Hintergrundreferenz PAK (Vorbelegung aus der Nutzung der Projektzentrale)' },

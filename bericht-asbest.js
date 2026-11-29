@@ -124,19 +124,35 @@ function bericht(eingabe) {
   const abbVerweis = !mitFoto.length ? '' : mitFoto.length === 1 ? 'Abbildung 1' : `den Abbildungen 1 bis ${mitFoto.length}`;
   const pr = [];
   if (!zugestellt) {
-    const daten = s(f.probenahmedatum) ? [datumDE(f.probenahmedatum)] : [...new Set(proben.map(p => datumDE(p.datum)).filter(Boolean))];
+    /* ab 1.29.0 (L9, Plan berichtkit-lagerprobe-plan.md 3.1): Proben aus dem Lager (gültiges ausLager) bekommen ihren eigenen Satz; der erste Satz
+       („Am … wurde(n) durch … entnommen.“) nennt nur die neuen Proben und fällt weg, wenn es keine gibt; der Tabellen-Satz nennt alle.
+       Ohne solche Probe genau wie bis 1.28.0. */
+    const lager = G.lagerProben(e.lk, e.lkAlle);
+    const lagerJe = new Map(lager.eintraege.filter(x => x.liste === 'asbestProben').map(x => [x.label, x]));
+    const ausDemLager = proben.filter(p => lagerJe.has(p.label)), neue = ausDemLager.length ? proben.filter(p => !lagerJe.has(p.label)) : proben;
+    const daten = s(f.probenahmedatum) ? [datumDE(f.probenahmedatum)] : [...new Set(neue.map(p => datumDE(p.datum)).filter(Boolean))];
     // B5 (Audit Lauf 2): wie im Brandbericht – Probenahmedatum aller nicht stornierten LabelKit-Asbestproben (auch ohne Ergebnis
     // oder abgewählt) gegen den Ortstermin der Projektzentrale; nicht bei eigenem Datum im Formular. 1.26.0: gegen alle Ortstermine
-    // (mit einem Termin wie bisher)
-    const lkDaten = [...new Set([...labelkitAsbest(e.lkAlle || e.lk).aktiv.values()].map(p => datumDE(p.datum)).filter(Boolean))]
+    // (mit einem Termin wie bisher). Ab 1.29.0 ohne die Proben aus dem Lager (S5), keine Ersatzzeile.
+    const lkDaten = [...new Set([...labelkitAsbest(e.lkAlle || e.lk).aktiv].filter(([k]) => !lager.labelsAlle.has(k)).map(([, p]) => datumDE(p.datum)).filter(Boolean))]
       .sort((a, b) => a.split('.').reverse().join('').localeCompare(b.split('.').reverse().join('')));
     const terminHinweis = s(f.probenahmedatum) ? '' : probenahmeTerminHinweis(lkDaten, P);
     if (terminHinweis) hinweise.push(terminHinweis);
-    pr.push({ t: 'p', runs: ['Am ', daten.length ? liste(daten) : { gap: '[Probenahmedatum]' }, eine ? ' wurde durch ' : ' wurden durch ',
-      pn ? pn.satz : { gap: '[Probenehmer]' }, ' (Sachverständigenbüro Dr. Heinz Schiffers & Partner) im Objekt ',
-      eine ? 'eine Materialprobe' : `${zahlwort(n)} Materialproben`, ' entnommen. ',
-      eine ? 'Die Entnahmestelle ist in Tabelle 1 aufgeführt' : 'Die Entnahmestellen sind in Tabelle 1 aufgeführt',
-      abbVerweis ? ` und in ${abbVerweis} dokumentiert.` : '.'] });
+    lager.hinweise.forEach(h => hinweise.push(h));
+    const tabSatz = [eine ? 'Die Entnahmestelle ist in Tabelle 1 aufgeführt' : 'Die Entnahmestellen sind in Tabelle 1 aufgeführt', abbVerweis ? ` und in ${abbVerweis} dokumentiert.` : '.'];
+    if (!ausDemLager.length) {
+      pr.push({ t: 'p', runs: ['Am ', daten.length ? liste(daten) : { gap: '[Probenahmedatum]' }, eine ? ' wurde durch ' : ' wurden durch ',
+        pn ? pn.satz : { gap: '[Probenehmer]' }, ' (Sachverständigenbüro Dr. Heinz Schiffers & Partner) im Objekt ',
+        eine ? 'eine Materialprobe' : `${zahlwort(n)} Materialproben`, ' entnommen. ', ...tabSatz] });
+    } else {
+      const lagerT = G.lagerSaetze(ausDemLager.map(p => lagerJe.get(p.label)), { lkAlle: e.lkAlle || e.lk, laboruebergaben: e.laboruebergaben, projektNr: s(e.ordner && e.ordner.nr) || P.nr });
+      lagerT.hinweise.forEach(h => hinweise.push(h));
+      const m = neue.length, eineNeu = m === 1, runs = [];
+      if (m) runs.push('Am ', daten.length ? liste(daten) : { gap: '[Probenahmedatum]' }, eineNeu ? ' wurde durch ' : ' wurden durch ',
+        pn ? pn.satz : { gap: '[Probenehmer]' }, ' (Sachverständigenbüro Dr. Heinz Schiffers & Partner) im Objekt ',
+        eineNeu ? 'eine Materialprobe' : `${zahlwort(m)} Materialproben`, ' entnommen. ');
+      pr.push({ t: 'p', runs: [...runs, ...lagerT.runs, ' ', ...tabSatz] });
+    }
   } else if (abbVerweis) {
     pr.push({ t: 'p', runs: [eine ? `Die zugestellte Probe ist in ${abbVerweis} dargestellt.` : `Die zugestellten Proben sind in ${abbVerweis} dargestellt.`] });
   }
