@@ -321,6 +321,13 @@ fall('Codex #41 Runde 3: Datei unter anderer Nummer beim Büro → fest; Termin 
     const k = BM.bestimmen({ pj: pjD, link: id, word: [W1, w2], aufgaben: [], berichte: berD });
     assert.equal(k.nr, nrSoll, id); assert.ok(k.sperren.some(x => /^Die Nummer 3 ist doppelt belegt: .* gehört laut den gespeicherten Angaben zu mehreren Mitteilungen/.test(x)), id);
   }
+  // Runde 18: dazu gehört die Nummer 3 auch noch m3 laut Projektzentrale → auch m3 nur Entwurf, die Datei gehört keiner
+  const pjD3 = D.pj('A'); pjD3.weitereMitteilungen.push({ id: 'm3', nr: 3, termine: ['t2'], auftraege: [] }, { id: 'm4', nr: 4, termine: ['t2'], auftraege: [] });
+  for (const id of ['m2', 'm3', 'm4']) {
+    const k = BM.bestimmen({ pj: pjD3, link: id, word: [W1, w2], aufgaben: [], berichte: berD });
+    assert.ok(k.sperren.some(x => /^Die Nummer 3 ist doppelt belegt/.test(x)), id);
+    if (id === 'm3') assert.equal(k.m.datei, '', 'die Datei gehört keiner');
+  }
   const aufK = BM.aufgabenFuerListe([{ id: 'aufg-3', art: 'gutachten', word: `Mitteilungen/${w2.name}`, erstellt: '2026-11-28T09:00:00.000Z', anlagen: ['Laborergebnisse/AR-26-0002-01.pdf'] }], []);
   const kk = BM.bestimmen({ pj: pjK, link: 'm2', word: [W1, w2], aufgaben: aufK, berichte: ber });
   const z3 = kk.l.mitteilungen.find(x => x.eintrag && x.eintrag.id === 'm3');
