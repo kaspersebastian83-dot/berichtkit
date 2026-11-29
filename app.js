@@ -1587,13 +1587,16 @@ async function mtBueroAuffrischen(o) {
   // auch die Word-Dateien in „Mitteilungen“ neu lesen – ein anderes Fenster oder ein Kollege kann inzwischen gespeichert, gelöscht oder
   // umbenannt haben; sonst stimmten Kacheln und Nummer nicht mehr (Codex #41, Runde 16)
   const word = await mitteilungenListe().catch(() => null);
+  // … und die gespeicherten Berichte (ein anderes Fenster kann gespeichert haben) – nur fürs Bestimmen, der Speicherweg liest selbst neu
+  const berichte = await (async () => { const z = await SO.ort(dir, 'berichtkit'); if (!z.dir) return null; const r = await leseJson(z.dir, ZUSTAND_DATEI); if (!r) return null; const d = zustandAus(r.text); return Array.isArray(d.berichte) ? d.berichte : null; })().catch(() => null);
   if (!buero || S.dir !== dir || S.mt !== mt) return false;
   if (word) S.mtWord = word;
-  const n = BM.bestimmen({ pj: S.pj, link: mt.id, word: S.mtWord || [], aufgaben: BM.aufgabenFuerListe(buero.aufgaben, buero.vermerke), berichte: S.zustand.berichte });
+  const n = BM.bestimmen({ pj: S.pj, link: mt.id, word: S.mtWord || [], aufgaben: BM.aufgabenFuerListe(buero.aufgaben, buero.vermerke), berichte: berichte || S.zustand.berichte });
   // auch eine neue Übergabe (zurückgeholt und wieder übergeben, andere feste Liste) zählt – nicht nur „beim Büro ja/nein“ (Codex #41, Runde 13)
   // … und über alle Mitteilungen: die feste Liste einer anderen entscheidet mit, was hier angeboten wird (Codex #41, Runde 14)
   const eine = x => [!!x.fest, x.aufgabe ? x.aufgabe.id : '', x.aufgabe && Array.isArray(x.aufgabe.anlagen) ? x.aufgabe.anlagen : []];
-  const sig = x => JSON.stringify([x.nr, eine(x), (x.l && x.l.mitteilungen || []).map(y => [y.id || '', y.nr, y.datei || '', y.zustand || '', ...eine(y)])]);
+  // … samt Sperren, Hinweisen und Kacheln (z. B. eine wieder aufgetauchte Datei macht eine Nummer strittig; Codex #41, Runde 24)
+  const sig = x => JSON.stringify([x.nr, eine(x), x.sperren || [], x.hinweise || [], x.kacheln || [], (x.l && x.l.mitteilungen || []).map(y => [y.id || '', y.nr, y.datei || '', y.zustand || '', ...eine(y)])]);
   if (!n || n.id !== mt.id || (sig(n) === sig(mt) && !(o && o.immer))) return false;
   // die ganze Wahl ersetzen (auch Liste und Zeile der Mitteilung) – sonst rechnete der Filter mit dem alten Stand weiter,
   // z. B. mit Aufträgen aus der festen Liste einer zurückgeholten Übergabe (Codex #41, Runde 4)

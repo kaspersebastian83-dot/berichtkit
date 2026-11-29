@@ -222,6 +222,14 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
     await loesche(W9);
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await page.waitForFunction(() => !(S.mtWord || []).some(w => /^9\._Mitteilung_/.test(w.name)) && !S.mt.l.mitteilungen.some(x => x.nr === 9));
+    // eine Datei taucht wieder auf und macht die Nummer strittig → beim Zurückkommen gesperrt (Codex Runde 24)
+    const bkV = await lies(BK_A), bkJ = JSON.parse(bkV);
+    await schreib(BK_A, JSON.stringify({ ...bkJ, berichte: [...bkJ.berichte, { datei: `2._Mitteilung_${D.NR.A}.docx`, am: '2026-11-29T00:00:00.000Z', von: 'Ka', art: 'brand', mitteilung: 2, mitteilungId: 'm1' }] }));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(() => S.mt && (S.mt.sperren || []).some(x => /doppelt belegt/.test(x)));
+    await schreib(BK_A, bkV);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(() => S.mt && !(S.mt.sperren || []).some(x => /doppelt belegt/.test(x)));
     ok('m1 beim Büro → nur Entwurf, Hinweis auf „Zurückholen“ (B11); nach dem Zurückholen und wieder Übergeben beim Zurückkommen ins Fenster richtig');
 
     // ---------- 5: Projektwechsel → Link-Teil weg ----------
