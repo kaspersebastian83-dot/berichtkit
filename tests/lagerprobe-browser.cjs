@@ -125,6 +125,17 @@ const SATZ = (nr, d = '12.08.2026', l = '29.11.2026') => `Probe ${nr} wurde am $
     assert.equal(bkZ.version, 1); assert.ok(!/ausLager|Rückstell|laboruebergaben/i.test(JSON.stringify(bkZ)), '_BerichtKit.json ohne neues Feld');
     assert.deepEqual(await page.evaluate(async n => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Archiv')).getDirectoryHandle(n);
       const l = await d.getDirectoryHandle('Laboraufträge'); const out = []; for await (const h of l.values()) out.push(h.name); return out; }, OZ), ['26.1001_PAK_29.11.2026_Laboruebergabe.xls'], '„Laboraufträge“ unverändert');
+    // eine zweite Laborübergabe PAK kommt dazu (nur „Laboraufträge“ geändert): beim Zurückkommen ins Fenster neu gelesen → Lücke; weg → wieder der Tag (Codex #42)
+    const X2 = `${OZ}/Laboraufträge/26.1001_PAK_1.12.2026_Laboruebergabe.xls`;
+    await schreib(X2, 'xls');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(() => (S.laboruebergaben || []).length === 2 && modell().abschnitte.find(a => a.titel.startsWith('3.')).inhalt.some(x => x.runs && x.runs.some(r => r && r.gap === '[Datum Laborauftrag]')));
+    assert.ok((await stand('3.')).hinweise.some(h => /mehrere Laborübergaben PAK in „Laboraufträge“ \(29\.11\.2026 und 01\.12\.2026\)/.test(h)));
+    assert.ok(await page.evaluate(() => S.meldungen.some(t => /Laborübergaben in „Laboraufträge“/.test(t))), 'bleibend gemeldet');
+    await loesche(X2);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(() => (S.laboruebergaben || []).length === 1);
+    assert.deepEqual((await stand('3.')).absatz[1], SATZ(1));
     ok('Z1: „Am 25.11.2026 fand eine Besichtigung … statt.“, Satz zu Probe 1 (Tag aus der Laborübergabe-Datei) in Vorschau und gespeicherter Word-Datei; keine Datumszeile');
 
     // ---------- 2: A1 – 2. Mitteilung ohne Termin, nur P14 aus dem Lager ----------

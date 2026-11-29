@@ -262,13 +262,14 @@ Feld (Objekt, `id` nicht leer; nicht storniert) – nie an Texten (das Bohrkern-
   Brandbericht: eigener Absatz in 3. nach dem Besichtigungssatz; Asbestbericht („Probenahme durch uns“): in 2. vor „Die Entnahmestelle(n) … Tabelle 1“.
 - **Probenahmedatum:** nur `datum` der LabelKit-Probe (LagerKit wird nicht gelesen); fehlt es → „[Probenahmedatum]“ + gelbe Zeile.
 - **Labordatum:** Nachauftrag (Kennung a2 …) → Tag des Auftrags (`laborauftraege.js`). Auftrag 1 / ohne Kennung → nur die **Namen** in
-  „Laboraufträge“ (`<Nr>_<Art>_<T.M.JJJJ>_Laborübergabe.xls` ohne „_Auftrag-n_“, NFC, auch „Laboruebergabe“; Sonstige und Chlorid_Bohrmehl zusammen),
+  „Laboraufträge“ (`<Nr>_<Art>_<T.M.JJJJ>_Laborübergabe.xls` wie LabelKit auch „ (1)“/.xlsx, ohne „_Auftrag-n_“, nur mit der eigenen Projektnummer, NFC, auch „Laboruebergabe“; Sonstige und Chlorid_Bohrmehl zusammen),
   nur ab dem Tag, an dem die Nummer der Probe fest wurde; **genau ein Tag** → Datum, sonst „[Datum Laborauftrag]“ + gelbe Zeile mit Grund.
   Neue Probe ohne Auftrag (es gibt schon Kennungen) oder Nummer noch nicht fest → Lücke. Der Ordner wird nur gelesen, wenn es eine Probe aus dem Lager gibt.
-- **„mit Probenahme“, Ersatz für fehlenden Termin 1, Regel 1.26.0** rechnen ohne Proben aus dem Lager; ohne andere Probe am Termin kein „mit Probenahme“,
-  auch bei einem Termin. Ein Lagerdatum ist nie ein Besichtigungstag. Mitteilung ohne Termin, nur Proben aus dem Lager → 3. nur der Satz.
+- **„mit Probenahme“, Ersatz für fehlenden Termin 1, Regel 1.26.0** rechnen ohne Proben aus dem Lager (für die übrigen Proben, auch Brandgeruch, wie bis 1.28.0);
+  gibt es nur Proben aus dem Lager, kein „mit Probenahme“ – auch bei einem Termin. Das Datum einer Probe mit gültiger Herkunft ist nie ein Besichtigungstag.
+  Mitteilung ohne Termin, nur Proben aus dem Lager → 3. nur der Satz (gelbe Zeile, wenn Anwesende eingetragen sind).
 - **„Datum weicht ab“** übergeht Proben aus dem Lager (keine Ersatzzeile). Asbestbericht: „Am … wurde(n) durch … entnommen“ nur mit den neuen Proben.
-- **Doppelte Herkunft** (zwei aktive Proben mit derselben `ausLager.id`): beide als normale Proben, gelbe Zeile. Tests: `tests/lagerprobe.cjs`,
+- **Doppelte Herkunft** (zwei Proben mit derselben `ausLager.id`, auch eine stornierte): beide als normale Proben, gelbe Zeile. Tests: `tests/lagerprobe.cjs`,
   Vorlagen `tests/daten/labelkit-5.6.0-lager-*.json` (von LabelKit 5.6.0 mit dem LagerKit-0.3.0-Kern geschrieben).
 
 ## Tests

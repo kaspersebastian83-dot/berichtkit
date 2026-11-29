@@ -500,6 +500,16 @@ async function quellenAuffrischen(anlass) {
   const jetzt = await quellenStempel(dir).catch(() => null);
   if (!jetzt || dir !== S.dir || lauf !== S.quellenLauf) return [];
   const geaendert = Object.keys(QUELLE_NAME).filter(k => jetzt[k] !== S.stempel[k]);
+  // ab 1.29.0 (Codex #42): mit einer Probe aus dem Lager auch die Namen in „Laboraufträge“ vergleichen – eine neue oder umbenannte
+  // Laborübergabe ändert das Labordatum im Satz. Nur dann gelesen; sonst (kein Lager) genau wie bis 1.28.0.
+  if (!geaendert.length && S.lk && T.lagerProben(S.lk).eintraege.length) {
+    const namen = await laborauftragNamen(dir).catch(() => null);
+    if (dir !== S.dir || lauf !== S.quellenLauf) return [];
+    if (JSON.stringify(namen) === JSON.stringify(S.laboruebergaben)) return [];
+    S.laboruebergaben = namen; S.ungesehen = Date.now();
+    meldung(`Daten neu gelesen${anlass === 'speichern' ? ' vor dem Speichern' : ''} (${new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}): Laborübergaben in „Laboraufträge“ – die Vorschau zeigt jetzt den neuen Stand.`);
+    return ['laborauftraege'];
+  }
   if (!geaendert.length) return [];
   const uhr = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   let r;

@@ -379,8 +379,8 @@ function bericht(eingabe) {
   const lkOrt = ohneLager(lk, lager.objekte);
   const lkDaten = datenVon(lkOrt);
   const mitLager = lager.eintraege.length > 0;
-  // nur Proben aus dem Lager in diesem Bericht (keine andere Probe, auch keine ohne Datum): am Termin wurde nichts genommen
-  const nurLager = mitLager && ['pakWisch', 'pakMaterial', 'clWisch', 'clAndere', 'asbest', 'bohrmehl', 'sonstige'].every(k => !lkOrt[k].length);
+  // nur Proben aus dem Lager in diesem Bericht (keine andere Probe, auch keine ohne Datum und keine Brandgeruch-Probe): am Termin wurde nichts genommen
+  const nurLager = mitLager && ['pakWisch', 'pakMaterial', 'clWisch', 'clAndere', 'asbest', 'bohrmehl', 'sonstige', 'brandgeruch'].every(k => !lkOrt[k].length);
   const ortstermin = datumDE(P.ortstermin);
   // 1.26.0: gegen alle Ortstermine (mit einem Termin wie bisher). Ab 1.28.0 immer über ALLE LabelKit-Proben des Projekts (e.lkAlle) – sonst
   // meldete eine Rückstellprobe vom 12.08. in der 2. Mitteilung falschen Alarm; ohne Mitteilungs-Ebene ist e.lkAlle die LabelKit-Datei selbst.
@@ -411,6 +411,7 @@ function bericht(eingabe) {
     // ab 1.29.0 (S6): Mitteilung ohne eigenen Ortstermin, nur Proben aus dem Lager – es gab keine neue Besichtigung: 3. besteht nur aus den
     // Sätzen zu diesen Proben (keine Lücke „[Ortstermin]“, kein Satz zu den Anwesenden, keine gelbe Zeile „keinen Ortstermin mit Datum“)
     ob = []; ohneAnwesende = true;
+    if (s(fb.anwesende) || fb.teilnehmerliste) hinweise.push(`Die ${e.mitteilung.nr}. Mitteilung hat keinen Ortstermin und nur Proben aus dem Lager – in 3. steht nur der Satz zu diesen Proben, die Anwesenden kommen nicht in den Bericht. Gab es doch eine Besichtigung, in der Projektzentrale den Ortstermin zuordnen.`);
   } else if (e.mitteilung && e.mitteilung.id) {
     // Mitteilungs-Ebene, aber kein Ortstermin mit Datum für diese Mitteilung: nie still den Termin einer anderen nennen – Lücke (Codex #41)
     hinweise.push(`Die ${e.mitteilung.nr}. Mitteilung hat keinen Ortstermin mit Datum – in der Projektzentrale zuordnen; in 3. steht eine Lücke.`);
@@ -422,10 +423,10 @@ function bericht(eingabe) {
       : `Ortstermin fehlt in der Projektzentrale – in 3. steht das Probenahmedatum aus LabelKit (${liste(lkDaten)}).`);
     // 1.26.0 (Basti, 28.11.2026): mehrere Ortstermine und laut LabelKit keine Probe am ersten Termin → der Satz nennt weiter Termin 1,
     // aber ohne „mit Probenahme“. Mit einem Termin wie bisher (dort sagt die gelbe Zeile, wenn die Daten abweichen); ohne LabelKit-Daten wie bisher.
-    // Ab 1.29.0 (S4), nur wenn es Proben aus dem Lager gibt: auch mit einem Termin – „mit Probenahme“ nur, wenn eine andere Probe das Datum
-    // von Termin 1 trägt (oder keine andere Probe ein Datum hat – dann wie 1.26.1); ohne Ortstermin wird das Lagerdatum nie zum Besichtigungstag.
-    const ohneProbenahme = mitLager ? !!ortstermin && !lkDaten.includes(ortstermin) && (lkDaten.length > 0 || nurLager)
-      : ortstermin && mehrereOrtstermine(P) && lkDaten.length && !lkDaten.includes(ortstermin);
+    // Ab 1.29.0 (S4): gerechnet ohne die Proben aus dem Lager – die Regel 1.26.0 wie bisher über die übrigen Proben; gibt es nur Proben aus
+    // dem Lager, auch mit einem Termin ohne „mit Probenahme“. Ohne Ortstermin wird das Lagerdatum nie zum Besichtigungstag (siehe unten).
+    // (Unabhängiges Review: eine andere Probe mit abweichendem Datum hält „mit Probenahme“ wie bis 1.28.0 – dort meldet die gelbe Datumszeile.)
+    const ohneProbenahme = (ortstermin && nurLager) || (ortstermin && mehrereOrtstermine(P) && lkDaten.length && !lkDaten.includes(ortstermin));
     // 1.26.1 (Basti, 28.11.2026): mehrere Ortstermine, aber kein Probenahmedatum in LabelKit → „mit Probenahme“ bleibt (Vorgabe),
     // aber nicht still – gelbe Zeile, nur Hinweis. Mit einem Termin wie bisher. Nur Proben aus dem Lager: keine Zeile (1.29.0).
     if (ortstermin && mehrereOrtstermine(P) && !lkDaten.length && !nurLager)

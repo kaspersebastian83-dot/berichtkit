@@ -192,6 +192,43 @@ fall('Bausteine: ausLager nur gültig mit id-Text; Nummern wie nrText im Brandbe
   assert.doesNotMatch(q, /als Rückstellprobe|aufbewahrt und am|zur Untersuchung an das Labor gegeben/, 'Wortlaut nur in bericht-gemeinsam.js');
 });
 
+// ---------- Befunde aus dem unabhängigen Review ----------
+fall('Review: Brandgeruch-Probe oder andere Probe mit abweichendem Datum hält „mit Probenahme“ (ein Termin) – wie bis 1.28.0', () => {
+  const bg = bericht('Z1', { lk: lk => { lk.brandgeruchProben = [{ id: 1, z1: 'Sofa', z2: 'Halle', p1: '+', p2: '+', p3: '+', p4: '+', p5: '+' }]; lk.brandgeruchDatum = '2026-11-25'; return lk; } });
+  assert.equal(bg.abschnitt(3)[0], 'Am 25.11.2026 fand eine Besichtigung der Schadenstelle mit Probenahme statt.');
+  const anders = bericht('Z1', { lk: lk => plus(lk, { datum: '2026-11-24', ausLager: undefined }) });
+  assert.deepEqual(anders.abschnitt(3).slice(0, 2), ['Am 25.11.2026 fand eine Besichtigung der Schadenstelle mit Probenahme statt.', SATZ(1)]);
+  assert.ok(anders.gelb.some(h => /Probenahmedatum in LabelKit \(24\.11\.2026\) weicht vom Ortstermin/.test(h)), 'die Datumszeile meldet die andere Probe');
+});
+fall('Review: Kopie neben stornierter Probe aus dem Lager (gleiche Herkunft) → normale Probe + gelbe Zeile, kein Satz', () => {
+  const b = bericht('Z1', { lk: lk => { plus(lk, { datum: '2026-11-25' }); lk.proben[0].storniert = true; return lk; } });
+  assert.doesNotMatch(b.abschnitt(3).join(' '), /Rückstellprobe/);
+  assert.equal(b.abschnitt(3)[0], 'Am 25.11.2026 fand eine Besichtigung der Schadenstelle mit Probenahme statt.');
+  assert.ok(b.gelb.includes('P1 (storniert) und P2 tragen dieselbe Herkunft aus dem Lager (R5) – in LabelKit prüfen.'));
+});
+fall('Review: Labordatum – „ (1)“/„.xlsx“ zählen mit, ohne Zeitpunkt der festen Nummer oder ohne Projektnummer Lücke; unlesbares Datum = Lücke', () => {
+  const satz = (namen, o = {}) => bericht('Z1', { namen, ...o }).abschnitt(3)[1];
+  assert.equal(satz(['26.1001_PAK_29.11.2026_Laborübergabe.xls', '26.1001_PAK_30.11.2026_Laborübergabe (1).xls']), SATZ(1, '12.08.2026', '[Datum Laborauftrag]'));
+  assert.equal(satz(['26.1001_PAK_29.11.2026_Laborübergabe.xls', '26.1001_PAK_30.11.2026_Laborübergabe.xlsx']), SATZ(1, '12.08.2026', '[Datum Laborauftrag]'));
+  for (const nf of [true, {}, { am: null }, { am: 'x' }]) {
+    const b = bericht('Z1', { lk: lk => { lk.proben[0].nrFest = nf; return lk; } });
+    assert.equal(b.abschnitt(3)[1], SATZ(1, '12.08.2026', '[Datum Laborauftrag]'), JSON.stringify(nf));
+    assert.match(lagerGelb(b)[0], /wann die Probennummer fest wurde/);
+  }
+  const v = vorlage('Z1'), ohneNr = T.bericht({ pj: pjBasis('', { ortstermin: '2026-11-25' }), ordner: { name: 'Ohne Nummer', nr: '' }, lk: v.lk, laboruebergaben: v.namen, cfg: CFG, mitarbeiter: MA, fotos: {}, anlagen: {},
+    form: { art: 'brand', mitteilung: 1, datum: '2026-12-03', probenehmer: 'Ka', brand: T.brandVorgabe({}) } });
+  assert.ok(ohneNr.hinweise.some(h => /Projektnummer unbekannt/.test(h)));
+  for (const d of ['12.8.26', 'irgendwann', '2026-02-31']) {
+    const b = bericht('Z1', { lk: lk => { lk.proben[0].datum = d; return lk; } });
+    assert.equal(b.abschnitt(3)[1], SATZ(1, '[Probenahmedatum]'), d);
+  }
+});
+fall('Review: Mitteilung ohne Termin, nur Lager, aber Anwesende eingetragen → gelbe Zeile', () => {
+  const b = bericht('A', { pj: pjBasis('26.0999', { ortstermin: '2026-08-12', ...T2, ...MT([]) }), link: 'm2', form: { brand: { anwesende: 'Herr Muster' } } });
+  assert.deepEqual(b.abschnitt(3), [SATZ(14)]);
+  assert.ok(b.gelb.some(h => /2\. Mitteilung hat keinen Ortstermin und nur Proben aus dem Lager – in 3\. steht nur der Satz/.test(h)));
+});
+
 // ---------- ohne Probe aus dem Lager: Modell wie BerichtKit 1.28.0 (aus der Git-Historie, falls da) ----------
 {
   const ALT_COMMIT = '790bc2c', ROOT = path.join(__dirname, '..');
