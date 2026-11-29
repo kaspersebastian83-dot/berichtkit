@@ -42,7 +42,7 @@ function bericht(eingabe) {
   if (alleStorniert) sperren.push(`Alle Asbestproben in LabelKit sind storniert (${liste(nurStorniert)}) – ohne Probe gibt es keinen Bericht. Gilt eine Probe doch, heb das Storno in LabelKit auf und übernimm die Ergebnisse in ResultKit erneut.`);
   // Asbestbericht in einem Projekt mit Brand-Proben (Audit M2, Entscheidung 10.11.2026: Rückfrage, keine Sperre). Gleiche Regel wie
   // die Kachel-Notiz und die Projektzentrale (artAusProben). Der Hinweis steht zuerst; die Rückfrage vor dem Speichern macht app.js.
-  const bp = V ? V.artAusProben(e.lk) : { art: '' };
+  const bp = V ? V.artAusProben(e.lkAlle || e.lk) : { art: '' };   // Berichtsart je Projekt: immer alle LabelKit-Proben (ab 1.28.0, K2)
   const brandProben = bp.art === 'brand' ? bp.grund.replace(/ und \d+ Asbestproben?$/, '').replace(/, ([^,]*)$/, ' und $1') : '';
   if (brandProben) {
     const h = `Die LabelKit-Proben sprechen für den Brandbericht (${bp.grund}). Dieser Asbestbericht beschreibt nur die Asbestproben – vor dem Speichern fragt BerichtKit noch einmal.`;
@@ -50,6 +50,7 @@ function bericht(eingabe) {
   }
   // LabelKit-Datei eines anderen Projekts: nichts daraus darf in den Bericht; ohne Projektnummer ein Hinweis (m12)
   labelkitProjektPruefen(e, P, sperren, hinweise);
+  G.mitteilungUebernehmen(e, sperren, hinweise);   // ab 1.28.0: Sperren/Hinweise der gewählten Mitteilung (ohne Mitteilungs-Ebene nichts)
   ergebnisStandPruefen(e, P, sperren);   // B2: ResultKit-Übernahme passt nicht mehr zu „Laborergebnisse“ oder gehört zu einem anderen Projekt
   offen.filter(o => !o.aus).forEach(o => sperren.push(`${o.label}: in LabelKit als Asbestprobe erfasst, aber noch kein Ergebnis in ResultKit – Ergebnis übernehmen oder die Probe unter „Proben“ abwählen.`));
   proben.forEach(p => {
@@ -127,7 +128,7 @@ function bericht(eingabe) {
     // B5 (Audit Lauf 2): wie im Brandbericht – Probenahmedatum aller nicht stornierten LabelKit-Asbestproben (auch ohne Ergebnis
     // oder abgewählt) gegen den Ortstermin der Projektzentrale; nicht bei eigenem Datum im Formular. 1.26.0: gegen alle Ortstermine
     // (mit einem Termin wie bisher)
-    const lkDaten = [...new Set([...labelkitAsbest(e.lk).aktiv.values()].map(p => datumDE(p.datum)).filter(Boolean))]
+    const lkDaten = [...new Set([...labelkitAsbest(e.lkAlle || e.lk).aktiv.values()].map(p => datumDE(p.datum)).filter(Boolean))]
       .sort((a, b) => a.split('.').reverse().join('').localeCompare(b.split('.').reverse().join('')));
     const terminHinweis = s(f.probenahmedatum) ? '' : probenahmeTerminHinweis(lkDaten, P);
     if (terminHinweis) hinweise.push(terminHinweis);
