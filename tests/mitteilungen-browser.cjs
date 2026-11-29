@@ -214,6 +214,14 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
     await schreib(AF, JSON.stringify(af));
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await page.waitForFunction(() => S.mt && !S.mt.aufgabe.anlagen.includes('Fotos/neu.pdf'));
+    // ein anderes Fenster legt eine Word-Datei für eine weitere Mitteilung an: beim Zurückkommen kennt die Wahl sie (Codex Runde 16)
+    const W9 = `${OA}/Mitteilungen/9._Mitteilung_${D.NR.A}.docx`;
+    await schreib(W9, 'x');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(() => (S.mtWord || []).some(w => /^9\._Mitteilung_/.test(w.name)) && S.mt.l.mitteilungen.some(x => x.nr === 9));
+    await loesche(W9);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(() => !(S.mtWord || []).some(w => /^9\._Mitteilung_/.test(w.name)) && !S.mt.l.mitteilungen.some(x => x.nr === 9));
     ok('m1 beim Büro → nur Entwurf, Hinweis auf „Zurückholen“ (B11); nach dem Zurückholen und wieder Übergeben beim Zurückkommen ins Fenster richtig');
 
     // ---------- 5: Projektwechsel → Link-Teil weg ----------
