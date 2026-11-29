@@ -1583,15 +1583,18 @@ async function beimBuero(datei) {
     wieder, ohne das Projekt neu zu öffnen (Codex #41); inzwischen übergeben → wieder nur Entwurf. → true, wenn sich etwas geändert hat. */
 async function mtBueroAuffrischen(o) {
   const mt = S.mt, dir = S.dir; if (!mt || !BM) return false;
-  const buero = await bueroLesen().catch(() => null);
+  // noch kein Büro-Ordner = keine Aufgaben (nicht „nicht lesbar“) – Word-Dateien und Berichte trotzdem neu (Codex #41, Runde 25)
+  const buero = await bueroLesen().then(b => b || { aufgaben: [], vermerke: [] }).catch(() => null);
   // auch die Word-Dateien in „Mitteilungen“ neu lesen – ein anderes Fenster oder ein Kollege kann inzwischen gespeichert, gelöscht oder
   // umbenannt haben; sonst stimmten Kacheln und Nummer nicht mehr (Codex #41, Runde 16)
   const word = await mitteilungenListe().catch(() => null);
-  // … und die gespeicherten Berichte (ein anderes Fenster kann gespeichert haben) – nur fürs Bestimmen, der Speicherweg liest selbst neu
+  // … und die gespeicherten Berichte (ein anderes Fenster kann gespeichert haben)
   const berichte = await (async () => { const z = await SO.ort(dir, 'berichtkit'); if (!z.dir) return null; const r = await leseJson(z.dir, ZUSTAND_DATEI); if (!r) return null; const d = zustandAus(r.text); return Array.isArray(d.berichte) ? d.berichte : null; })().catch(() => null);
   if (!buero || S.dir !== dir || S.mt !== mt) return false;
   if (word) S.mtWord = word;
-  const n = BM.bestimmen({ pj: S.pj, link: mt.id, word: S.mtWord || [], aufgaben: BM.aufgabenFuerListe(buero.aufgaben, buero.vermerke), berichte: berichte || S.zustand.berichte });
+  // die gelesenen Berichte auch für die Anlagen danach (anlagenLesen nimmt sie als feste Listen) – Codex #41, Runde 25
+  if (berichte) S.zustand.berichte = berichte;
+  const n = BM.bestimmen({ pj: S.pj, link: mt.id, word: S.mtWord || [], aufgaben: BM.aufgabenFuerListe(buero.aufgaben, buero.vermerke), berichte: S.zustand.berichte });
   // auch eine neue Übergabe (zurückgeholt und wieder übergeben, andere feste Liste) zählt – nicht nur „beim Büro ja/nein“ (Codex #41, Runde 13)
   // … und über alle Mitteilungen: die feste Liste einer anderen entscheidet mit, was hier angeboten wird (Codex #41, Runde 14)
   const eine = x => [!!x.fest, x.aufgabe ? x.aufgabe.id : '', x.aufgabe && Array.isArray(x.aufgabe.anlagen) ? x.aufgabe.anlagen : []];
