@@ -359,6 +359,10 @@ fall('Codex #41 Runde 5: LabelKit nicht lesbar, Übernahme nur mit Auftrag 1 →
   const f2 = BM.filter({ pj, lk: null, erg, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm2', word: [], aufgaben: [] }) });
   assert.ok(f2 && f2.sperren.some(x => /^Laboraufträge gerade nicht zuzuordnen: .* – nur Entwurf\.$/.test(x)));
   assert.equal(BM.filter({ pj, lk: null, erg, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm1', word: [], aufgaben: [] }) }), null);
+  const pjX = D.pj('A'); pjX.weitereMitteilungen[1].auftraege = {}; pjX.weitereMitteilungen[1].termine = 't2';   // Runde 21: keine Liste → wie leer, kein Absturz
+  const fX = BM.filter({ pj: pjX, lk: null, erg, ergStand: ST, mt: BM.bestimmen({ pj: pjX, link: 'm2', word: [], aufgaben: [] }) });
+  assert.ok(fX.sperren.length);
+  assert.ok(BM.filter({ pj: pjX, lk: D.lk('A'), erg: D.fix('ergebnisse-2.7.0-A.json'), ergStand: ST, mt: BM.bestimmen({ pj: pjX, link: 'm2', word: [], aufgaben: [] }) }).sperren.length);
   const pj1 = D.pj('A'); pj1.weitereMitteilungen[0].auftraege = [];   // Runde 7: auch die 1. Mitteilung ausdrücklich ohne Auftrag
   assert.ok(BM.filter({ pj: pj1, lk: null, erg, ergStand: ST, mt: BM.bestimmen({ pj: pj1, link: 'm1', word: [], aufgaben: [] }) }).sperren.length);
   assert.equal(BM.filter({ pj, lk: null, erg: null, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm2', word: [], aufgaben: [] }) }), null, 'ohne Werte nichts zu vermischen');

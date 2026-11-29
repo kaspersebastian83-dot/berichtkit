@@ -162,7 +162,8 @@ function filter(o) {
   const lkL = o.lk ? LA.lesen(o.lk) : null;
   // LabelKit nicht lesbar: weiß BerichtKit trotzdem, dass es mehrere Aufträge gibt (Kennung im Eintrag oder in der Übernahme), wird gesperrt (B4)
   if (!lkL) {
-    const kennungen = [...(mt.eintrag.auftraege || []), ...((o.erg && o.erg.auftrag && Array.isArray(o.erg.auftrag.proben) ? o.erg.auftrag.proben : []).map(p => p && p.auftrag))].filter(Boolean);
+    const kennungen = [...(Array.isArray(mt.eintrag.auftraege) ? mt.eintrag.auftraege : []),   // nur eine Liste zählt (Codex #41, Runde 21)
+      ...((o.erg && o.erg.auftrag && Array.isArray(o.erg.auftrag.proben) ? o.erg.auftrag.proben : []).map(p => p && p.auftrag))].filter(Boolean);
     // ebenso eine weitere Mitteilung, sobald es Laborergebnisse gibt: ohne LabelKit lässt sich nicht prüfen, ob sie zu ihr gehören (Codex #41, Runde 5)
     // … und jede Mitteilung, der ausdrücklich kein Laborauftrag zugeordnet ist (auch die erste; Codex #41, Runde 7)
     const weitereMt = !mt.erste && mt.l.mitteilungen.filter(x => x.eintrag).length > 1;
