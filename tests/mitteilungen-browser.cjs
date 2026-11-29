@@ -165,6 +165,7 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
     await page.waitForFunction(() => /Gespeichert/.test(document.getElementById('status').textContent));
     const bk1 = JSON.parse(await lies(BK_A)), e2 = bk1.berichte.filter(b => b.datei === `2._Mitteilung_${D.NR.A}.docx`).pop();
     assert.equal(e2.mitteilungId, 'm2'); assert.equal(e2.titel, 'Sanierungsvorschlag'); assert.equal(e2.mitteilung, 2);
+    assert.ok(await page.evaluate(() => S.mt.m.datei && (S.mtWord || []).some(w => /^2\._Mitteilung_/.test(w.name))), 'nach dem ersten Speichern kennt die Wahl die neue Datei (Codex Runde 15)');
     assert.deepEqual(e2.anlagen, listePZ, 'Eintrag = Liste der Projektzentrale (kein P9-Gelb, R9 ohne Unterschied)');
     assert.equal(bk1.version, 1); assert.deepEqual(Object.keys(bk1).sort(), Object.keys(bk0).sort(), 'oben nichts Neues');
     assert.equal(bk1.form.brand.schadenbild, bk0.form.brand.schadenbild, 'Angaben der 1. Mitteilung unverändert');

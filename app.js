@@ -1543,6 +1543,8 @@ async function speichern() {
       anlagen: m.anlagenDateien, anlagenListe: m.anlagenListe, luecken: BerichtLuecken.offene(m, fehlen).length })
       .catch(e => { fehler('Bericht gespeichert, Angaben dazu nicht: ' + (e && e.message || e)); return null; });
     if (window.MosaikLeiste) MosaikLeiste.aktualisieren();
+    // Mitteilungs-Ebene: die neue Datei kennen und die Wahl neu bestimmen – sonst zeigte die Kachel weiter „in Arbeit“ (Codex #41, Runde 15)
+    if (S.mt) { S.mtWord = [...(S.mtWord || []).filter(w => w.name !== name), { name, t: Date.now() }]; await mtBueroAuffrischen({ immer: true }).catch(() => {}); }
     const unlesbar = (prot && prot.unlesbar) || S.zustand.unlesbar; if (unlesbar) unlesbarZeigen();
     statusFest(`<span class="ok">✓ Gespeichert: Mitteilungen/${esc(name)}</span>` + (fehlen.length ? ` · Foto(s) nicht lesbar: ${esc(fehlen.join(', '))}` : '')
       + (unlesbar ? ` · Nicht in ${esc(ZUSTAND_DATEI)} vermerkt (Datei nicht lesbar) – nach „Neu anlegen“ wird er nachgetragen.` : ''));
@@ -1579,7 +1581,7 @@ async function beimBuero(datei) {
 /** Büroaufgaben und Vermerke des Projekts (BUEROKIT-AUFGABEN v1 und frühere Büroübergaben) → { aufgaben, vermerke } | null (kein Ordner) */
 /** Beim Zurückkommen ins Fenster: Büro-Stand der gewählten Mitteilung neu lesen – nach „Zurückholen“ in der Projektzentrale geht Speichern
     wieder, ohne das Projekt neu zu öffnen (Codex #41); inzwischen übergeben → wieder nur Entwurf. → true, wenn sich etwas geändert hat. */
-async function mtBueroAuffrischen() {
+async function mtBueroAuffrischen(o) {
   const mt = S.mt, dir = S.dir; if (!mt || !BM) return false;
   const buero = await bueroLesen().catch(() => null);
   if (!buero || S.dir !== dir || S.mt !== mt) return false;
@@ -1588,7 +1590,7 @@ async function mtBueroAuffrischen() {
   // … und über alle Mitteilungen: die feste Liste einer anderen entscheidet mit, was hier angeboten wird (Codex #41, Runde 14)
   const eine = x => [!!x.fest, x.aufgabe ? x.aufgabe.id : '', x.aufgabe && Array.isArray(x.aufgabe.anlagen) ? x.aufgabe.anlagen : []];
   const sig = x => JSON.stringify([eine(x), (x.l && x.l.mitteilungen || []).map(y => [y.id || '', y.nr, ...eine(y)])]);
-  if (!n || n.id !== mt.id || sig(n) === sig(mt)) return false;
+  if (!n || n.id !== mt.id || (sig(n) === sig(mt) && !(o && o.immer))) return false;
   // die ganze Wahl ersetzen (auch Liste und Zeile der Mitteilung) – sonst rechnete der Filter mit dem alten Stand weiter,
   // z. B. mit Aufträgen aus der festen Liste einer zurückgeholten Übergabe (Codex #41, Runde 4)
   S.mt = { ...n, quelle: mt.quelle };
