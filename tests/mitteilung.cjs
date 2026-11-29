@@ -314,6 +314,13 @@ fall('Codex #41 Runde 3: Datei unter anderer Nummer beim Büro → fest; Termin 
     assert.ok(k.sperren.some(x => /^Die Nummer 3 ist doppelt belegt: „3\._Mitteilung_26\.0999\.docx“ wurde für die 2\. Mitteilung gespeichert/.test(x)), id);
   }
   assert.equal(BM.bestimmen({ pj: pjK, link: 'm2', word: [W1, w2], aufgaben: [], berichte: ber }).nr, 2, 'keine Nummer aus der Datei übernommen');
+  // Runde 17: zwei Mitteilungen beanspruchen dieselbe Datei (3.) → beide nur Entwurf, keine bekommt die Nummer
+  const pjD = D.pj('A'); pjD.weitereMitteilungen.push({ id: 'm4', nr: 4, termine: ['t2'], auftraege: [] });
+  const berD = [{ datei: w2.name, am: '2026-11-28T08:00:00Z', mitteilung: 3, mitteilungId: 'm2' }, { datei: w2.name, am: '2026-11-28T09:00:00Z', mitteilung: 3, mitteilungId: 'm4' }];
+  for (const [id, nrSoll] of [['m2', 2], ['m4', 4]]) {
+    const k = BM.bestimmen({ pj: pjD, link: id, word: [W1, w2], aufgaben: [], berichte: berD });
+    assert.equal(k.nr, nrSoll, id); assert.ok(k.sperren.some(x => /^Die Nummer 3 ist doppelt belegt: .* gehört laut den gespeicherten Angaben zu mehreren Mitteilungen/.test(x)), id);
+  }
   const aufK = BM.aufgabenFuerListe([{ id: 'aufg-3', art: 'gutachten', word: `Mitteilungen/${w2.name}`, erstellt: '2026-11-28T09:00:00.000Z', anlagen: ['Laborergebnisse/AR-26-0002-01.pdf'] }], []);
   const kk = BM.bestimmen({ pj: pjK, link: 'm2', word: [W1, w2], aufgaben: aufK, berichte: ber });
   const z3 = kk.l.mitteilungen.find(x => x.eintrag && x.eintrag.id === 'm3');
