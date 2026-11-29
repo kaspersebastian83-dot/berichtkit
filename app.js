@@ -666,7 +666,8 @@ async function mitteilungBestimmen() {
   if (S.dir !== dir) return;
   S.mtWord = word;
   if (!BM || !BM.ebene(S.pj)) { const h = BM ? BM.bestandHinweis(S.pj, word) : ''; if (h) S.mtHinweise.push(h); return; }
-  const buero = await bueroLesen().catch(() => null);
+  // noch kein Büro-Ordner = keine Aufgaben; nur ein Lesefehler ist „nicht lesbar“ (Codex #41, Runde 27)
+  const buero = await bueroLesen().then(b => b || { aufgaben: [], vermerke: [] }).catch(() => null);
   if (S.dir !== dir) return;
   let gemerkt = ''; try { gemerkt = localStorage.getItem(mtKey()) || ''; } catch (e) { /* leer */ }
   const mt = BM.bestimmen({ pj: S.pj, link: S.mtLink, gemerkt, word, aufgaben: buero ? BM.aufgabenFuerListe(buero.aufgaben, buero.vermerke) : [], berichte: S.zustand.berichte });
@@ -1603,7 +1604,7 @@ async function mtBueroAuffrischen(o) {
   if (!n || n.id !== mt.id || (sig(n) === sig(mt) && !(o && o.immer))) return false;
   // die ganze Wahl ersetzen (auch Liste und Zeile der Mitteilung) – sonst rechnete der Filter mit dem alten Stand weiter,
   // z. B. mit Aufträgen aus der festen Liste einer zurückgeholten Übergabe (Codex #41, Runde 4)
-  S.mt = { ...n, quelle: mt.quelle };
+  S.mt = { ...n, quelle: mt.quelle }; S.mtHinweise = [...n.hinweise];   // Hinweise mit dem neuen Stand (Codex #41, Runde 27)
   // gilt jetzt eine andere Nummer (Datei wieder da), auch im Formular – sonst speicherte BerichtKit unter der alten (Codex #41, Runde 26)
   if (n.nr !== mt.nr && S.form) { S.form.mitteilung = n.nr; meldung(`Diese Mitteilung ist als ${n.nr}. Mitteilung gespeichert – BerichtKit nimmt jetzt diese Nummer.`); }
   if (n.fest !== mt.fest) meldung(n.fest ? `Die ${mt.nr}. Mitteilung ist inzwischen beim Büro – hier nur noch „Entwurf herunterladen“.` : `Die ${mt.nr}. Mitteilung ist nicht mehr beim Büro – Speichern geht wieder.`);

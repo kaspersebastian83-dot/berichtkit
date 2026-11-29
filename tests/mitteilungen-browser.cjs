@@ -230,6 +230,7 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
     await schreib(BK_A, bkV);
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await page.waitForFunction(() => S.mt && !(S.mt.sperren || []).some(x => /doppelt belegt/.test(x)));
+    assert.ok(await page.evaluate(() => !S.mtHinweise.some(h => /Büroaufgaben gerade nicht lesbar/.test(h))));
     ok('m1 beim Büro → nur Entwurf, Hinweis auf „Zurückholen“ (B11); nach dem Zurückholen und wieder Übergeben beim Zurückkommen ins Fenster richtig');
 
     // ---------- 5: Projektwechsel → Link-Teil weg ----------
