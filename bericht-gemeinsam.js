@@ -399,7 +399,8 @@ function lagerLabordatum(x, lkL, tage) {
   const k = lkL ? lkL.von(x.p) : null, n = LA.auftragNr(k);
   if (n >= 2) {
     const a = lkL.auftraege.find(y => y.id === k);
-    return a && a.am ? { datum: datumDE(a.am), grund: '' } : { datum: '', grund: `Laborauftrag ${n} hat in LabelKit kein Datum` };
+    // nur ein echtes Kalenderdatum (Codex #42: „2026-02-31“ hat die Form, ist aber kein Tag)
+    return a && gueltigerTag(a.am) ? { datum: datumDE(a.am), grund: '' } : { datum: '', grund: `Laborauftrag ${n} hat in LabelKit kein gültiges Datum` };
   }
   if (!k && lkL && lkL.mehrere) return { datum: '', grund: 'in LabelKit noch keinem Laborauftrag zugeordnet' };
   if (!x.p.nrFest) return { datum: '', grund: 'Probennummer in LabelKit noch nicht fest – noch nicht beim Labor?' };

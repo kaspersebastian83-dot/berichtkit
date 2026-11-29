@@ -148,7 +148,9 @@ fall('Labordatum nie geraten: neue Probe ohne Auftrag (es gibt Kennungen), Numme
   assert.match(lagerGelb(b)[0], /Probennummer in LabelKit noch nicht fest – noch nicht beim Labor\?/);
   b = bericht('A', { lk: lk => { lk.weitereAuftraege[0].am = ''; return lk; } });
   assert.equal(b.abschnitt(3)[1], SATZ(14, '12.08.2026', '[Datum Laborauftrag]'));
-  assert.match(lagerGelb(b)[0], /Laborauftrag 2 hat in LabelKit kein Datum/);
+  assert.match(lagerGelb(b)[0], /Laborauftrag 2 hat in LabelKit kein gültiges Datum/);
+  b = bericht('A', { lk: lk => { lk.weitereAuftraege[0].am = '2026-02-31'; return lk; } });
+  assert.equal(b.abschnitt(3)[1], SATZ(14, '12.08.2026', '[Datum Laborauftrag]'), 'Codex #42: Form stimmt, Tag nicht');
   // Datei der Art von einem früheren Tag als die feste Nummer: zählt nicht (kann die Probe nicht enthalten)
   b = bericht('Z1', { namen: ['26.1001_PAK_28.11.2026_Laborübergabe.xls'] });
   assert.match(lagerGelb(b)[0], /keine Laborübergabe PAK/);
