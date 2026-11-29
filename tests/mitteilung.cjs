@@ -363,6 +363,10 @@ fall('Codex #41 Runde 5: LabelKit nicht lesbar, Übernahme nur mit Auftrag 1 →
   const fX = BM.filter({ pj: pjX, lk: null, erg, ergStand: ST, mt: BM.bestimmen({ pj: pjX, link: 'm2', word: [], aufgaben: [] }) });
   assert.ok(fX.sperren.length);
   assert.ok(BM.filter({ pj: pjX, lk: D.lk('A'), erg: D.fix('ergebnisse-2.7.0-A.json'), ergStand: ST, mt: BM.bestimmen({ pj: pjX, link: 'm2', word: [], aufgaben: [] }) }).sperren.length);
+  for (const a of [undefined, {}, 'a1x']) {   // Runde 22: 1. Mitteilung ohne Liste der Aufträge, LabelKit nicht lesbar → nur Entwurf
+    const pjY = D.pj('A'); if (a === undefined) delete pjY.weitereMitteilungen[0].auftraege; else pjY.weitereMitteilungen[0].auftraege = a;
+    assert.ok(BM.filter({ pj: pjY, lk: null, erg, ergStand: ST, mt: BM.bestimmen({ pj: pjY, link: 'm1', word: [], aufgaben: [] }) }).sperren.length, String(a));
+  }
   const pj1 = D.pj('A'); pj1.weitereMitteilungen[0].auftraege = [];   // Runde 7: auch die 1. Mitteilung ausdrücklich ohne Auftrag
   assert.ok(BM.filter({ pj: pj1, lk: null, erg, ergStand: ST, mt: BM.bestimmen({ pj: pj1, link: 'm1', word: [], aufgaben: [] }) }).sperren.length);
   assert.equal(BM.filter({ pj, lk: null, erg: null, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm2', word: [], aufgaben: [] }) }), null, 'ohne Werte nichts zu vermischen');
