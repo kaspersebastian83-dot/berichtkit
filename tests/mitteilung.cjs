@@ -321,6 +321,7 @@ fall('Codex #41 Runde 3: Datei unter anderer Nummer beim Büro → fest; Termin 
   for (const [id, nrSoll] of [['m2', 2], ['m4', 4]]) {
     const k = BM.bestimmen({ pj: pjD, link: id, word: [W1, w2], aufgaben: [], berichte: berD });
     assert.equal(k.nr, nrSoll, id); assert.ok(k.sperren.some(x => /^Die Nummer 3 ist doppelt belegt: „3\._Mitteilung_26\.0999\.docx“ wurde für die \d\. Mitteilung gespeichert/.test(x)), id);
+    assert.ok(!k.l.mitteilungen.some(x => !x.eintrag && x.nr === 3), id + ': die Zeile der Datei gehört keiner (Runde 20)');
   }
   // Runde 18: dazu gehört die Nummer 3 auch noch m3 laut Projektzentrale → auch m3 nur Entwurf, die Datei gehört keiner
   const pjD3 = D.pj('A'); pjD3.weitereMitteilungen.push({ id: 'm3', nr: 3, termine: ['t2'], auftraege: [] }, { id: 'm4', nr: 4, termine: ['t2'], auftraege: [] });

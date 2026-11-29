@@ -87,7 +87,9 @@ function bestimmen(o) {
   for (const a of anspruch) if (strittig.has(a.nrB)) beteiligt.set(a.x.id, `Die Nummer ${a.nrB} ist doppelt belegt: „${s(a.b.datei)}“ wurde für die ${a.x.eintrag.nr}. Mitteilung gespeichert, die Nummer gehört aber auch einer anderen Mitteilung – bitte in der Projektzentrale klären; bis dahin nur Entwurf.`);
   for (const y of l.mitteilungen) if (y.eintrag && strittig.has(y.nr) && !beteiligt.has(y.id)) beteiligt.set(y.id, `Die Nummer ${y.nr} ist doppelt belegt: eine gespeicherte Datei dieser Nummer gehört laut den gespeicherten Angaben zu einer anderen Mitteilung – bitte in der Projektzentrale klären; bis dahin nur Entwurf.`);
   for (const [id, t] of beteiligt) konflikt.set(id, t);
-  if (beteiligt.size) l = { ...l, mitteilungen: l.mitteilungen.map(y => y.eintrag && beteiligt.has(y.id) ? { ...y, datei: '', fest: false, aufgabe: null, jeUebergeben: false, zustand: 'arbeit' } : y) };
+  // auch die Zeile, die die Liste nur nach der Nummer der Datei führt (ohne Eintrag) – sonst zählte ihre feste Liste als „andere Mitteilung“ (Runde 20)
+  const neutral = y => ({ ...y, datei: '', fest: false, aufgabe: null, jeUebergeben: false, zustand: 'arbeit' });
+  if (beteiligt.size) l = { ...l, mitteilungen: l.mitteilungen.filter(y => y.eintrag || !strittig.has(y.nr)).map(y => y.eintrag && beteiligt.has(y.id) ? neutral(y) : y) };
   for (const { x: x0, b, nrB } of anspruch) {
     if (beteiligt.has(x0.id) || strittig.has(nrB)) continue;
     const x = l.mitteilungen.find(y => y.eintrag && y.id === x0.id);
