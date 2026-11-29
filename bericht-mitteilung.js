@@ -79,25 +79,18 @@ function bestimmen(o) {
     const b = (o.berichte || []).filter(y => y && y.mitteilungId === x.id && y.datei && da(y.datei)).sort((a, c) => s(a.am).localeCompare(s(c.am))).pop();
     return { x, b, nrB: b ? M.nrAusName(b.datei) : 0 };
   }).filter(a => a.nrB && a.nrB !== a.x.eintrag.nr);
-  for (const { x, b, nrB } of anspruch) {
-    // zwei Mitteilungen beanspruchen dieselbe Datei-Nummer: keiner zuordnen, beide nur Entwurf (Codex #41, Runde 17)
-    const andere = anspruch.filter(a => a.x !== x && a.nrB === nrB);
-    // Gehört die Nummer inzwischen einer anderen Mitteilung (z. B. m3 nach dem Speichern angelegt): nicht raten, welche die Datei hat –
-    // alle Beteiligten nur Entwurf, bis es in der Projektzentrale geklärt ist (Codex #41, Runden 11, 17, 18; nie still zuordnen)
-    const belegt = l.mitteilungen.find(y => y !== x && y.eintrag && y.nr === nrB && !anspruch.some(a => a.x.id === y.id));
-    if (andere.length || belegt) {
-      const t = andere.length
-        ? `Die Nummer ${nrB} ist doppelt belegt: „${s(b.datei)}“ gehört laut den gespeicherten Angaben zu mehreren Mitteilungen – bitte in der Projektzentrale klären; bis dahin nur Entwurf.`
-        : `Die Nummer ${nrB} ist doppelt belegt: „${s(b.datei)}“ wurde für die ${x.eintrag.nr}. Mitteilung gespeichert, die Projektzentrale führt aber eine andere Mitteilung unter dieser Nummer – bitte in der Projektzentrale klären; bis dahin nur Entwurf.`;
-      konflikt.set(x.id, t);
-      if (belegt) {
-        konflikt.set(belegt.id, t);
-        // die Datei gehört bis dahin keiner – auch Büro-Stand und feste Liste nicht (Codex #41, Runde 12)
-        const frei = { ...belegt, datei: '', fest: false, aufgabe: null, jeUebergeben: false, zustand: 'arbeit' };
-        l = { ...l, mitteilungen: l.mitteilungen.map(y => y.eintrag && y.id === belegt.id ? frei : y) };
-      }
-      continue;
-    }
+  // Widersprüche zuerst, über alle Mitteilungen: eine Datei-Nummer, die mehrere beanspruchen oder die laut Projektzentrale schon eine andere
+  // Mitteilung trägt, gehört keiner – alle Beteiligten nur Entwurf, ihre Datei, Büro-Stand und feste Liste neutral, bis es in der
+  // Projektzentrale geklärt ist (Codex #41, Runden 11, 12, 17–19; nie still zuordnen)
+  const strittig = new Set(anspruch.filter(a => anspruch.some(c => c !== a && c.nrB === a.nrB) || l.mitteilungen.some(y => y.eintrag && y !== a.x && y.nr === a.nrB)).map(a => a.nrB));
+  const beteiligt = new Map();
+  for (const a of anspruch) if (strittig.has(a.nrB)) beteiligt.set(a.x.id, `Die Nummer ${a.nrB} ist doppelt belegt: „${s(a.b.datei)}“ wurde für die ${a.x.eintrag.nr}. Mitteilung gespeichert, die Nummer gehört aber auch einer anderen Mitteilung – bitte in der Projektzentrale klären; bis dahin nur Entwurf.`);
+  for (const y of l.mitteilungen) if (y.eintrag && strittig.has(y.nr) && !beteiligt.has(y.id)) beteiligt.set(y.id, `Die Nummer ${y.nr} ist doppelt belegt: eine gespeicherte Datei dieser Nummer gehört laut den gespeicherten Angaben zu einer anderen Mitteilung – bitte in der Projektzentrale klären; bis dahin nur Entwurf.`);
+  for (const [id, t] of beteiligt) konflikt.set(id, t);
+  if (beteiligt.size) l = { ...l, mitteilungen: l.mitteilungen.map(y => y.eintrag && beteiligt.has(y.id) ? { ...y, datei: '', fest: false, aufgabe: null, jeUebergeben: false, zustand: 'arbeit' } : y) };
+  for (const { x: x0, b, nrB } of anspruch) {
+    if (beteiligt.has(x0.id) || strittig.has(nrB)) continue;
+    const x = l.mitteilungen.find(y => y.eintrag && y.id === x0.id);
     const r = l.mitteilungen.find(y => y !== x && !y.eintrag && y.nr === nrB);
     const neu = { ...x, datei: r ? r.datei : x.datei, zustand: r ? r.zustand : x.zustand, versandtAm: r ? r.versandtAm : x.versandtAm,
       jeUebergeben: !!(r && r.jeUebergeben), fest: !!(r && r.fest), aufgabe: r && r.fest ? r.aufgabe : null };
