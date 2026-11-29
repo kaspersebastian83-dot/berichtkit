@@ -658,6 +658,7 @@ async function mitteilungenListe() {
   return dateienIn(m, /\.docx$/i);
 }
 /* ---------- Bericht je Mitteilung (ab 1.28.0, Stufe 4) ---------- */
+const BUERO_UNLESBAR = 'Büroaufgaben gerade nicht lesbar – ob eine Mitteilung schon beim Büro ist, weiß BerichtKit nicht. Vor dem Speichern in der Projektzentrale prüfen.';
 const mtKey = () => 'berichtkit:mitteilung:' + ((S.ordner && (S.ordner.nr || S.ordner.name)) || '');
 /** Welche Mitteilung? (B1) Nur mit Mitteilungs-Ebene (_Projekt.json „weitereMitteilungen“); sonst bleibt S.mt null – alles wie bis 1.27.0. */
 async function mitteilungBestimmen() {
@@ -673,7 +674,7 @@ async function mitteilungBestimmen() {
   const mt = BM.bestimmen({ pj: S.pj, link: S.mtLink, gemerkt, word, aufgaben: buero ? BM.aufgabenFuerListe(buero.aufgaben, buero.vermerke) : [], berichte: S.zustand.berichte });
   if (!mt) return;
   S.mt = mt; S.mtHinweise.push(...mt.hinweise);
-  if (!buero) S.mtHinweise.push('Büroaufgaben gerade nicht lesbar – ob eine Mitteilung schon beim Büro ist, weiß BerichtKit nicht. Vor dem Speichern in der Projektzentrale prüfen.');
+  if (!buero) S.mtHinweise.push(BUERO_UNLESBAR);
   if (mt.quelle === 'link') try { localStorage.setItem(mtKey(), mt.id); } catch (e) { /* voll/gesperrt */ }
   MITTEILUNG_URL.setzen(mt.id);   // Neu laden bleibt bei dieser Mitteilung
 }
@@ -1591,7 +1592,13 @@ async function mtBueroAuffrischen(o) {
   const word = await mitteilungenListe().catch(() => null);
   // … und die gespeicherten Berichte (ein anderes Fenster kann gespeichert haben)
   const berichte = await (async () => { const z = await SO.ort(dir, 'berichtkit'); if (!z.dir) return null; const r = await leseJson(z.dir, ZUSTAND_DATEI); if (!r) return null; const d = zustandAus(r.text); return Array.isArray(d.berichte) ? d.berichte : null; })().catch(() => null);
-  if (!buero || S.dir !== dir || S.mt !== mt) return false;
+  if (S.dir !== dir || S.mt !== mt) return false;
+  // Büro nicht lesbar (Ordner oder eine Datei): wie beim Öffnen sichtbar machen, statt den alten Stand still stehen zu lassen –
+  // beim Speichern sperrt der Büro-Check ohnehin (Codex #41, letzte Runde); wieder lesbar → Zeile weg
+  const istUnlesbar = h => h === BUERO_UNLESBAR;
+  if (!buero) { if (S.mtHinweise.some(istUnlesbar)) return false; S.mtHinweise.push(BUERO_UNLESBAR); return true; }
+  const warUnlesbar = S.mtHinweise.some(istUnlesbar);
+  if (warUnlesbar) S.mtHinweise = S.mtHinweise.filter(h => !istUnlesbar(h));
   if (word) S.mtWord = word;
   // die gelesenen Berichte auch für die Anlagen danach (anlagenLesen nimmt sie als feste Listen) – Codex #41, Runde 25
   if (berichte) S.zustand.berichte = berichte;
@@ -1601,7 +1608,7 @@ async function mtBueroAuffrischen(o) {
   const eine = x => [!!x.fest, x.aufgabe ? x.aufgabe.id : '', x.aufgabe && Array.isArray(x.aufgabe.anlagen) ? x.aufgabe.anlagen : []];
   // … samt Sperren, Hinweisen und Kacheln (z. B. eine wieder aufgetauchte Datei macht eine Nummer strittig; Codex #41, Runde 24)
   const sig = x => JSON.stringify([x.nr, eine(x), x.sperren || [], x.hinweise || [], x.kacheln || [], (x.l && x.l.mitteilungen || []).map(y => [y.id || '', y.nr, y.datei || '', y.zustand || '', ...eine(y)])]);
-  if (!n || n.id !== mt.id || (sig(n) === sig(mt) && !(o && o.immer))) return false;
+  if (!n || n.id !== mt.id || (sig(n) === sig(mt) && !(o && o.immer))) return warUnlesbar;
   // die ganze Wahl ersetzen (auch Liste und Zeile der Mitteilung) – sonst rechnete der Filter mit dem alten Stand weiter,
   // z. B. mit Aufträgen aus der festen Liste einer zurückgeholten Übergabe (Codex #41, Runde 4)
   S.mt = { ...n, quelle: mt.quelle }; S.mtHinweise = [...n.hinweise];   // Hinweise mit dem neuen Stand (Codex #41, Runde 27)

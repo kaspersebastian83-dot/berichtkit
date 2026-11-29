@@ -295,7 +295,12 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
       await page.click('#btnErstellen');
       await page.waitForFunction(() => /ließ sich nicht prüfen – nicht gespeichert/.test(document.getElementById('status').textContent));
       assert.equal(await lies(W2, true), vorher, 'Word-Datei unverändert (Ebene)');
+      // beim Zurückkommen ins Fenster sichtbar (Codex, letzte Runde); wieder lesbar → Zeile weg
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await page.waitForFunction(() => S.mtHinweise.some(h => /^Büroaufgaben gerade nicht lesbar/.test(h)) && modell().hinweise.some(h => /^Büroaufgaben gerade nicht lesbar/.test(h)));
       await loesche(KA);
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await page.waitForFunction(() => !S.mtHinweise.some(h => /^Büroaufgaben gerade nicht lesbar/.test(h)));
       // ohne Mitteilungs-Ebene (Projekt E): Rückfrage ohne „Ersetzen“; ohne Büro-Ordner der normale Ablauf mit „Ersetzen“
       const KE = `${OE}/_Spektron/Buero/aufgaben/kaputt.json`, vorE = await lies(WE, true);
       await schreib(KE, 'kein JSON');
