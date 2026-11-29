@@ -85,6 +85,9 @@ function bestimmen(o) {
     if (belegt) {
       const t = `Die Nummer ${nrB} ist doppelt belegt: „${s(b.datei)}“ wurde für die ${x.eintrag.nr}. Mitteilung gespeichert, die Projektzentrale führt aber eine andere Mitteilung unter dieser Nummer – bitte in der Projektzentrale klären; bis dahin nur Entwurf.`;
       konflikt.set(x.id, t); konflikt.set(belegt.id, t);
+      // die Datei gehört bis dahin keiner der beiden – auch Büro-Stand und feste Liste nicht (Codex #41, Runde 12)
+      const frei = { ...belegt, datei: '', fest: false, aufgabe: null, jeUebergeben: false, zustand: 'arbeit' };
+      l = { ...l, mitteilungen: l.mitteilungen.map(y => y === belegt ? frei : y) };
       continue;
     }
     const r = l.mitteilungen.find(y => y !== x && !y.eintrag && y.nr === nrB);

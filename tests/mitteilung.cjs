@@ -314,6 +314,10 @@ fall('Codex #41 Runde 3: Datei unter anderer Nummer beim Büro → fest; Termin 
     assert.ok(k.sperren.some(x => /^Die Nummer 3 ist doppelt belegt: „3\._Mitteilung_26\.0999\.docx“ wurde für die 2\. Mitteilung gespeichert/.test(x)), id);
   }
   assert.equal(BM.bestimmen({ pj: pjK, link: 'm2', word: [W1, w2], aufgaben: [], berichte: ber }).nr, 2, 'keine Nummer aus der Datei übernommen');
+  const aufK = BM.aufgabenFuerListe([{ id: 'aufg-3', art: 'gutachten', word: `Mitteilungen/${w2.name}`, erstellt: '2026-11-28T09:00:00.000Z', anlagen: ['Laborergebnisse/AR-26-0002-01.pdf'] }], []);
+  const kk = BM.bestimmen({ pj: pjK, link: 'm2', word: [W1, w2], aufgaben: aufK, berichte: ber });
+  const z3 = kk.l.mitteilungen.find(x => x.eintrag && x.eintrag.id === 'm3');
+  assert.deepEqual([z3.datei, z3.fest, z3.aufgabe], ['', false, null], 'die Datei gehört keiner (Runde 12)');
   const ohneT1 = D.pj('A'); ohneT1.weitereMitteilungen[0].termine = ['t2']; ohneT1.weitereMitteilungen[1].termine = ['t2'];
   const a = bericht('A', { pj: ohneT1, link: 'm2' });
   assert.ok(a.m.sperren.some(x => /^Die Brandgeruch-Prüfung gehört zur Mitteilung mit dem ersten Ortstermin, aber keiner Mitteilung ist Termin 1 zugeordnet/.test(x)));
