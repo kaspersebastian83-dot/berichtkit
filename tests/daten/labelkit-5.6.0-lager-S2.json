@@ -1,0 +1,88 @@
+{
+ "_erzeugt": {"von": "LabelKit 5.6.0 @f45858d im Browser (Chrome 153), LagerKit-Dateien vom echten Kern LagerKit 0.3.0 @b7cc09a – BerichtKit 1.29.0, Schritt 0, 29.11.2026, nur erfundene Daten", "ordner": "26.1004 Teststadt Ka Keller", "laborauftraege": ["26.1004_Asbest_29.11.2026_Laboruebergabe.xls"]},
+ "version": "5.6.0",
+ "gespeichertAm": "2026-11-29T09:00:00.000Z",
+ "nrSchutz": 1,
+ "projekt": {
+  "nr": "26.1004"
+ },
+ "ui": {
+  "asbestProjektNr": "26.1004",
+  "sonstigeProjektNr": "26.1004",
+  "brandgeruchProjektNr": "26.1004",
+  "chloridProjektNr": "26.1004",
+  "chloridLoeschpulverparameter": false,
+  "bohrmehlAktiv": false,
+  "eiligeProben": false,
+  "auftragsscheinNotiz": "",
+  "pakPruefberichtNr": "",
+  "textblockLabor": "",
+  "textblockHeadings": false,
+  "textblockBrandTabelle": false
+ },
+ "proben": [],
+ "chloridProben": [],
+ "asbestProben": [
+  {
+   "id": 1,
+   "datum": "2026-08-12",
+   "z1": "26.1004",
+   "z2": "KG Flur",
+   "z3": "Putz",
+   "z4": "Wand",
+   "zustand": "",
+   "matrix": "Putze / Spachtelmassen",
+   "cm2": "",
+   "notiz": "Asbest VDI 3866-5 · NWG 0,001 – 0,003 %",
+   "ausLager": {
+    "id": "U-R8",
+    "probe": "R8",
+    "projekt": "26.0999"
+   },
+   "_nr": 1,
+   "nrFest": {
+    "am": "2026-11-29T09:00:00.000Z",
+    "anlass": "Abschluss"
+   }
+  },
+  {
+   "id": 2,
+   "datum": "2026-11-25",
+   "z1": "26.1004",
+   "z2": "KG Heizraum",
+   "z3": "Fliesenkleber",
+   "z4": "",
+   "zustand": "",
+   "matrix": "Putze / Spachtelmassen",
+   "cm2": "",
+   "notiz": "",
+   "_nr": 2,
+   "nrFest": {
+    "am": "2026-11-29T09:00:00.000Z",
+    "anlass": "Abschluss"
+   }
+  }
+ ],
+ "sonstigeProben": [],
+ "brandgeruchProben": [],
+ "pn98Proben": [],
+ "nextId": 1,
+ "sonstigeNextId": 1,
+ "asbestNextId": 3,
+ "probenStartNr": 1,
+ "brandgeruchNextId": 1,
+ "brandgeruchOrt": "",
+ "brandgeruchDatum": "",
+ "bgBlind": true,
+ "pn98NextId": 1,
+ "pn98Projekt": {
+  "schaden": "26.1004",
+  "schadendatum": "",
+  "pndatum": "",
+  "ort": "Teststadt Ka Keller",
+  "grund": "",
+  "probenehmer": "",
+  "labor": ""
+ },
+ "feldprotokolle": []
+}

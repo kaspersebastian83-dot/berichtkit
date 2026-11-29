@@ -12,6 +12,9 @@ const ANL = root.BerichtAnlagen || (typeof require === 'function' ? require('./a
 // BerichtKit rechnet die Liste der Termine nicht selbst und vergibt nie Kennungen (O1, O13 in fotokit-ortstermine-entscheidungen.md)
 const OT = root.Ortstermine || (typeof require === 'function' ? require('./ortstermine.js') : null);
 if (!OT) throw new Error('BerichtKit: ortstermine.js nicht geladen (Reihenfolge der Skripte in index.html).');
+// Laboraufträge aus der LabelKit-Datei (byte-gleiche Kopie der Projektzentrale) – ab 1.29.0 für das Labordatum der Proben aus dem Lager
+const LA = root.Laborauftraege || (typeof require === 'function' ? require('./laborauftraege.js') : null);
+if (!LA) throw new Error('BerichtKit: laborauftraege.js nicht geladen (Reihenfolge der Skripte in index.html).');
 
 /* ---------- kleine Helfer ---------- */
 const s = v => (v == null ? '' : String(v)).trim();
@@ -310,6 +313,125 @@ function probenahmeTerminHinweis(lkDaten, P) {
   return fremd.length ? `Probenahmedatum in LabelKit (${liste(fremd)}) passt zu keinem Ortstermin der Projektzentrale (${termine.join(', ')}) – bitte prüfen.` : '';
 }
 
+/* ---------- Proben aus dem Lager (ab 1.29.0, LagerKit 0.3.0 L9; Plan berichtkit-lagerprobe-plan.md Abschnitt 3) ----------
+   Eine Rückstellprobe, die LabelKit 5.6.0 aus LagerKit übernommen hat, trägt `ausLager: { id, probe: "R2", projekt: "26.0999" }`.
+   Erkannt wird NUR an diesem Feld (nie an Texten – das Bohrkern-Segment „R“, „Rückstellprobe – nicht analysieren“, bleibt, wie es ist).
+   Jede neue Regel in den Berichtsarten greift nur, wenn es eine solche Probe gibt – sonst laufen dieselben Zweige wie bis 1.28.0. */
+const LAGER_LISTEN = [['proben', 'PAK'], ['chloridProben', 'Chlorid'], ['asbestProben', 'Asbest'], ['sonstigeProben', 'Sonstige']];
+/** Herkunft „aus dem Lager“ einer LabelKit-Probe: gültig nur als Objekt mit `id` als nicht leerem Text → { id, probe, projekt }, sonst null */
+function ausLager(p) {
+  const a = p && p.ausLager;
+  if (!a || typeof a !== 'object' || Array.isArray(a) || typeof a.id !== 'string' || !a.id.trim()) return null;
+  return { id: a.id.trim(), probe: s(a.probe), projekt: s(a.projekt) };
+}
+/** Nummer einer LabelKit-Probe wie lkKarte/labelkitAsbest (_nr, sonst id); 0 = keine */
+const lkNummer = p => { const n = p && p._nr != null && p._nr !== '' ? +p._nr : +(p && p.id); return Number.isFinite(n) && n > 0 ? n : 0; };
+/** Nicht stornierte LabelKit-Proben (PAK, Chlorid, Asbest, Sonstige) mit gültigem ausLager → [{ p, liste, art, nr, label, lager }] */
+function lagerKandidaten(lk) {
+  const out = [];
+  for (const [k, art] of LAGER_LISTEN) for (const p of (lk && Array.isArray(lk[k]) ? lk[k] : [])) {
+    if (!p || istStorniert(p)) continue;
+    const lager = ausLager(p), nr = lkNummer(p);
+    if (lager && nr) out.push({ p, liste: k, art, nr, label: 'P' + nr, lager });
+  }
+  return out;
+}
+/** Proben aus dem Lager einer LabelKit-Datei bzw. Mitteilung (lk) – geprüft gegen das ganze Projekt (lkAlle, ohne Mitteilungs-Ebene = lk).
+    Tragen zwei aktive Proben dieselbe ausLager.id (Kopie aus einem alten LabelKit-Fenster, R5 im LagerKit-Plan), gelten beide als normale
+    Proben, dazu eine gelbe Zeile, wenn eine davon in diesem Bericht steht.
+    → { eintraege: [{ p, liste, art, nr, label, lager, datum (TT.MM.JJJJ oder '') }] nach Nummer, objekte: Set der Proben-Objekte aus lk,
+        objekteAlle: Set der Proben-Objekte aus lkAlle, labels / labelsAlle: Set der Labels „P<n>“, hinweise: [] } */
+function lagerProben(lk, lkAlle) {
+  const alle = lagerKandidaten(lkAlle || lk), je = new Map();
+  for (const x of alle) { if (!je.has(x.lager.id)) je.set(x.lager.id, []); je.get(x.lager.id).push(x); }
+  const doppelt = new Set([...je].filter(([, xs]) => xs.length > 1).map(([id]) => id));
+  const eintraege = lagerKandidaten(lk).filter(x => !doppelt.has(x.lager.id)).map(x => ({ ...x, datum: datumDE(x.p.datum) })).sort((a, b) => a.nr - b.nr);
+  const hier = new Set(lagerKandidaten(lk).map(x => x.lager.id)), hinweise = [];
+  for (const id of doppelt) if (hier.has(id)) {
+    const xs = je.get(id).sort((a, b) => a.nr - b.nr), r = [...new Set(xs.map(x => x.lager.probe).filter(Boolean))];
+    hinweise.push(`${liste(xs.map(x => x.label))} tragen dieselbe Herkunft aus dem Lager${r.length ? ` (${r.join(', ')})` : ''} – in LabelKit prüfen.`);
+  }
+  const gueltigAlle = alle.filter(x => !doppelt.has(x.lager.id));
+  return { eintraege, objekte: new Set(eintraege.map(x => x.p)), objekteAlle: new Set(gueltigAlle.map(x => x.p)),
+    labels: new Set(eintraege.map(x => x.label)), labelsAlle: new Set(gueltigAlle.map(x => x.label)), hinweise };
+}
+/** Probennummern im Satz wie nrText im Brandbericht: „14“, „14 und 15“, „14 bis 16“ (Test: gleich wie BerichtBrand.nrText) */
+function nummernText(nrs) {
+  const n = [...new Set(nrs)].sort((a, b) => a - b), teile = [];
+  for (let i = 0; i < n.length;) {
+    let j = i; while (j + 1 < n.length && n[j + 1] === n[j] + 1) j++;
+    if (j - i >= 2) teile.push(`${n[i]} bis ${n[j]}`); else for (let k = i; k <= j; k++) teile.push(String(n[k]));
+    i = j + 1;
+  }
+  return liste(teile);
+}
+/** Der Satz – ein Baustein an einer Stelle (Basti, 29.11.2026: ein Satz mit Labordatum; die Zwei-Satz-Fassung wäre nur hier zu ändern).
+    datum / labordatum: Text oder Lücke */
+const LAGER_SATZ = (n, nummern, datum, labordatum) => [`${n === 1 ? 'Probe' : 'Proben'} ${nummern} ${n === 1 ? 'wurde' : 'wurden'} am `, datum,
+  ` entnommen und als ${n === 1 ? 'Rückstellprobe' : 'Rückstellproben'} aufbewahrt und am `, labordatum, ' zur Untersuchung an das Labor gegeben.'];
+/** Laborübergabe-Datei von Auftrag 1 im Ordner „Laboraufträge“: „<Nr>_<Art>_<T.M.JJJJ>_Laborübergabe.xls“ – ohne „_Auftrag-n_“ (die haben
+    Nachaufträge), auch „Laboruebergabe“. Art wie LabelKit benennt (Sonstige mit Haken „Chlorid-Bohrmehl“: „Chlorid_Bohrmehl“). */
+const UEBERGABE_NAME = /^(.+?)_(PAK|Chlorid_Bohrmehl|Chlorid|Asbest|Sonstige)_(\d{1,2})\.(\d{1,2})\.(\d{4})_Labor(?:ü|ue)bergabe\.xls$/i;
+const ISO_TAG = /^\d{4}-\d{2}-\d{2}$/;
+const gueltigerTag = iso => { if (!ISO_TAG.test(iso)) return false; const d = new Date(iso + 'T12:00:00Z'); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso; };
+const ortsTag = v => { const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** Tage (JJJJ-MM-TT) der Laborübergaben von Auftrag 1 je Art: { PAK: Set, … } – Sonstige und Chlorid_Bohrmehl zusammen (eine Liste in LabelKit).
+    namen: Dateinamen in „Laboraufträge“ (null = Ordner nicht lesbar); nur Dateien dieses Projekts (Nummer im Namen). */
+function uebergabeTage(namen, projektNr) {
+  const out = { PAK: new Set(), Chlorid: new Set(), Asbest: new Set(), Sonstige: new Set() };
+  for (const roh of namen || []) {
+    const m = UEBERGABE_NAME.exec(String(roh == null ? '' : roh).normalize('NFC')); if (!m) continue;
+    if (projektNr && !gleichesProjekt(m[1], projektNr)) continue;
+    const iso = `${m[5]}-${m[4].padStart(2, '0')}-${m[3].padStart(2, '0')}`; if (!gueltigerTag(iso)) continue;
+    const art = /^chlorid_bohrmehl$/i.test(m[2]) || /^sonstige$/i.test(m[2]) ? 'Sonstige' : /^pak$/i.test(m[2]) ? 'PAK' : /^chlorid$/i.test(m[2]) ? 'Chlorid' : 'Asbest';
+    out[art].add(iso);
+  }
+  return out;
+}
+/** Labordatum einer Probe aus dem Lager (S2) → { datum: 'TT.MM.JJJJ' | '', grund }.
+    Nachauftrag (Kennung a2, a3 … in LabelKit): Tag des Auftrags. Auftrag 1 oder kein Merkmal: genau ein Tag der Laborübergabe-Dateien dieser Art
+    (nur Dateien von dem Tag an, an dem die Nummer der Probe fest wurde – eine ältere Datei kann sie nicht enthalten). Sonst nie raten: Grund. */
+function lagerLabordatum(x, lkL, tage) {
+  const k = lkL ? lkL.von(x.p) : null, n = LA.auftragNr(k);
+  if (n >= 2) {
+    const a = lkL.auftraege.find(y => y.id === k);
+    return a && a.am ? { datum: datumDE(a.am), grund: '' } : { datum: '', grund: `Laborauftrag ${n} hat in LabelKit kein Datum` };
+  }
+  if (!k && lkL && lkL.mehrere) return { datum: '', grund: 'in LabelKit noch keinem Laborauftrag zugeordnet' };
+  if (!x.p.nrFest) return { datum: '', grund: 'Probennummer in LabelKit noch nicht fest – noch nicht beim Labor?' };
+  if (!tage) return { datum: '', grund: 'Ordner „Laboraufträge“ nicht lesbar' };
+  const ab = ortsTag(x.p.nrFest.am), t = [...tage[x.art]].filter(d => !ab || d >= ab).sort();
+  if (t.length === 1) return { datum: datumDE(t[0]), grund: '' };
+  return { datum: '', grund: t.length ? `mehrere Laborübergaben ${x.art} in „Laboraufträge“ (${liste(t.map(datumDE))})` : `keine Laborübergabe ${x.art} in „Laboraufträge“` };
+}
+/** Sätze für Proben aus dem Lager (S1, S3, S7, S8): ein Satz je Gruppe gleicher Angaben (Probenahmedatum + Labordatum), nach Datum sortiert;
+    keine Projekt- und keine R-Nummer im Satz. Fehlt eine Angabe: Lücke und gelbe Zeile, nie geraten.
+    eintraege: aus lagerProben(); o: { lkAlle, laboruebergaben (Namen in „Laboraufträge“ | null), projektNr } → { runs: [...], hinweise: [] } */
+function lagerSaetze(eintraege, o = {}) {
+  if (!eintraege.length) return { runs: [], hinweise: [] };
+  const lkL = o.lkAlle ? LA.lesen(o.lkAlle) : null, hinweise = [];
+  const brauchtTage = eintraege.some(x => LA.auftragNr(lkL ? lkL.von(x.p) : null) < 2);
+  const tage = brauchtTage && Array.isArray(o.laboruebergaben) ? uebergabeTage(o.laboruebergaben, o.projektNr) : null;
+  const mit = eintraege.map(x => ({ ...x, labor: lagerLabordatum(x, lkL, tage) }));
+  const ohneDatum = mit.filter(x => !x.datum);
+  if (ohneDatum.length) hinweise.push(ohneDatum.length === 1
+    ? `Probe ${ohneDatum[0].nr} kommt aus dem Lager, hat in LabelKit aber kein Probenahmedatum – in LabelKit eintragen.`
+    : `Proben ${nummernText(ohneDatum.map(x => x.nr))} kommen aus dem Lager, haben in LabelKit aber kein Probenahmedatum – in LabelKit eintragen.`);
+  const gruende = new Map();
+  for (const x of mit.filter(y => !y.labor.datum)) { if (!gruende.has(x.labor.grund)) gruende.set(x.labor.grund, []); gruende.get(x.labor.grund).push(x.nr); }
+  for (const [grund, nrs] of gruende) hinweise.push(`${nrs.length === 1 ? `Probe ${nrs[0]} kommt` : `Proben ${nummernText(nrs)} kommen`} aus dem Lager – der Tag, an dem sie ans Labor ${nrs.length === 1 ? 'ging' : 'gingen'}, ist nicht sicher (${grund}); im Satz steht „[Datum Laborauftrag]“.`);
+  const iso = d => d ? d.split('.').reverse().join('-') : '9999';
+  const gruppen = new Map();
+  for (const x of mit) { const key = x.datum + '|' + x.labor.datum; if (!gruppen.has(key)) gruppen.set(key, []); gruppen.get(key).push(x); }
+  const runs = [];
+  [...gruppen.values()].sort((a, b) => iso(a[0].datum).localeCompare(iso(b[0].datum)) || iso(a[0].labor.datum).localeCompare(iso(b[0].labor.datum)) || a[0].nr - b[0].nr)
+    .forEach((xs, i) => {
+      if (i) runs.push(' ');
+      runs.push(...LAGER_SATZ(xs.length, nummernText(xs.map(x => x.nr)), xs[0].datum || { gap: '[Probenahmedatum]' }, xs[0].labor.datum || { gap: '[Datum Laborauftrag]' }));
+    });
+  return { runs, hinweise };
+}
+
 /* ---------- Bausteine, die jede Berichtsart braucht ----------
    Reihenfolge der Aufrufe in einer Berichtsart = Reihenfolge der Hinweise in der Liste (sie werden hier nur angehängt). */
 
@@ -572,6 +694,8 @@ const API = { VERSION: 1, ABGLEICH_SPERRT, mitteilungUebernehmen,
   // Proben und Befund
   tidy, beschreibungKey, beschreibungWeichtAb, asbestBefund, kmfWerte, IST_KMF, matrixMaterial, RAUM_KUERZEL, KERN_ID_RE, raumAusschreiben,
   istStorniert, labelkitAsbest, probenSammeln,
+  // Proben aus dem Lager (ab 1.29.0)
+  ausLager, lagerProben, lagerSaetze, lagerLabordatum, uebergabeTage, nummernText, LAGER_SATZ,
   // Personen
   namensteile, anredeStandard, person, nominativ, rolleFestgelegt, svVorschlag, rollentext, pnQuelle,
   // Projekt, Deckblatt, Kopf, Auftraggeber

@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.28.0';
-const APP_DATE = '28.11.2026';
+const APP_VERSION = '1.29.0';
+const APP_DATE = '29.11.2026';
 const CHANGELOG = [
+  ['1.29.0', '29.11.2026', 'Proben aus dem Lager: Kommt eine Probe als Rückstellprobe aus LagerKit (in LabelKit „aus Lager R…“), schreibt BerichtKit dafür einen eigenen Satz, z. B. „Probe 14 wurde am 12.08.2026 entnommen und als Rückstellprobe aufbewahrt und am 29.11.2026 zur Untersuchung an das Labor gegeben.“ – im Brandbericht als eigener Absatz in 3. Ortsbesichtigung (vor den Anwesenden), im Asbestbericht in 2. vor dem Verweis auf Tabelle 1. Mehrere Proben mit gleichen Daten stehen in einem Satz. Das erste Datum ist das ursprüngliche Probenahmedatum aus LabelKit, das zweite der Tag des Laborauftrags (Nachauftrag aus LabelKit, sonst aus dem Namen der Laborübergabe-Datei in „Laboraufträge“ – nur, wenn es für die Probenart genau einen Tag gibt). Fehlt eine Angabe, steht eine Lücke mit gelber Zeile. Eine Probe aus dem Lager zählt nicht mehr für „mit Probenahme“ (auch bei nur einem Ortstermin) und nie als Ersatz für einen fehlenden Ortstermin; die gelbe Zeile „Probenahmedatum weicht vom Ortstermin ab“ übergeht sie. Hat eine Mitteilung keinen eigenen Ortstermin und nur Proben aus dem Lager, besteht 3. nur aus diesem Satz. Im Asbestbericht nennt der Satz „Am … wurde durch … entnommen“ nur noch die neuen Proben. Tragen zwei Proben dieselbe Herkunft aus dem Lager, sagt es eine gelbe Zeile. Ein Projekt ohne Probe aus dem Lager sieht genau aus wie bisher.'],
   ['1.28.0', '28.11.2026', 'Bericht je Mitteilung (mehrere Ortstermine und Laboraufträge, Stufe 4): Hat die Projektzentrale für ein Projekt mehrere Mitteilungen angelegt, weiß BerichtKit jetzt, für welche es schreibt – aus dem Link der Projektzentrale, sonst oben über „Für welche Mitteilung?“ (vorgewählt: die nächste ohne Word-Datei, sonst die neueste, die nicht beim Büro ist). Darunter steht der Bezug, z. B. „2. Mitteilung · Bezug: Termin 20.08. (Nachbeprobung) · Auftrag 2 (P14–P21)“. Die Nummer kommt aus der Projektzentrale. In den Bericht kommen nur die Proben und Prüfberichte der Laboraufträge dieser Mitteilung – ein Prüfbericht mit Proben beider Runden nur mit den eigenen Werten, dazu eine gelbe Zeile. Neue Proben, die noch keinem Laborauftrag angehören, stehen in keiner Mitteilung (gelbe Zeile). Kann BerichtKit die Laboraufträge gerade nicht sicher zuordnen (z. B. ResultKit-Übernahme veraltet, die Mitteilung ist keinem oder einem unbekannten Auftrag zugeordnet, oder LabelKit kennt nur einen Auftrag und es ist nicht die 1. Mitteilung), geht nur der Entwurf. Abschnitt 3 nennt die Ortstermine der Mitteilung („Am 20.08.2026 fand eine Besichtigung der Schadenstelle mit Probenahme statt.“; bei zwei Terminen „Am 12.08.2026 und am 20.08.2026 fanden Besichtigungen … statt“). Bilddokumentation, Probenplan, Ergebniskarte und Anlage Probenahme werden je Termin gewählt – mit derselben Rechnung wie die Projektzentrale, über alle Termine zuerst die Fassung „alle Termine“; ohne Termin im Namen gilt eine Datei als Termin 1, nie für einen anderen Termin; fehlt etwas, sagt es eine gelbe Zeile. Die Brandgeruch-Prüfung steht nur in der Mitteilung mit dem ersten Ortstermin. Eigene Eingaben (Texte, Anwesende, Gefahrenbereich, abgewählte Proben, Anlagen-Haken, Datum, Sanierungsvorschlag/Untersuchungsbericht) gelten je Mitteilung; Labor, Versicherer, Deckblatt, Auftraggeber im Satz und Unterschriften fürs Projekt. Ist die Mitteilung schon beim Büro, gibt es nur „Entwurf herunterladen“ (Ändern über „Zurückholen“ in der Projektzentrale). „Ans Büro übergeben →“ und „Gegenlesen“ führen zu genau dieser Mitteilung zurück. Wurden die Angaben zuletzt mit einer älteren BerichtKit-Fassung gespeichert, sagt es eine gelbe Zeile. Lässt sich der Büro-Ordner oder eine Büro-Datei nicht lesen, gilt der Büro-Stand als nicht prüfbar – eine vorhandene Mitteilung wird dann nicht ersetzt. Die Berichtsart bleibt je Projekt. Auch ohne mehrere Mitteilungen: Offene Asbestproben haben in der Probenliste immer ein Kästchen zum Abwählen (auch wenn es noch kein Asbestergebnis gibt), und bei zwei Laboraufträgen mit nur einer Mitteilung fragt eine gelbe Zeile, ob der zweite Auftrag hierher gehört. Ein Projekt mit einer Mitteilung sieht aus wie bisher.'],
   ['1.27.0', '28.11.2026', 'Probenpläne mit Ortstermin im Namen (Vorbereitung für PlanKit 2.7.0): Ein Plan „Probenplan … - Termin 20.08.2026.pdf“ (oder „… - alle Termine.pdf“) gilt nie mehr als Geschoss. Liegen Pläne für mehrere Ortstermine in „Pläne“, hakt BerichtKit keinen davon vor – die Anlagenliste nennt alle und schlägt den neuesten vor („bitte wählen“). Pläne verschiedener Termine werden nie gemischt, Pläne anderer Projekte nie genommen. Ein eigener Plan, dessen Termin im Namen nicht lesbar ist (z. B. „… - 2. Termin.pdf“ oder „Termin 20.8.2026“), wird keinem Termin zugeordnet – der Hinweis nennt ihn. Ist ein Termin-Plan älter als die PlanKit-Datei, heißt der Hinweis „… – prüfen, ob dieser Termin betroffen ist“ (nur Hinweis, sperrt nichts). Ohne solche Pläne ändert sich nichts.'],
   ['1.26.1', '28.11.2026', 'Brandbericht mit mehreren Ortsterminen: Steht in LabelKit kein Probenahmedatum (keine LabelKit-Datei oder Proben ohne Datum), bleibt in 3. „… mit Probenahme statt“ stehen, aber eine gelbe Zeile bittet, das zu prüfen. Nur Hinweis, sperrt nichts. Mit einem Ortstermin ändert sich nichts.'],
@@ -342,7 +343,7 @@ async function oeffnen(dir) {
   const nr = SO.projektNr(dir.name);   // wie die anderen Apps (2–6 Stellen nach dem Punkt), m11
   S.ordner = { name: dir.name, nr, kuerzel: '' };
   S.quellen = []; S.thumbs = {}; S.feldbogen = null; S.anlagen = {}; S.planSkalen = null; S.anlagenVorhanden = null; uebergabeZeigen('');
-  S.pj = null; S.erg = null; S.lk = null; S.lkDatei = null; S.stempel = null; S.quellenDaten = []; S.meldungen = []; S.quellenLauf = (S.quellenLauf || 0) + 1;
+  S.pj = null; S.erg = null; S.lk = null; S.lkDatei = null; S.laboruebergaben = null; S.stempel = null; S.quellenDaten = []; S.meldungen = []; S.quellenLauf = (S.quellenLauf || 0) + 1;
   S.ergStand = null; ergStandZeigen();   // B2: Stand des vorigen Projekts nicht mitnehmen (auch wenn das Lesen gleich scheitert)
   const q = (ok, text) => S.quellen.push({ ok, text });
   try {
@@ -403,8 +404,15 @@ async function laborDateien(dir) {
   for await (const h of d.values()) if (h.kind === 'file' && /\.(xml|pdf)$/i.test(h.name)) { const f = await h.getFile(); out.push({ name: h.name, size: f.size, t: f.lastModified }); }
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
+/** ab 1.29.0: Dateinamen direkt in „<Projekt>/Laboraufträge“ (Ort wie die Projektzentrale, Name ohne Groß-/Kleinschreibung und Unicode-Form
+    gesucht) → [Name] (NFC); kein Ordner → []; nur Namen, keine Datei wird geöffnet */
+async function laborauftragNamen(dir) {
+  const d = await SO.unter(dir, ['Laboraufträge']), out = [];
+  if (d) for await (const h of d.values()) if (h.kind === 'file') out.push(h.name.normalize('NFC'));
+  return out.sort();
+}
 async function quellenLesen(dir) {
-  const r = { pj: null, erg: null, lk: null, lkDatei: null, feldbogen: null, ergStand: null, quellen: [] }, q = (ok, text) => r.quellen.push({ ok, text });
+  const r = { pj: null, erg: null, lk: null, lkDatei: null, feldbogen: null, ergStand: null, laboruebergaben: null, quellen: [] }, q = (ok, text) => r.quellen.push({ ok, text });
   // Projektdaten (Projektzentrale)
   const op = await SO.ort(dir, 'projekt');
   const rp = op.dir ? await leseJson(op.dir, '_Projekt.json') : null;
@@ -444,6 +452,9 @@ async function quellenLesen(dir) {
     }
   }
   if (!r.lk) q(false, lkFremd || 'Keine LabelKit-Daten – Material und Entnahmestelle fehlen dann.');
+  // ab 1.29.0 (S2): nur mit einer Probe aus dem Lager die NAMEN der Dateien in „Laboraufträge“ (nichts öffnen, nichts schreiben) – daraus der
+  // Tag der Laborübergabe von Auftrag 1 im Satz „… und am … zur Untersuchung an das Labor gegeben“. Ohne Probe aus dem Lager: nicht gelesen.
+  if (r.lk && T.lagerProben(r.lk).eintraege.length) r.laboruebergaben = await laborauftragNamen(dir).catch(() => null);
   // B2 (Audit Lauf 2): passt die Übernahme noch zum Ordner? Prüfberichte geändert → Sperre (Modell), nur LabelKit-Datei → gelbe Zeile
   if (r.erg) r.ergStand = T.ergebnisStand(r.erg, await laborDateien(dir).catch(() => []), lkStand && { name: lkStand.name, size: lkStand.size, t: lkStand.lastModified }, SO.projektNr(dir.name));
   // Probenehmer laut Feldbogen (asbestmat) – zugeordnet nur bei genauem Namen oder Kürzel
@@ -451,7 +462,7 @@ async function quellenLesen(dir) {
   r.feldbogen = fp ? { text: String(fp.kopf.probenehmer).trim(), kuerzel: personFinden(fp.kopf.probenehmer) } : null;
   return r;
 }
-function quellenUebernehmen(r) { S.pj = r.pj; S.erg = r.erg; S.lk = r.lk; S.lkDatei = r.lkDatei; S.feldbogen = r.feldbogen; S.quellenDaten = r.quellen; S.ergStand = r.ergStand; ergStandZeigen(); }
+function quellenUebernehmen(r) { S.pj = r.pj; S.erg = r.erg; S.lk = r.lk; S.laboruebergaben = r.laboruebergaben; S.lkDatei = r.lkDatei; S.feldbogen = r.feldbogen; S.quellenDaten = r.quellen; S.ergStand = r.ergStand; ergStandZeigen(); }
 /** B2: gelbe Zeile über den Karten, wenn die ResultKit-Übernahme nicht mehr zum Ordner passt – mit Sprung nach ResultKit */
 function ergStandZeigen() {
   const el = $('ergStand'), st = S.ergStand; if (!el) return;
@@ -1037,7 +1048,7 @@ function modell(ueber) {
   const mitteilung = S.mt ? { id: S.mt.id, nr: S.mt.nr, termine: BM.termineDaten(S.mt, S.pj), sperren: [...mtBueroSperre(), ...(S.mt.sperren || []), ...(f ? f.sperren : [])], hinweise }
     : hinweise.length ? { termine: [], sperren: [], hinweise } : undefined;
   return T.bericht({ pj: S.pj, ordner: S.ordner, lk: f ? f.lk : S.lk, erg: f ? f.erg : S.erg, ...(f ? { lkAlle: S.lk, ergAlle: S.erg } : {}), ...(mitteilung ? { mitteilung } : {}),
-    ergStand: S.ergStand, cfg: S.cfg, mitarbeiter: S.mitarbeiter, fotos: S.fotoListe, feldbogen: S.feldbogen, anlagen: S.anlagen, planSkalen: S.planSkalen,
+    ergStand: S.ergStand, laboruebergaben: S.laboruebergaben, cfg: S.cfg, mitarbeiter: S.mitarbeiter, fotos: S.fotoListe, feldbogen: S.feldbogen, anlagen: S.anlagen, planSkalen: S.planSkalen,
     unterschriftDa: S.sigGelesen ? k => !!S.sig[sigKey(k)] : undefined,
     fotoKit: S.fk && S.fk.bilder && typeof S.fk.bilder === 'object' ? S.fk.bilder : null, form });
 }

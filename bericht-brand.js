@@ -371,26 +371,46 @@ function bericht(eingabe) {
   /* 3. Ortsbesichtigung: Ortstermin aus der Projektzentrale, sonst Probenahmedatum aus LabelKit */
   const datenVon = l => [...new Set([...l.pakWisch, ...l.pakMaterial, ...l.clWisch, ...l.clAndere, ...l.asbest, ...l.bohrmehl, ...l.sonstige]
     .map(p => datumDE(p.datum)).filter(Boolean))].sort((a, b) => a.split('.').reverse().join('').localeCompare(b.split('.').reverse().join('')));
-  const lkDaten = datenVon(lk);
+  /* ab 1.29.0 (L9, Plan berichtkit-lagerprobe-plan.md 3.2/3.3): Proben aus dem Lager (gültiges ausLager) zählen nicht für „mit Probenahme“, sind
+     nie Ersatz für einen fehlenden Ortstermin und fallen aus „Datum weicht ab“ – sie bekommen einen eigenen Satz nach dem Besichtigungssatz.
+     Ohne solche Probe sind lkOrt und die Daten dieselben wie bis 1.28.0 (gleiche Objekte, gleiche Zweige). */
+  const lager = G.lagerProben(e.lk, e.lkAlle);
+  const ohneLager = (l, weg) => !weg.size ? l : Object.fromEntries(Object.entries(l).map(([k, v]) => [k, Array.isArray(v) ? v.filter(p => !weg.has(p)) : v]));
+  const lkOrt = ohneLager(lk, lager.objekte);
+  const lkDaten = datenVon(lkOrt);
+  const mitLager = lager.eintraege.length > 0;
+  // nur Proben aus dem Lager in diesem Bericht (keine andere Probe, auch keine ohne Datum): am Termin wurde nichts genommen
+  const nurLager = mitLager && ['pakWisch', 'pakMaterial', 'clWisch', 'clAndere', 'asbest', 'bohrmehl', 'sonstige'].every(k => !lkOrt[k].length);
   const ortstermin = datumDE(P.ortstermin);
   // 1.26.0: gegen alle Ortstermine (mit einem Termin wie bisher). Ab 1.28.0 immer über ALLE LabelKit-Proben des Projekts (e.lkAlle) – sonst
   // meldete eine Rückstellprobe vom 12.08. in der 2. Mitteilung falschen Alarm; ohne Mitteilungs-Ebene ist e.lkAlle die LabelKit-Datei selbst.
-  const terminHinweis = probenahmeTerminHinweis(e.lkAlle ? datenVon(lkProben(e.lkAlle)) : lkDaten, P);
+  // Ab 1.29.0 ohne die Proben aus dem Lager (S5) – ihr Datum ist gewollt anders, der Satz zeigt es offen; keine Ersatzzeile.
+  const terminHinweis = probenahmeTerminHinweis(e.lkAlle ? datenVon(ohneLager(lkProben(e.lkAlle), lager.objekteAlle)) : lkDaten, P);
   if (terminHinweis) hinweise.push(terminHinweis);
+  lager.hinweise.forEach(h => hinweise.push(h));
+  // Sätze für die Proben aus dem Lager (abgewählte Asbestproben nicht – sie stehen auch sonst nicht im Bericht)
+  const lagerT = G.lagerSaetze(lager.eintraege.filter(x => !(x.liste === 'asbestProben' && f.aus && f.aus[x.label] === false)),
+    { lkAlle: e.lkAlle || e.lk, laboruebergaben: e.laboruebergaben, projektNr: s(e.ordner && e.ordner.nr) || P.nr });
+  lagerT.hinweise.forEach(h => hinweise.push(h));
   const wir = [pn, p2].filter(Boolean);
   const wirSatz = wir.length ? liste(wir.map(nominativ)) : { gap: '[Probenehmer]' };
   /* Ab 1.28.0 (Stufe 4, B6): mit Mitteilungs-Ebene die Daten der Ortstermine DIESER Mitteilung – „mit Probenahme“ je Termin, wenn eine Probe
      der Mitteilung dieses Datum trägt (ohne LabelKit-Datum bleibt es stehen, mit gelber Zeile wie 1.26.1). Gleicher Wortlaut wie bisher, keine
      Bezeichnung im Satz, kein neuer Textbaustein: ein Termin „Am … fand eine Besichtigung …“, mehrere „Am … und am … fanden Besichtigungen …“;
-     nur wenn „mit Probenahme“ nicht für alle Termine gilt, ein Satz je Termin. */
+     nur wenn „mit Probenahme“ nicht für alle Termine gilt, ein Satz je Termin.
+     Ab 1.29.0: nur Proben aus dem Lager → ohne „mit Probenahme“ und ohne die gelbe Zeile (bekannt: am Termin wurde nichts genommen). */
   const mtTermine = e.mitteilung && Array.isArray(e.mitteilung.termine) ? e.mitteilung.termine.map(datumDE).filter(Boolean) : [];
-  let ob;
+  let ob, ohneAnwesende = false;
   if (mtTermine.length) {
-    const mit = d => !lkDaten.length || lkDaten.includes(d), satz = d => `Am ${d} fand eine Besichtigung der Schadenstelle${mit(d) ? ' mit Probenahme' : ''} statt.`;
-    if (!lkDaten.length) hinweise.push(`Kein Probenahmedatum in LabelKit für diese Mitteilung – bitte in 3. prüfen, ob am ${liste(mtTermine)} Proben genommen wurden („mit Probenahme“).`);
+    const mit = d => lkDaten.includes(d) || (!lkDaten.length && !nurLager), satz = d => `Am ${d} fand eine Besichtigung der Schadenstelle${mit(d) ? ' mit Probenahme' : ''} statt.`;
+    if (!lkDaten.length && !nurLager) hinweise.push(`Kein Probenahmedatum in LabelKit für diese Mitteilung – bitte in 3. prüfen, ob am ${liste(mtTermine)} Proben genommen wurden („mit Probenahme“).`);
     ob = [{ t: 'p', runs: [mtTermine.length === 1 ? satz(mtTermine[0])
       : mtTermine.every(d => mit(d) === mit(mtTermine[0])) ? `Am ${liste(mtTermine.map((d, i) => (i ? 'am ' : '') + d))} fanden Besichtigungen der Schadenstelle${mit(mtTermine[0]) ? ' mit Probenahme' : ''} statt.`
       : mtTermine.map(satz).join(' ')] }];
+  } else if (e.mitteilung && e.mitteilung.id && nurLager && lagerT.runs.length) {
+    // ab 1.29.0 (S6): Mitteilung ohne eigenen Ortstermin, nur Proben aus dem Lager – es gab keine neue Besichtigung: 3. besteht nur aus den
+    // Sätzen zu diesen Proben (keine Lücke „[Ortstermin]“, kein Satz zu den Anwesenden, keine gelbe Zeile „keinen Ortstermin mit Datum“)
+    ob = []; ohneAnwesende = true;
   } else if (e.mitteilung && e.mitteilung.id) {
     // Mitteilungs-Ebene, aber kein Ortstermin mit Datum für diese Mitteilung: nie still den Termin einer anderen nennen – Lücke (Codex #41)
     hinweise.push(`Die ${e.mitteilung.nr}. Mitteilung hat keinen Ortstermin mit Datum – in der Projektzentrale zuordnen; in 3. steht eine Lücke.`);
@@ -402,16 +422,22 @@ function bericht(eingabe) {
       : `Ortstermin fehlt in der Projektzentrale – in 3. steht das Probenahmedatum aus LabelKit (${liste(lkDaten)}).`);
     // 1.26.0 (Basti, 28.11.2026): mehrere Ortstermine und laut LabelKit keine Probe am ersten Termin → der Satz nennt weiter Termin 1,
     // aber ohne „mit Probenahme“. Mit einem Termin wie bisher (dort sagt die gelbe Zeile, wenn die Daten abweichen); ohne LabelKit-Daten wie bisher.
-    const ohneProbenahme = ortstermin && mehrereOrtstermine(P) && lkDaten.length && !lkDaten.includes(ortstermin);
+    // Ab 1.29.0 (S4), nur wenn es Proben aus dem Lager gibt: auch mit einem Termin – „mit Probenahme“ nur, wenn eine andere Probe das Datum
+    // von Termin 1 trägt (oder keine andere Probe ein Datum hat – dann wie 1.26.1); ohne Ortstermin wird das Lagerdatum nie zum Besichtigungstag.
+    const ohneProbenahme = mitLager ? !!ortstermin && !lkDaten.includes(ortstermin) && (lkDaten.length > 0 || nurLager)
+      : ortstermin && mehrereOrtstermine(P) && lkDaten.length && !lkDaten.includes(ortstermin);
     // 1.26.1 (Basti, 28.11.2026): mehrere Ortstermine, aber kein Probenahmedatum in LabelKit → „mit Probenahme“ bleibt (Vorgabe),
-    // aber nicht still – gelbe Zeile, nur Hinweis. Mit einem Termin wie bisher.
-    if (ortstermin && mehrereOrtstermine(P) && !lkDaten.length)
+    // aber nicht still – gelbe Zeile, nur Hinweis. Mit einem Termin wie bisher. Nur Proben aus dem Lager: keine Zeile (1.29.0).
+    if (ortstermin && mehrereOrtstermine(P) && !lkDaten.length && !nurLager)
       hinweise.push(`Kein Probenahmedatum in LabelKit – bitte in 3. prüfen, ob am ersten Ortstermin (${ortstermin}) Proben genommen wurden („mit Probenahme“).`);
     ob = [{ t: 'p', runs: !ortstermin && lkDaten.length > 1
       ? [`Am ${liste(lkDaten.map((d, i) => (i ? 'am ' : '') + d))} fanden Besichtigungen der Schadenstelle mit Probenahme statt.`]
-      : ['Am ', ortstermin ? ortstermin : lkDaten.length ? lkDaten[0] : { gap: '[Ortstermin]' }, ohneProbenahme ? ' fand eine Besichtigung der Schadenstelle statt.' : ' fand eine Besichtigung der Schadenstelle mit Probenahme statt.'] }];
+      : ['Am ', ortstermin ? ortstermin : lkDaten.length ? lkDaten[0] : { gap: '[Ortstermin]' }, ohneProbenahme || (!ortstermin && nurLager) ? ' fand eine Besichtigung der Schadenstelle statt.' : ' fand eine Besichtigung der Schadenstelle mit Probenahme statt.'] }];
   }
-  if (fb.teilnehmerliste) ob.push({ t: 'p', runs: ['Die bei dem Ortstermin anwesenden Personen sind der vor Ort erstellten Teilnehmerliste zu entnehmen.'] });
+  // ab 1.29.0: eigener Absatz direkt nach dem Besichtigungssatz, vor „Bei dem Ortstermin waren …“ (S1, S7)
+  if (lagerT.runs.length) ob.push({ t: 'p', runs: lagerT.runs });
+  if (ohneAnwesende) { /* S6: kein Satz zu den Anwesenden */ }
+  else if (fb.teilnehmerliste) ob.push({ t: 'p', runs: ['Die bei dem Ortstermin anwesenden Personen sind der vor Ort erstellten Teilnehmerliste zu entnehmen.'] });
   else if (fb.nurBuero) ob.push({ t: 'p', runs: [`Bei dem Ortstermin ${wir.length > 1 ? 'waren' : 'war'} `, wirSatz, BUERO + ' anwesend.'] });
   else ob.push({ t: 'p', runs: ['Bei dem Ortstermin waren ', L(fb.anwesende, 'Anwesende eintragen'), ' sowie ', wirSatz, BUERO + ' anwesend.'] });
 

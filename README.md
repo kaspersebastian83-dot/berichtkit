@@ -252,6 +252,25 @@ Hat die Projektzentrale für ein Projekt **weitere Mitteilungen** angelegt (`_Pr
 - **`_BerichtKit.json`:** Einträge in `berichte` zusätzlich mit `mitteilungId` und `titel`; oben nichts Neues, Version bleibt 1 (1.27.0 liest und schreibt weiter).
 - Links „Übergabe“ und LektorKit tragen `&mitteilung=`. Regeln: `bericht-mitteilung.js`, Tests `tests/mitteilung.cjs`, `tests/mitteilungen-browser.cjs`.
 
+## Proben aus dem Lager (ab 1.29.0)
+
+Eine Rückstellprobe, die LabelKit (ab 5.6.0) aus LagerKit übernommen hat, trägt `ausLager: { id, probe, projekt }`. Erkannt wird **nur** an diesem
+Feld (Objekt, `id` nicht leer; nicht storniert) – nie an Texten (das Bohrkern-Segment „R“ bleibt, wie es ist). Ohne solche Probe läuft alles wie bis 1.28.0.
+
+- **Satz** (`bericht-gemeinsam.js` `lagerSaetze`, Wortlaut nur in `LAGER_SATZ`): „Probe 14 wurde am 12.08.2026 entnommen und als Rückstellprobe aufbewahrt
+  und am 29.11.2026 zur Untersuchung an das Labor gegeben.“ Ein Satz je Gruppe gleicher Daten, nach Datum sortiert; keine Projekt- und keine R-Nummer.
+  Brandbericht: eigener Absatz in 3. nach dem Besichtigungssatz; Asbestbericht („Probenahme durch uns“): in 2. vor „Die Entnahmestelle(n) … Tabelle 1“.
+- **Probenahmedatum:** nur `datum` der LabelKit-Probe (LagerKit wird nicht gelesen); fehlt es → „[Probenahmedatum]“ + gelbe Zeile.
+- **Labordatum:** Nachauftrag (Kennung a2 …) → Tag des Auftrags (`laborauftraege.js`). Auftrag 1 / ohne Kennung → nur die **Namen** in
+  „Laboraufträge“ (`<Nr>_<Art>_<T.M.JJJJ>_Laborübergabe.xls` ohne „_Auftrag-n_“, NFC, auch „Laboruebergabe“; Sonstige und Chlorid_Bohrmehl zusammen),
+  nur ab dem Tag, an dem die Nummer der Probe fest wurde; **genau ein Tag** → Datum, sonst „[Datum Laborauftrag]“ + gelbe Zeile mit Grund.
+  Neue Probe ohne Auftrag (es gibt schon Kennungen) oder Nummer noch nicht fest → Lücke. Der Ordner wird nur gelesen, wenn es eine Probe aus dem Lager gibt.
+- **„mit Probenahme“, Ersatz für fehlenden Termin 1, Regel 1.26.0** rechnen ohne Proben aus dem Lager; ohne andere Probe am Termin kein „mit Probenahme“,
+  auch bei einem Termin. Ein Lagerdatum ist nie ein Besichtigungstag. Mitteilung ohne Termin, nur Proben aus dem Lager → 3. nur der Satz.
+- **„Datum weicht ab“** übergeht Proben aus dem Lager (keine Ersatzzeile). Asbestbericht: „Am … wurde(n) durch … entnommen“ nur mit den neuen Proben.
+- **Doppelte Herkunft** (zwei aktive Proben mit derselben `ausLager.id`): beide als normale Proben, gelbe Zeile. Tests: `tests/lagerprobe.cjs`,
+  Vorlagen `tests/daten/labelkit-5.6.0-lager-*.json` (von LabelKit 5.6.0 mit dem LagerKit-0.3.0-Kern geschrieben).
+
 ## Tests
 
 ```
@@ -270,9 +289,11 @@ node tests/ortstermine-gleich.cjs  # ortstermine.js mit ../projektzentrale byte-
 node tests/mitteilungen-gleich.cjs   # mitteilungen.js mit ../projektzentrale byte-gleich (MITTEILUNGEN_PFLICHT)
 node tests/laborauftraege-gleich.cjs # laborauftraege.js mit ../projektzentrale byte-gleich (MITTEILUNGEN_PFLICHT)
 node tests/mitteilung.cjs        # ab 1.28.0: Bericht je Mitteilung – Proben über den Laborauftrag, Sperren, Texte und Anlagen je Termin, Eingaben je Mitteilung
+node tests/lagerprobe.cjs        # ab 1.29.0: Proben aus dem Lager – Satz, Labordatum, „mit Probenahme“, Asbestbericht 2. (Vorlagen von LabelKit 5.6.0)
 node tests/kopien-resultkit.mjs  # Beschreibungsvergleich (beschreibungKey/beschreibungWeichtAb) gleich wie ResultKit src/ergebnisse.ts (../resultkit; RESULTKIT_PFLICHT)
 node tests/browser.cjs           # im Browser: öffnen, Vorschau, Einstellungen, Word-Datei; ab 1.18.0 Audit-Fälle M2/M3/M4/M7/m3/m4 (Playwright)
 node tests/mitteilungen-browser.cjs # im Browser: Link, Kacheln, Speichern wie die Projektzentrale, beim Büro, zwei Fenster, 1.27.0 danach (braucht Git-Historie)
+node tests/lagerprobe-browser.cjs # im Browser: Satz in Vorschau und Word (Z1, A1), Projekt ohne Lagerprobe byte-gleich mit 1.28.0 (braucht Git-Historie)
 node tests/fotos-unterordner.cjs # im Browser: Fotos in Unterordnern von „Fotos“ (FotoKit ab 2.7.0) – Vorschau und Word über „Unterordner/Datei“, nur eine Ebene (Playwright)
 node tests/render-beispiele.cjs <Ordner>   # Beispielberichte als .docx zum Ansehen (nicht in CI)
 ```

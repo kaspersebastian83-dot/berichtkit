@@ -1,0 +1,86 @@
+{
+ "_erzeugt": {"von": "LabelKit 5.6.0 @f45858d im Browser (Chrome 153), LagerKit-Dateien vom echten Kern LagerKit 0.3.0 @b7cc09a – BerichtKit 1.29.0, Schritt 0, 29.11.2026, nur erfundene Daten", "ordner": "26.1002 Teststadt Ka Inventar", "laborauftraege": ["26.1002_PAK_29.11.2026_Laboruebergabe.xls"]},
+ "version": "5.6.0",
+ "gespeichertAm": "2026-11-29T09:00:00.000Z",
+ "nrSchutz": 1,
+ "projekt": {
+  "nr": "26.1002"
+ },
+ "ui": {
+  "asbestProjektNr": "26.1002",
+  "sonstigeProjektNr": "26.1002",
+  "brandgeruchProjektNr": "26.1002",
+  "chloridProjektNr": "26.1002",
+  "chloridLoeschpulverparameter": false,
+  "bohrmehlAktiv": false,
+  "eiligeProben": false,
+  "auftragsscheinNotiz": "",
+  "pakPruefberichtNr": "",
+  "textblockLabor": "",
+  "textblockHeadings": false,
+  "textblockBrandTabelle": false
+ },
+ "proben": [
+  {
+   "id": 1,
+   "datum": "2026-08-12",
+   "z1": "26.1002",
+   "z2": "Halle",
+   "z3": "Ruß",
+   "z4": "Regal",
+   "matrix": "Bauschutt",
+   "cm2": "",
+   "notiz": "",
+   "ausLager": {
+    "id": "U-R6",
+    "probe": "R6",
+    "projekt": "26.0999"
+   },
+   "_nr": 1,
+   "nrFest": {
+    "am": "2026-11-29T09:00:00.000Z",
+    "anlass": "Abschluss"
+   }
+  },
+  {
+   "id": 2,
+   "datum": "2026-11-25",
+   "z1": "26.1002",
+   "z2": "Halle Regal 2",
+   "z3": "verrußt",
+   "z4": "Oberseite",
+   "matrix": "Wischprobe",
+   "cm2": "600",
+   "notiz": "",
+   "_nr": 2,
+   "nrFest": {
+    "am": "2026-11-29T09:00:00.000Z",
+    "anlass": "Abschluss"
+   }
+  }
+ ],
+ "chloridProben": [],
+ "asbestProben": [],
+ "sonstigeProben": [],
+ "brandgeruchProben": [],
+ "pn98Proben": [],
+ "nextId": 3,
+ "sonstigeNextId": 1,
+ "asbestNextId": 1,
+ "probenStartNr": 1,
+ "brandgeruchNextId": 1,
+ "brandgeruchOrt": "",
+ "brandgeruchDatum": "",
+ "bgBlind": true,
+ "pn98NextId": 1,
+ "pn98Projekt": {
+  "schaden": "26.1002",
+  "schadendatum": "",
+  "pndatum": "",
+  "ort": "Teststadt Ka Inventar",
+  "grund": "",
+  "probenehmer": "",
+  "labor": ""
+ },
+ "feldprotokolle": []
+}

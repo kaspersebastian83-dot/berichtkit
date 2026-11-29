@@ -46,6 +46,8 @@ const API = { VERSION: 1, BERICHTSARTEN, berichtsart, bericht,
   brandSanierung: ARTEN.brand.SAN, freitext: G.freitext,
   // B2 (Audit Lauf 2): passt die ResultKit-Übernahme noch zum Ordner (app.js rechnet, das Modell sperrt)
   ergebnisStand: G.ergebnisStand, ergebnisStandText: G.ergebnisStandText,
+  // ab 1.29.0: Proben aus dem Lager – app.js liest die Namen in „Laboraufträge“ nur, wenn es eine gibt
+  lagerProben: G.lagerProben,
   // unverändert wie bis 1.9.0 (app.js, Tests)
   istStorniert: G.istStorniert, istVersicherer: G.istVersicherer, svVorschlag: G.svVorschlag, rolleFestgelegt: G.rolleFestgelegt,
   alsEntwurf: G.alsEntwurf, beschreibungKey: G.beschreibungKey, beschreibungWeichtAb: G.beschreibungWeichtAb, asbestBefund: G.asbestBefund,
