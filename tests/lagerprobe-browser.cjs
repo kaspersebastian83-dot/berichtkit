@@ -63,6 +63,18 @@ const SATZ = (nr, d = '12.08.2026', l = '29.11.2026') => `Probe ${nr} wurde am $
     };
     try { localStorage.setItem('spektron-ich', 'Ka'); } catch (e) { /* leer */ }
   });
+  // Ab BerichtKit 1.29.1 ist die Rückfrage „Noch n Lücken im Bericht“ ein eigener Dialog (vorher Browser-confirm, hier mit
+  // page.on('dialog') bestätigt): genauso bestätigen und mitschreiben – sessionStorage „test:luecken“ (Titel, Knöpfe, Fokus)
+  await context.addInitScript(() => {
+    new MutationObserver(ms => { for (const m of ms) {
+      const d = m.target; if (d.id !== 'dlgFrage' || !d.open || !/^Noch \d+ Lücken? im Bericht$/.test(d.querySelector('#frTitel').textContent)) continue;
+      const log = JSON.parse(sessionStorage.getItem('test:luecken') || '[]');
+      log.push({ titel: d.querySelector('#frTitel').textContent, text: d.querySelector('#frText').textContent,
+        knoepfe: [...d.querySelectorAll('#frKnoepfe button')].map(b => b.textContent), fokus: document.activeElement && document.activeElement.textContent });
+      sessionStorage.setItem('test:luecken', JSON.stringify(log));
+      setTimeout(() => d.querySelector('#frKnoepfe button[value="ja"]').click());
+    } }).observe(document, { subtree: true, attributes: true, attributeFilter: ['open'] });
+  });
   const page = await context.newPage(); page.setDefaultTimeout(20000);
   const fehler = []; page.on('pageerror', e => fehler.push(e.message)); page.on('dialog', d => d.accept());
   const schreib = (pfad, inhalt) => page.evaluate(async ([pfad, inhalt]) => {

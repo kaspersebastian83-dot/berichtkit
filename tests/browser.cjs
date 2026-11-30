@@ -59,9 +59,22 @@ const daten = {
       return req;
     };
   });
+  // Ab BerichtKit 1.29.1 ist die Rückfrage „Noch n Lücken im Bericht“ ein eigener Dialog (vorher Browser-confirm, hier mit
+  // page.on('dialog') bestätigt): genauso bestätigen und mitschreiben – sessionStorage „test:luecken“ (Titel, Knöpfe, Fokus)
+  await context.addInitScript(() => {
+    new MutationObserver(ms => { for (const m of ms) {
+      const d = m.target; if (d.id !== 'dlgFrage' || !d.open || !/^Noch \d+ Lücken? im Bericht$/.test(d.querySelector('#frTitel').textContent)) continue;
+      const log = JSON.parse(sessionStorage.getItem('test:luecken') || '[]');
+      log.push({ titel: d.querySelector('#frTitel').textContent, text: d.querySelector('#frText').textContent,
+        knoepfe: [...d.querySelectorAll('#frKnoepfe button')].map(b => b.textContent), fokus: document.activeElement && document.activeElement.textContent });
+      sessionStorage.setItem('test:luecken', JSON.stringify(log));
+      setTimeout(() => d.querySelector('#frKnoepfe button[value="ja"]').click());
+    } }).observe(document, { subtree: true, attributes: true, attributeFilter: ['open'] });
+  });
   const page = await context.newPage();
   const fehler = []; page.on('pageerror', e => fehler.push(e.message)); page.on('console', m => { if (m.type() === 'error') fehler.push(m.text()); });
   const dialoge = []; page.on('dialog', d => { dialoge.push(d.message()); d.accept(); });
+  const lueckenFragen = async () => JSON.parse(await page.evaluate(() => sessionStorage.getItem('test:luecken') || '[]'));
   try {
     await page.goto(url + 'index.html');
     await page.waitForSelector('#start:not([hidden])');
@@ -409,7 +422,7 @@ const daten = {
     // „Mehr …“: eigene Einträge, darunter Handbuch (AidKit-Kapitel), Rückmeldung, Alle Projekte
     await page.click('#btnMehr'); await page.waitForSelector('#mosaikMehrPop');
     assert.deepEqual(await page.$$eval('#mosaikMehrPop [role=menuitem]', a => a.map(x => x.textContent)), ['Word nur herunterladen',
-      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.29.0', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
+      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.29.1', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
     assert.equal(await page.getAttribute('#mosaikMehrPop a[target=aidkit]', 'href'), '../aidkit/#app-berichtkit');
     await page.keyboard.press('Escape'); await page.waitForSelector('#mosaikMehrPop', { state: 'detached' });
     assert.equal(await page.evaluate(() => document.activeElement.id), 'btnMehr', 'Esc: Fokus zurück auf „Mehr …“');
@@ -654,7 +667,7 @@ const daten = {
     await page.waitForTimeout(1200); assert.equal(await dateiIn(P2, bk2), null, 'bloßes Öffnen merkt den Asbestbericht nicht');
     const frageAuf = async () => { await page.waitForSelector('#dlgFrage[open]'); return page.$$eval('#frKnoepfe button', bs => bs.map(b => [b.textContent, b.className])); };
     const frageZu = () => page.waitForSelector('#dlgFrage', { state: 'hidden' });
-    const dlgVorher = dialoge.length;
+    const dlgVorher = (await lueckenFragen()).length;
     await page.click('#btnErstellen');
     assert.deepEqual(await frageAuf(), [['Zum Brandbericht', 'primary'], ['Trotzdem Asbestbericht speichern', ''], ['Abbrechen', '']]);
     assert.equal(await page.textContent('#frTitel'), 'Asbestbericht für ein Brandprojekt?');
@@ -664,7 +677,7 @@ const daten = {
     await page.click('#btnErstellen'); await frageAuf(); await page.keyboard.press('Escape'); await frageZu();
     await page.evaluate(() => { herunterladen(); });   // „Word nur herunterladen“ fragt genauso
     assert.equal((await frageAuf())[1][0], 'Trotzdem Asbestbericht herunterladen'); await page.keyboard.press('Escape'); await frageZu();
-    assert.equal(dialoge.length, dlgVorher, 'keine Lücken-Rückfrage, nichts erstellt');
+    assert.equal((await lueckenFragen()).length, dlgVorher, 'keine Lücken-Rückfrage, nichts erstellt');
     assert.equal(await dateiIn(P2, 'Mitteilungen/1._Mitteilung_99.9002.docx'), null); assert.equal(await dateiIn(P2, bk2), null);
     // „Zum Brandbericht“ → Brandbericht, gemerkt
     await page.click('#btnErstellen'); await frageAuf(); await page.click('#frKnoepfe button:has-text("Zum Brandbericht")');
@@ -828,11 +841,19 @@ const daten = {
     assert.equal(await page.textContent('#kopfArt'), 'Brandbericht', 'ohne art: im Browser gemerkte Berichtsart');
     // m4: Asbestbericht ohne Proben → „Keine Proben“ vor jeder Rückfrage, „Mitteilungen“ bleibt ungeschaffen
     await oeffne(encodeURIComponent(P3) + '&art=asbest');
-    const dlg2 = dialoge.length;
+    const dlg2 = (await lueckenFragen()).length;
     await page.click('#btnErstellen');
     await page.waitForFunction(() => /Nicht gespeichert – im Asbestbericht ist keine Probe/.test(document.getElementById('fehler').textContent));
-    assert.equal(dialoge.length, dlg2, 'keine Lücken-Rückfrage'); assert.ok(!(await page.evaluate(() => document.getElementById('dlgFrage').open)));
+    assert.equal((await lueckenFragen()).length, dlg2, 'keine Lücken-Rückfrage'); assert.ok(!(await page.evaluate(() => document.getElementById('dlgFrage').open)));
     assert.deepEqual(await eintraege(P3), ['Fotos']);
+    // 1.29.1: Lücken-Rückfrage im eigenen Dialog – Enter = „Trotzdem speichern“ (wie früher OK), daneben „Abbrechen“; kein Browser-Dialog mehr
+    const lf = await lueckenFragen();
+    assert.ok(lf.length > 0, 'Lücken-Rückfrage kam vor');
+    for (const x of lf) {
+      assert.match(x.titel, /^Noch (1 Lücke|\d+ Lücken) im Bericht$/); assert.deepEqual(x.knoepfe, ['Trotzdem speichern', 'Abbrechen']);
+      assert.equal(x.fokus, 'Trotzdem speichern'); assert.match(x.text, /^Gelb markiert:\n\[[\s\S]*\n\nTrotzdem speichern\? Die (Lücke steht|Lücken stehen) dann gelb in der Word-Datei\.$/);
+    }
+    assert.deepEqual(dialoge, [], 'keine Browser-Dialoge (alert/confirm)');
     console.log('ok – Audit Kernkette: M2 Rückfrage, M3 Abgleich, M4 Annahmen, M7 unlesbar, m3 nichts angelegt, m4 keine Proben');
     assert.deepEqual(fehler, [], 'keine Fehler in der Konsole');
     console.log('ok – BerichtKit im Browser: öffnen, Vorschau, Einstellungen, Word-Datei in „Mitteilungen“, Angaben im Projektordner, Spektron-Leiste');

@@ -134,7 +134,7 @@ table.proben tr.aus td{opacity:.45}
 .unter{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;font-size:12px}
 .unter label{display:flex;gap:4px;align-items:center}
 .unter input[type=text]{width:70px;padding:1px 6px}
-.unter select{width:auto;max-width:210px;padding:1px 6px;font-size:12px}
+.unter select{width:auto;max-width:150px;padding:1px 6px;font-size:12px}
 ul.anlagen{list-style:none;margin:0;padding:0;font-size:13px}
 ul.anlagen li.anl{border-bottom:1px solid var(--line);padding:6px 0}
 ul.anlagen li.anl label{display:flex;gap:8px;align-items:center}
@@ -209,6 +209,7 @@ dialog{border:1px solid var(--line2);border-radius:12px;padding:0;max-width:900p
 dialog::backdrop{background:rgba(23,34,44,.35)}
 dialog .innen{padding:18px 22px}
 dialog h2{margin:0 0 6px;font-size:17px}
+#dlgEinstellungen{max-width:1100px}
 dialog table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
 dialog th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:4px}
 dialog td{padding:4px;border-top:1px solid var(--line)}
@@ -216,7 +217,7 @@ dialog .knoepfe{display:flex;justify-content:flex-end;gap:8px;padding:12px 22px;
 #dlgErsetzen,#dlgFrage{max-width:600px}
 .zwei-orte.unlesbar{background:#fdecea;border-color:#c0392b;color:#6b1d14}
 #dlgErsetzen ul{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.5}
-#dlgErsetzen .warnung{color:var(--err);border-color:#f1c4bd}
+#dlgErsetzen .warnung,#dlgFrage .warnung{color:var(--err);border-color:#f1c4bd}
 .meldungen{background:#fff8e1;border:1px solid #f0d58a;border-radius:8px;padding:8px 12px;margin-bottom:14px;font-size:13px;display:flex;gap:10px;align-items:flex-start}
 .meldungen ul{margin:0;padding-left:18px;flex:1}
 .meldungen li+li{margin-top:4px}
@@ -227,7 +228,7 @@ dialog .knoepfe{display:flex;justify-content:flex-end;gap:8px;padding:12px 22px;
 <body>
 <div id="start" class="start" hidden>
   <div class="karte">
-    <h2 id="startTitel" style="font-size:18px;text-transform:none;color:var(--text)">Asbest-Untersuchungsbericht</h2>
+    <h2 id="startTitel" style="font-size:18px;text-transform:none;color:var(--text)">Asbest- oder Brandbericht</h2>
     <p id="startText">Projekt in der Projektzentrale öffnen und dort „Bericht“ wählen – oder hier den Projektordner wählen.</p>
     <p><button class="primary" id="btnZugriff" hidden>Zugriff auf den Archivordner erlauben</button>
        <button class="primary" id="btnWaehlen">Projektordner wählen</button>
@@ -417,7 +418,7 @@ dialog .knoepfe{display:flex;justify-content:flex-end;gap:8px;padding:12px 22px;
   <form method="dialog">
     <div class="innen">
       <h2 id="frTitel"></h2>
-      <p id="frText" style="margin:6px 0 0"></p>
+      <p id="frText" style="margin:6px 0 0;white-space:pre-line"></p>
     </div>
     <div class="knoepfe" id="frKnoepfe"></div>
   </form>

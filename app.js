@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.29.0';
-const APP_DATE = '29.11.2026';
+const APP_VERSION = '1.29.1';
+const APP_DATE = '30.11.2026';
 const CHANGELOG = [
+  ['1.29.1', '30.11.2026', 'Kleinigkeiten aus dem Durchklicken: Die Probentabelle passt wieder in die Karte (lange Foto-Namen schoben die Spalte „Ergebnis“ über den Rand), Einstellungen breiter (Rolle nicht mehr abgeschnitten), „1 Lücke“ statt „1 Lücke(n)“, Startseite nennt Asbest- und Brandbericht. Die Rückfrage „Noch … Lücken im Bericht – Trotzdem speichern?“ und die anderen Meldungen (Einstellungen inzwischen geändert, Archivordner gewählt, Anlage außerhalb des Projektordners) kommen jetzt im BerichtKit-Fenster statt als Browser-Meldung; Enter speichert wie bisher, Esc bricht ab.'],
   ['1.29.0', '29.11.2026', 'Proben aus dem Lager: Kommt eine Probe als Rückstellprobe aus LagerKit (in LabelKit „aus Lager R…“), schreibt BerichtKit dafür einen eigenen Satz, z. B. „Probe 14 wurde am 12.08.2026 entnommen und als Rückstellprobe aufbewahrt und am 29.11.2026 zur Untersuchung an das Labor gegeben.“ – im Brandbericht als eigener Absatz in 3. Ortsbesichtigung (vor den Anwesenden), im Asbestbericht in 2. vor dem Verweis auf Tabelle 1. Mehrere Proben mit gleichen Daten stehen in einem Satz. Das erste Datum ist das ursprüngliche Probenahmedatum aus LabelKit, das zweite der Tag des Laborauftrags (Nachauftrag aus LabelKit, sonst aus dem Namen der Laborübergabe-Datei in „Laboraufträge“ – nur, wenn es für die Probenart genau einen Tag gibt). Fehlt eine Angabe, steht eine Lücke mit gelber Zeile. Eine Probe aus dem Lager zählt nicht mehr für „mit Probenahme“ (auch bei nur einem Ortstermin) und nie als Ersatz für einen fehlenden Ortstermin; die gelbe Zeile „Probenahmedatum weicht vom Ortstermin ab“ übergeht sie. Hat eine Mitteilung keinen eigenen Ortstermin und nur Proben aus dem Lager, besteht 3. nur aus diesem Satz. Im Asbestbericht nennt der Satz „Am … wurde durch … entnommen“ nur noch die neuen Proben. Tragen zwei Proben dieselbe Herkunft aus dem Lager, sagt es eine gelbe Zeile. Ein Projekt ohne Probe aus dem Lager sieht genau aus wie bisher.'],
   ['1.28.0', '28.11.2026', 'Bericht je Mitteilung (mehrere Ortstermine und Laboraufträge, Stufe 4): Hat die Projektzentrale für ein Projekt mehrere Mitteilungen angelegt, weiß BerichtKit jetzt, für welche es schreibt – aus dem Link der Projektzentrale, sonst oben über „Für welche Mitteilung?“ (vorgewählt: die nächste ohne Word-Datei, sonst die neueste, die nicht beim Büro ist). Darunter steht der Bezug, z. B. „2. Mitteilung · Bezug: Termin 20.08. (Nachbeprobung) · Auftrag 2 (P14–P21)“. Die Nummer kommt aus der Projektzentrale. In den Bericht kommen nur die Proben und Prüfberichte der Laboraufträge dieser Mitteilung – ein Prüfbericht mit Proben beider Runden nur mit den eigenen Werten, dazu eine gelbe Zeile. Neue Proben, die noch keinem Laborauftrag angehören, stehen in keiner Mitteilung (gelbe Zeile). Kann BerichtKit die Laboraufträge gerade nicht sicher zuordnen (z. B. ResultKit-Übernahme veraltet, die Mitteilung ist keinem oder einem unbekannten Auftrag zugeordnet, oder LabelKit kennt nur einen Auftrag und es ist nicht die 1. Mitteilung), geht nur der Entwurf. Abschnitt 3 nennt die Ortstermine der Mitteilung („Am 20.08.2026 fand eine Besichtigung der Schadenstelle mit Probenahme statt.“; bei zwei Terminen „Am 12.08.2026 und am 20.08.2026 fanden Besichtigungen … statt“). Bilddokumentation, Probenplan, Ergebniskarte und Anlage Probenahme werden je Termin gewählt – mit derselben Rechnung wie die Projektzentrale, über alle Termine zuerst die Fassung „alle Termine“; ohne Termin im Namen gilt eine Datei als Termin 1, nie für einen anderen Termin; fehlt etwas, sagt es eine gelbe Zeile. Die Brandgeruch-Prüfung steht nur in der Mitteilung mit dem ersten Ortstermin. Eigene Eingaben (Texte, Anwesende, Gefahrenbereich, abgewählte Proben, Anlagen-Haken, Datum, Sanierungsvorschlag/Untersuchungsbericht) gelten je Mitteilung; Labor, Versicherer, Deckblatt, Auftraggeber im Satz und Unterschriften fürs Projekt. Ist die Mitteilung schon beim Büro, gibt es nur „Entwurf herunterladen“ (Ändern über „Zurückholen“ in der Projektzentrale). „Ans Büro übergeben →“ und „Gegenlesen“ führen zu genau dieser Mitteilung zurück. Wurden die Angaben zuletzt mit einer älteren BerichtKit-Fassung gespeichert, sagt es eine gelbe Zeile. Lässt sich der Büro-Ordner oder eine Büro-Datei nicht lesen, gilt der Büro-Stand als nicht prüfbar – eine vorhandene Mitteilung wird dann nicht ersetzt. Die Berichtsart bleibt je Projekt. Auch ohne mehrere Mitteilungen: Offene Asbestproben haben in der Probenliste immer ein Kästchen zum Abwählen (auch wenn es noch kein Asbestergebnis gibt), und bei zwei Laboraufträgen mit nur einer Mitteilung fragt eine gelbe Zeile, ob der zweite Auftrag hierher gehört. Ein Projekt mit einer Mitteilung sieht aus wie bisher.'],
   ['1.27.0', '28.11.2026', 'Probenpläne mit Ortstermin im Namen (Vorbereitung für PlanKit 2.7.0): Ein Plan „Probenplan … - Termin 20.08.2026.pdf“ (oder „… - alle Termine.pdf“) gilt nie mehr als Geschoss. Liegen Pläne für mehrere Ortstermine in „Pläne“, hakt BerichtKit keinen davon vor – die Anlagenliste nennt alle und schlägt den neuesten vor („bitte wählen“). Pläne verschiedener Termine werden nie gemischt, Pläne anderer Projekte nie genommen. Ein eigener Plan, dessen Termin im Namen nicht lesbar ist (z. B. „… - 2. Termin.pdf“ oder „Termin 20.8.2026“), wird keinem Termin zugeordnet – der Hinweis nennt ihn. Ist ein Termin-Plan älter als die PlanKit-Datei, heißt der Hinweis „… – prüfen, ob dieser Termin betroffen ist“ (nur Hinweis, sperrt nichts). Ohne solche Pläne ändert sich nichts.'],
@@ -189,7 +190,7 @@ function zeigeStart(text, zugriff) {
 /** Berichtsart aus der Adresse gibt es (noch) nicht: „kommt bald“ und ein Knopf zum Asbestbericht – nie ein Bericht der falschen Art */
 function zeigeBald(a) {
   S.bald = a.art;
-  zeigeStart(a.unbekannt ? `Die Berichtsart „${a.art}“ kennt BerichtKit nicht – bisher gibt es den Asbestbericht.`
+  zeigeStart(a.unbekannt ? `Die Berichtsart „${a.art}“ kennt BerichtKit nicht – es gibt den Asbest- und den Brandbericht.`
     : `Der ${a.name} kommt bald. Bisher erstellt BerichtKit den Asbestbericht.`, false);
   $('startTitel').textContent = a.unbekannt ? 'Bericht' : a.name;
   $('btnWaehlen').hidden = true; $('btnAsbest').hidden = false; $('btnArtVorschau').hidden = !a.modul;
@@ -308,7 +309,7 @@ async function waehlen() {
   if (S.archiv && await erlaubt(S.archiv, false)) {
     const pfad = await S.archiv.resolve(dir).catch(() => null);
     if (pfad && pfad.length) { S.archivOk = true; if (pfad.length > 1) dir = await S.archiv.getDirectoryHandle(pfad[0]); }
-    else if (await dir.isSameEntry(S.archiv)) { alert('Das ist der Archivordner – bitte einen Projektordner darin wählen.'); return; }
+    else if (await dir.isSameEntry(S.archiv)) { await melden('Das ist der Archivordner', 'Bitte einen Projektordner darin wählen.'); return; }
   }
   // Anderes Projekt als in der Adresse: die Berichtsart gehört zum vorigen – BerichtKit entscheidet neu (gemerkt → Proben → Asbest).
   // Aus „kommt bald“ heraus gewählt: ebenso. Dasselbe Projekt (z. B. ohne Archivzugriff gewählt): Berichtsart bleibt.
@@ -657,7 +658,7 @@ async function anlageHinzufuegen() {
     neu.push({ pfad: p, bezeichnung: h.name.replace(/\.[^.]+$/, '') });
     S.anlagenVorhanden = new Set([...(S.anlagenVorhanden || []), p]);
   }
-  if (ausserhalb.length) alert(`Nicht im Projektordner – bitte zuerst dorthin kopieren (z. B. nach „Mitteilungen“):\n${ausserhalb.join('\n')}`);
+  if (ausserhalb.length) await melden('Nicht im Projektordner', `Bitte zuerst in den Projektordner kopieren (z. B. nach „Mitteilungen“):\n${ausserhalb.join('\n')}`);
   setze('anlagenExtra', neu);
 }
 /** Person zu einem Namen aus dem Feldbogen – nur bei genauem Treffer (Name, Kürzel; Leerraum und Groß-/Kleinschreibung egal).
@@ -1032,6 +1033,8 @@ function frage({ titel, text, knoepfe }) {
   const std = knoepfe.findIndex(k => k.standard); if (std >= 0) $('frKnoepfe').querySelector(`[data-i="${std}"]`).focus();
   return new Promise(res => d.addEventListener('close', () => res(d.returnValue || ''), { once: true }));
 }
+/** Meldung mit einem Knopf „OK“ (eigener Dialog statt Browser-alert, ab 1.29.1) */
+const melden = (titel, text) => frage({ titel, text, knoepfe: [{ wert: 'ok', text: 'OK', klasse: 'primary', standard: true }] });
 /** M2 (Audit, Entscheidung 10.11.2026): Asbestbericht, obwohl LabelKit Chlorid-/PAK-/Brandgeruch-Proben hat – eine Rückfrage vor dem
     Speichern/Herunterladen. Bestätigt gilt bis zum nächsten Öffnen oder bis sich die LabelKit-Datei ändert. → true = weiter */
 const lkSchluessel = () => (S.lkDatei ? [S.lkDatei.name, S.lkDatei.t, S.lkDatei.sha].join('|') : '-');
@@ -1129,7 +1132,7 @@ function render() {
         unter += p.kmf.ki ? `<span>KI = ${esc(p.kmf.ki)} <span class="klein">(Labor)</span></span>`
           : `<label>KI <input type="text" data-art="ki" data-l="${esc(p.label)}" value="${esc((f.ki || {})[p.label] || '')}" placeholder="aus PDF" title="Steht nicht in den Labordaten – genau wie im Prüfbericht eintragen"></label>`;
       }
-      unter += `<label>Foto <select data-art="foto" data-l="${esc(p.label)}"><option value="">kein Foto</option>${fotos.map(o => `<option value="${esc(o.datei)}" ${o.datei === b.foto ? 'selected' : ''}>${esc(o.datei)}</option>`).join('')}</select></label>`;
+      unter += `<label>Foto <select data-art="foto" data-l="${esc(p.label)}" title="${esc(b.foto || 'kein Foto')}"><option value="">kein Foto</option>${fotos.map(o => `<option value="${esc(o.datei)}" ${o.datei === b.foto ? 'selected' : ''}>${esc(o.datei)}</option>`).join('')}</select></label>`;
     }
     return `<tr class="${an ? '' : 'aus'}"><td><input type="checkbox" data-art="aus" data-l="${esc(p.label)}" ${an ? 'checked' : ''} title="Im Bericht"></td>
       <td style="white-space:nowrap">${esc(p.ref || p.label)}<div class="klein" style="font-size:10.5px">${esc(p.labNr)}</div></td>
@@ -1166,7 +1169,7 @@ function render() {
   S.gesperrt = gesperrt; aktionenZeigen();
   if (S.statusFest && Date.now() < S.statusFest.bis) $('status').innerHTML = S.statusFest.html;   // eben gemeldet – nicht gleich überschreiben
   else (S.statusFest = null, $('status')).textContent = gesperrt ? `Speichern gesperrt (${m.sperren.length}) – siehe Hinweise. „Entwurf herunterladen“ geht.`
-    : `Speichert als Mitteilungen/${m.dateiname}` + (lz.length ? ` · ${lz.length} Lücke(n) gelb markiert` : '');
+    : `Speichert als Mitteilungen/${m.dateiname}` + (lz.length ? ` · ${lz.length} ${lz.length === 1 ? 'Lücke' : 'Lücken'} gelb markiert` : '');
 }
 /** Brand-Seite füllen (nur Brandbericht): Umfang, Brandort im Satz, Anwesende, zweite Person, Gefahrenbereich; darunter
     Angaben der Projektzentrale und Probenzahlen als Hilfe (nicht im Bericht) */
@@ -1548,7 +1551,10 @@ async function speichern() {
     }
     const geladen = await bilderLaden(m0);   // vor der Rückfrage: ein nicht lesbares Foto ist auch eine Lücke
     const offen0 = BerichtLuecken.offene(m0, geladen.fehlen);
-    if (offen0.length && !confirm(`Im Bericht sind noch ${offen0.length} Lücke(n) gelb markiert:\n${offen0.join(', ')}\n\nTrotzdem speichern?`)) { render(); return; }
+    // ab 1.29.1 eigener Dialog statt Browser-confirm; Enter = Trotzdem speichern (wie bisher OK), Esc = Abbrechen
+    if (offen0.length && await frage({ titel: offen0.length === 1 ? 'Noch 1 Lücke im Bericht' : `Noch ${offen0.length} Lücken im Bericht`,
+      text: `Gelb markiert:\n${offen0.join('\n')}\n\nTrotzdem speichern? ${offen0.length === 1 ? 'Die Lücke steht' : 'Die Lücken stehen'} dann gelb in der Word-Datei.`,
+      knoepfe: [{ wert: 'ja', text: 'Trotzdem speichern', klasse: 'primary', standard: true }, { wert: '', text: 'Abbrechen' }] }) !== 'ja') { render(); return; }
     if (neueNr) { S.form.mitteilung = neueNr; S.form.mitteilungAm = new Date().toISOString(); formMerken('mitteilung', 'mitteilungAm'); render(); }
     S.statusFest = null; $('status').textContent = 'Word-Datei wird erstellt …';
     const { blob, m, fehlen } = await wordBlob(m0, geladen);
@@ -1737,7 +1743,9 @@ async function einstellungenSpeichern() {
     if (S.cfgOrt === 'archiv' && S.archiv) {
       if (!(await erlaubt(S.archiv, true))) throw new Error('Kein Schreibzugriff auf den Archivordner.');
       const jetzt = await leseJson(S.archiv, CFG_DATEI).catch(() => null);
-      if ((jetzt ? jetzt.text : null) !== S.cfgText && !confirm('Die Einstellungen wurden inzwischen von jemand anderem geändert.\nOK = trotzdem mit Ihrer Fassung überschreiben, Abbrechen = nichts speichern.')) return;
+      if ((jetzt ? jetzt.text : null) !== S.cfgText && await frage({ titel: 'Einstellungen inzwischen geändert',
+        text: 'Jemand anderes hat die Einstellungen in der Zwischenzeit geändert. Mit dieser Fassung überschreiben oder nichts speichern?',
+        knoepfe: [{ wert: 'ja', text: 'Überschreiben', klasse: 'warnung' }, { wert: '', text: 'Abbrechen', standard: true }] }) !== 'ja') return;
       const fh = await S.archiv.getFileHandle(CFG_DATEI, { create: true }), w = await fh.createWritable(); await w.write(text); await w.close();
       const zurueck = await (await fh.getFile()).text(); if (zurueck !== text) throw new Error('Zurücklesen stimmt nicht.');
       S.cfgText = text;
@@ -1747,7 +1755,7 @@ async function einstellungenSpeichern() {
     $('dlgEinstellungen').close();
     if ('labor' in S.eigen && (!S.eigen.labor || S.eigen.labor === laborAlt)) eigenWeg('labor');
     render();
-  } catch (e) { alert('Einstellungen nicht gespeichert: ' + (e && e.message || e)); }
+  } catch (e) { await melden('Einstellungen nicht gespeichert', String(e && e.message || e)); }
 }
 
 /* ---------- Eingaben ---------- */
