@@ -31,7 +31,7 @@ const G = root.BerichtGemeinsam || (typeof require === 'function' ? require('./b
 const BW = root.BerichtBewertung || (typeof require === 'function' ? require('./bericht-bewertung.js') : null);
 const { s, L, datumDE, liste, zahlwort, PNR, tidy, ABGLEICH_SPERRT, IST_KMF, RAUM_KUERZEL, raumAusschreiben, istStorniert, probenSammeln,
   person, nominativ, pnQuelle, projektSicht, mehrereOrtstermine, probenahmeTerminHinweis, objektImSatz, labelkitProjektPruefen, mitteilungUebernehmen, ergebnisStandPruefen, deckblattFelder, kopfZeilen, auftraggeberImSatz,
-  unterschriftenBlock, pruefberichtPdf, anlagenUebernehmen, anlagenAusgabe, kennzeilenVorlaeufig, annahmenAus, luecken } = G;
+  unterschriftenBlock, pruefberichtPdf, anlagenUebernehmen, anlagenAusgabe, kennzeilenVorlaeufig, kennzeilenUebung, annahmenAus, luecken } = G;
 
 const TITEL = ['Sanierungsvorschlag', 'Untersuchungsbericht'];
 /** Nutzung (Projektzentrale) → Objektart im ersten Satz von 1. Veranlassung (Tabelle im Doc); sonst „in dem Objekt“ */
@@ -889,7 +889,7 @@ function bericht(eingabe) {
   prb.forEach(nr => { if (!pdfVon(nr)) hinweise.push(`Prüfbericht ${nr}: PDF nicht in „Laborergebnisse“ – für die Anlage bitte ablegen.`); });
   [...rk.vorlaeufig].filter(nr => (rk.cl.includes(nr) || rk.pak.includes(nr) || weitereNr.includes(nr)) && !asbNr.includes(nr))
     .forEach(nr => hinweise.push(`Prüfbericht ${nr} ist vorläufig – der Bericht bekommt die Kopfzeile „Vorläufig“.`));
-  const kennzeilen = kennzeilenVorlaeufig(proben.some(p => p.vorlaeufig) || [...rk.vorlaeufig].some(nr => prb.includes(nr)));
+  const kennzeilen = [...kennzeilenUebung(e.pj), ...kennzeilenVorlaeufig(proben.some(p => p.vorlaeufig) || [...rk.vorlaeufig].some(nr => prb.includes(nr)))];
 
   const abschnitte = [
     { titel: '1. Veranlassung', inhalt: v },

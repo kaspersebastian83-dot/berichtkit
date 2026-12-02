@@ -78,6 +78,10 @@ Die Ortstermine (Termin 1 und weitere) liest `ortstermine.js` (ab 1.26.0, ebenfa
 
 ## Prüfungen vor dem Speichern
 
+- **Übungsprojekt** (ab 1.29.2): Steht in `_Projekt.json` genau `uebung: true` (setzt nur die Projektzentrale beim Übungsprojekt im
+  Übungsordner `_Spektron-Uebung`, Spektron-Tour), bekommt der Bericht die rote Kennzeile „ÜBUNG – kein echtes Gutachten“ vor allen anderen
+  (auch vor „ENTWURF“) – Deckblatt über dem Titel, zweite Kopfzeile jeder Folgeseite, Vorschau. Dateiname, Lücken, Sperren, Speichern und
+  Übergabe wie bei jedem Projekt; ohne das Feld (oder mit einem anderen Wert als `true`) byte-gleiches Word wie 1.29.1 (`tests/uebung.cjs`).
 - **Gesperrt** (nur „Entwurf herunterladen“ mit Kopfzeile „ENTWURF – nicht versenden“ und `_ENTWURF` im Dateinamen):
   LabelKit-Datei eines anderen Projekts; LabelKit-Asbestprobe ohne Ergebnis in ResultKit (unter „Proben“ abwählbar).
 - **Hinweis:** Entnahmestelle LabelKit ↔ Prüfbericht weicht ab (Vergleich wie ResultKit `beschreibungWeichtAb`; wird nach dem
@@ -281,6 +285,7 @@ node tests/berichtsart.cjs       # Berichtsart wählen, Bausteine, Word: Spalten
 node tests/asbest-golden.cjs     # Asbestbericht festgeschrieben (Beispielberichte); gewollte Änderung: --neu, Diff ansehen
 node tests/brand.cjs             # Brandbericht: Regeln aus den Textbausteinen (erfundene Daten tests/daten/brand.cjs); mit ../resultkit: Einordnung gleich, mit ../projektzentrale: Rolle gleich
 node tests/brand-golden.cjs      # Brandbericht festgeschrieben (fünf Beispiele); gewollte Änderung: --neu, Diff ansehen
+node tests/uebung.cjs            # Kennzeile „ÜBUNG“ (uebung: true), ohne Übung Word byte-gleich mit 1.29.1 (braucht Git-Historie; mit soffice auch Seitenzahl)
 node tests/luecken-kommentare.cjs  # Word-Kommentar je Lücke (Asbest und Brand, Kopf-Lücken über alle Kombinationen); mit ../projektzentrale: word-luecken.js findet dieselben Lücken
                                    # --beispiel <datei.docx> / --brand <Ordner>: Dateien zum Ansehen (z. B. in LibreOffice)
                                    # (--beispiel <datei.docx> schreibt eine Datei mit vielen Lücken zum Ansehen)
@@ -296,6 +301,7 @@ node tests/browser.cjs           # im Browser: öffnen, Vorschau, Einstellungen,
 node tests/mitteilungen-browser.cjs # im Browser: Link, Kacheln, Speichern wie die Projektzentrale, beim Büro, zwei Fenster, 1.27.0 danach (braucht Git-Historie)
 node tests/lagerprobe-browser.cjs # im Browser: Satz in Vorschau und Word (Z1, A1), Projekt ohne Lagerprobe byte-gleich mit 1.28.0 (braucht Git-Historie)
 node tests/fotos-unterordner.cjs # im Browser: Fotos in Unterordnern von „Fotos“ (FotoKit ab 2.7.0) – Vorschau und Word über „Unterordner/Datei“, nur eine Ebene (Playwright)
+node tests/uebung-browser.cjs   # im Browser: Übungsprojekt – Kennzeile in Vorschau und gespeichertem Word, Dateiname wie immer (Playwright)
 node tests/render-beispiele.cjs <Ordner>   # Beispielberichte als .docx zum Ansehen (nicht in CI)
 ```
 

@@ -603,6 +603,10 @@ function unterschriftenBlock(e, f, personen, zugestellt, hinweise, hinweisAktion
 
 /** Kennzeile „Vorläufig“ (Kopf), wenn ein Prüfbericht vorläufig ist */
 const kennzeilenVorlaeufig = vorlaeufig => vorlaeufig ? [{ art: 'vorlaeufig', text: 'Vorläufig – beruht auf einem vorläufigen Prüfbericht' }] : [];
+/** Kennzeile „ÜBUNG“ (1.29.2, Spektron-Tour): nur wenn _Projekt.json genau `uebung: true` trägt – das setzt allein die Projektzentrale
+    beim Übungsprojekt im Übungsordner (_Spektron-Uebung). Steht vor allen anderen Kennzeilen (auch vor „ENTWURF“, siehe alsEntwurf).
+    Ohne das Feld (jedes echte Projekt) bleibt alles wie bis 1.29.1 – Dateiname, Lücken, Sperren, Speichern, Übergabe unberührt. */
+const kennzeilenUebung = pj => pj && pj.uebung === true ? [{ art: 'uebung', text: 'ÜBUNG – kein echtes Gutachten' }] : [];
 
 /** Annahmen, die mit „✓ stimmt“ bestätigt werden: je eine Meldung (Hinweisliste, am Feld nur „angenommen – bitte prüfen“).
     quellen = [[id, quelle|null], …] */
@@ -621,7 +625,9 @@ function pnQuelle(f, fb, zugestellt, pn, zustaendig) {
 }
 /** Fassung zum Herunterladen, wenn das Speichern gesperrt ist: Kopfzeile „ENTWURF“ und „_ENTWURF“ im Dateinamen. */
 function alsEntwurf(m) {
-  return { ...m, dateiname: m.dateiname.replace(/\.docx$/i, '_ENTWURF.docx'), kennzeilen: [{ art: 'entwurf', text: 'ENTWURF – nicht versenden' }, ...(m.kennzeilen || [])] };
+  // „ÜBUNG“ bleibt vorn (1.29.2); ohne Übung genau wie bis 1.29.1: ENTWURF vor allen anderen
+  const kz = m.kennzeilen || [], ueb = kz.filter(k => k.art === 'uebung');
+  return { ...m, dateiname: m.dateiname.replace(/\.docx$/i, '_ENTWURF.docx'), kennzeilen: [...ueb, { art: 'entwurf', text: 'ENTWURF – nicht versenden' }, ...kz.filter(k => k.art !== 'uebung')] };
 }
 /** Alle offenen Lücken im Modell (für die Hinweisliste) */
 function luecken(m) {
@@ -710,7 +716,7 @@ const API = { VERSION: 1, ABGLEICH_SPERRT, mitteilungUebernehmen,
   istVersicherer, versicherungsfallAuto, projektNummer, gleichesProjekt, projektSicht, mehrereOrtstermine, probenahmeTerminHinweis, mitArtikel, objektImSatz,
   labelkitProjektPruefen, ergebnisStand, ergebnisStandText, ergebnisStandPruefen, deckblattFelder, kopfZeilen, auftraggeberImSatz,
   // Unterschriften, Anlagen, Kennzeilen, Annahmen
-  auftragKarte, abgleichVon, unterschriftenBlock, pruefberichtPdf, anlagenUebernehmen, anlagenAusgabe, kennzeilenVorlaeufig, annahmenAus };
+  auftragKarte, abgleichVon, unterschriftenBlock, pruefberichtPdf, anlagenUebernehmen, anlagenAusgabe, kennzeilenVorlaeufig, kennzeilenUebung, annahmenAus };
 if (typeof module === 'object' && module.exports) module.exports = API;
 root.BerichtGemeinsam = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -9,7 +9,7 @@ const G = root.BerichtGemeinsam || (typeof require === 'function' ? require('./b
 const V = root.BerichtVorgaben || (typeof require === 'function' ? require('./bericht-vorgaben.js') : null);
 const { s, L, datumDE, liste, zahlwort, zeilen, ABGLEICH_SPERRT, IST_KMF, RAUM_KUERZEL, raumAusschreiben, probenSammeln, labelkitAsbest, person,
   pnQuelle, projektSicht, probenahmeTerminHinweis, objektImSatz, labelkitProjektPruefen, ergebnisStandPruefen, deckblattFelder, kopfZeilen, auftraggeberImSatz, unterschriftenBlock,
-  pruefberichtPdf, anlagenUebernehmen, anlagenAusgabe, kennzeilenVorlaeufig, annahmenAus, luecken } = G;
+  pruefberichtPdf, anlagenUebernehmen, anlagenAusgabe, kennzeilenVorlaeufig, kennzeilenUebung, annahmenAus, luecken } = G;
 
 /** Tabelle 1 (Proben und Ergebnisse): Spaltenbreiten in twips, zusammen 9070 = Textbreite. Labor-Nr. breit genug für
     „777-2026-00445679“ in einer Zeile. */
@@ -223,7 +223,7 @@ function bericht(eingabe) {
   const { unterschriften, svQuelle } = unterschriftenBlock(e, f, { sv, pn, mt }, zugestellt, hinweise, hinweisAktionen);
   const { anlagenTeile, anlagen, anlagenDateien, anlagenListe } = anlagenAusgabe(A);
   berichtNr.forEach(nr => { if (!pdfVon(nr)) hinweise.push(`Prüfbericht ${nr}: PDF nicht in „Laborergebnisse“ – für die Anlage bitte ablegen.`); });
-  const kennzeilen = kennzeilenVorlaeufig(proben.some(p => p.vorlaeufig));
+  const kennzeilen = [...kennzeilenUebung(e.pj), ...kennzeilenVorlaeufig(proben.some(p => p.vorlaeufig))];
 
   const abschnitte = [
     { titel: '1. Veranlassung', inhalt: v },
