@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.29.2';
+const APP_VERSION = '1.29.3';
 const APP_DATE = '02.12.2026';
 const CHANGELOG = [
+  ['1.29.3', '02.12.2026', 'Bilddokumentation je Ortstermin richtig erkannt: Lagen die Fotos eines weiteren Ortstermins in einem Unterordner von „Fotos“ (z. B. „fotos Ka 20.08“), galt dessen Bilddokumentation hier immer als „veraltet“ – sie war im Bericht der 2. Mitteilung nicht angehakt und fehlte damit auch in der Übergabe ans Büro. Jetzt vergleicht BerichtKit die Bilddokumentation eines Termins nur mit den Fotos dieses Termins, so wie FotoKit sie zugeordnet hat (auch aus Unterordnern). „Veraltet“ meldet BerichtKit weiter, wenn bei den Fotos dieses Termins seit der PDF eins dazugekommen, weggefallen oder umbenannt ist; Fotos eines anderen Termins zählen nicht mehr. Das gilt auch, wenn ein Projekt von mehreren Ortsterminen wieder auf einen zurückgeht: dann zählen wie in FotoKit alle Fotos zu Termin 1. Projekte, die immer nur einen Ortstermin hatten, und Bilddokumentationen ohne Termin: alles wie bisher.'],
   ['1.29.2', '02.12.2026', 'Übungsprojekt erkennbar: Ein Projekt, das die Projektzentrale als Übung angelegt hat (Spektron-Tour „Lernen durch Machen“, Übungsordner), bekommt im Bericht oben die rote Zeile „ÜBUNG – kein echtes Gutachten“ – auf dem Deckblatt über dem Titel und auf jeder Folgeseite im Kopf, in Vorschau und Word, für Brand- und Asbestbericht. Sonst ändert sich nichts: gleicher Dateiname, gleiche Lücken, Prüfungen und Übergabe; echte Projekte bekommen genau dasselbe Word wie bisher.'],
   ['1.29.1', '30.11.2026', 'Kleinigkeiten aus dem Durchklicken: Die Probentabelle passt wieder in die Karte (lange Foto-Namen schoben die Spalte „Ergebnis“ über den Rand), Einstellungen breiter (Rolle nicht mehr abgeschnitten), „1 Lücke“ statt „1 Lücke(n)“, Startseite nennt Asbest- und Brandbericht. Die Rückfrage „Noch … Lücken im Bericht – Trotzdem speichern?“ und die anderen Meldungen (Einstellungen inzwischen geändert, Archivordner gewählt, Anlage außerhalb des Projektordners) kommen jetzt im BerichtKit-Fenster statt als Browser-Meldung; Enter speichert wie bisher, Esc bricht ab.'],
   ['1.29.0', '29.11.2026', 'Proben aus dem Lager: Kommt eine Probe als Rückstellprobe aus LagerKit (in LabelKit „aus Lager R…“), schreibt BerichtKit dafür einen eigenen Satz, z. B. „Probe 14 wurde am 12.08.2026 entnommen und als Rückstellprobe aufbewahrt und am 29.11.2026 zur Untersuchung an das Labor gegeben.“ – im Brandbericht als eigener Absatz in 3. Ortsbesichtigung (vor den Anwesenden), im Asbestbericht in 2. vor dem Verweis auf Tabelle 1. Mehrere Proben mit gleichen Daten stehen in einem Satz. Das erste Datum ist das ursprüngliche Probenahmedatum aus LabelKit, das zweite der Tag des Laborauftrags (Nachauftrag aus LabelKit, sonst aus dem Namen der Laborübergabe-Datei in „Laboraufträge“ – nur, wenn es für die Probenart genau einen Tag gibt). Fehlt eine Angabe, steht eine Lücke mit gelber Zeile. Eine Probe aus dem Lager zählt nicht mehr für „mit Probenahme“ (auch bei nur einem Ortstermin) und nie als Ersatz für einen fehlenden Ortstermin; die gelbe Zeile „Probenahmedatum weicht vom Ortstermin ab“ übergeht sie. Hat eine Mitteilung keinen eigenen Ortstermin und nur Proben aus dem Lager, besteht 3. nur aus diesem Satz. Im Asbestbericht nennt der Satz „Am … wurde durch … entnommen“ nur noch die neuen Proben. Tragen zwei Proben dieselbe Herkunft aus dem Lager, sagt es eine gelbe Zeile. Ein Projekt ohne Probe aus dem Lager sieht genau aus wie bisher.'],
@@ -573,7 +574,20 @@ function fotoListeBauen() {
    (Prüfsumme). Neu gelesen beim Öffnen, wenn das Fenster wieder in den Vordergrund kommt (z. B. nach FotoKit) und vor dem Speichern. */
 const PLAN_KOPIE = / \((vorher|Wiederherstellung|Speicherkandidat|Kopie)\b[^)]*\)\.probenplan$/i;   // wie mosaik-leiste.js
 /** Nur die Namen der Dateien direkt im Ordner (Fotos für den Bilddoku-Stand, o15 – ohne Dateien zu öffnen) */
-async function namenIn(dir) { const out = []; try { for await (const h of dir.values()) if (h.kind === 'file') out.push({ name: h.name }); } catch (e) { return null; } return out; }
+/** 1.29.3 (Fehler 4a): Fotos wie FotoKit 2.7 sie liest – direkt in „Fotos“ („Datei“) und genau eine Ebene darunter („Ordner/Datei“);
+    Ordner, deren Name leer ist oder mit „_“ oder „.“ beginnt, nicht; im Unterordner keine Hilfsdateien von FotoKit („umb-tmp_“, „~umb_“).
+    Nur für den Stand einer Bilddoku je Termin (mitteilungen.js bilderJeTermin). Ein Unterordner, der sich nicht lesen lässt, fehlt –
+    seine Fotos gelten dann als „nicht mehr in Fotos“ (lieber „veraltet“ als still aktuell). null, wenn „Fotos“ selbst nicht lesbar ist. */
+async function namenMitUnterordnern(dir) {
+  const out = [], unter = [];
+  try { for await (const h of dir.values()) { if (h.kind === 'file') out.push({ name: h.name }); else if (h.kind === 'directory' && h.name && !/^[_.]/.test(h.name)) unter.push(h); } } catch (e) { return null; }
+  for (const d of unter) {
+    const hier = [];
+    try { for await (const h of d.values()) if (h.kind === 'file' && !/^(umb-tmp_|~umb_)/.test(h.name)) hier.push({ name: d.name + '/' + h.name }); } catch (e) { continue; }
+    out.push(...hier);
+  }
+  return out;
+}
 async function dateienIn(dir, muster) {
   const out = []; if (!dir) return out;
   for await (const h of dir.values()) {
@@ -591,7 +605,9 @@ async function anlagenLesen() {
   const dir = S.dir; if (!dir) return;
   const lauf = S.anlagenLauf = (S.anlagenLauf || 0) + 1;
   const [fo, pl, mi] = await Promise.all(['Fotos', 'Pläne', 'Mitteilungen'].map(n => SO.unter(dir, [n]).catch(() => null)));
-  const fotos = await dateienIn(fo, /\.pdf$/i), bilder = fo ? await namenIn(fo) : null, plaene = await dateienIn(pl, /\.pdf$/i), mitteilungen = await dateienIn(mi, /\.(docx?|pdf)$/i);
+  // 1.29.3 (4a): „Fotos“ einmal lesen, mit Unterordnern (bilderAlle, für die Bilddoku je Termin); bilder = nur die Dateien direkt in „Fotos“ wie bisher
+  const bilderAlle = fo ? await namenMitUnterordnern(fo) : null, bilder = bilderAlle && bilderAlle.filter(f => !f.name.includes('/'));
+  const fotos = await dateienIn(fo, /\.pdf$/i), plaene = await dateienIn(pl, /\.pdf$/i), mitteilungen = await dateienIn(mi, /\.(docx?|pdf)$/i);
   let protokoll = null;
   const op = await SO.ort(dir, 'anlagenProtokoll').catch(() => ({}));
   if (op.dir) try { protokoll = await (await (await op.dir.getFileHandle('_Anlagen-Protokoll.txt')).getFile()).text(); } catch (e) { /* ohne Protokoll */ }
@@ -638,7 +654,7 @@ async function anlagenLesen() {
   let wahl = null; S.anlagenMt = null;
   if (S.mt && BM) {
     const lage = BM.lageVon(S.lk && LAU ? LAU.lesen(S.lk) : null, S.erg, S.ergStand);
-    const e = { pj: S.pj, fotos, plaene, labor, fk: S.fk, bk: (S.zustand && S.zustand.berichte) || [], plan, ordnerName: dir.name, projektNr: S.ordner && S.ordner.nr, lage, mitteilungen, protokoll, bilder, projekt: S.pj };
+    const e = { pj: S.pj, fotos, plaene, labor, fk: S.fk, bk: (S.zustand && S.zustand.berichte) || [], plan, ordnerName: dir.name, projektNr: S.ordner && S.ordner.nr, lage, mitteilungen, protokoll, bilder, bilderAlle, projekt: S.pj };
     const r = BM.anlagenWahl(S.mt, e, BerichtAnlagen);
     wahl = r.wahl; S.anlagenMt = { hinweise: r.hinweise };
   }

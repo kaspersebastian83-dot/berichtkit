@@ -1,0 +1,117 @@
+{
+ "dokuGeaendertJe": {
+  "t1": "2026-12-02T18:17:50.808Z",
+  "t2": "2026-12-02T18:17:50.808Z",
+  "alle": "2026-12-02T18:17:50.808Z"
+ },
+ "dokuGeaendert": "2026-12-02T18:17:50.808Z",
+ "ordnerTermine": {
+  "": {
+   "termin": "t1",
+   "am": "2026-12-02T18:17:49.930Z",
+   "vorschlag": "aufnahmedatum"
+  },
+  "fotos Ka 20.08": {
+   "termin": "t2",
+   "am": "2026-12-02T18:17:50.372Z",
+   "vorschlag": "datum-im-namen"
+  }
+ },
+ "bilddoku": {
+  "dateien": [
+   "Bilddokumentation_26.0999_Teststadt_2026-08-20.pdf"
+  ],
+  "erstellt": "2026-12-02T18:17:51.690Z",
+  "anlage": "Anlage 2",
+  "version": "2.7.1",
+  "bestand": [
+   "IMG_20260812_1000.jpg",
+   "IMG_20260812_1001.jpg",
+   "IMG_20260812_1002.jpg",
+   "IMG_20260812_1003.jpg",
+   "IMG_20260812_1004.jpg",
+   "IMG_20260812_1005.jpg",
+   "IMG_20260812_1006.jpg",
+   "IMG_20260812_1007.jpg"
+  ],
+  "bestandUnterordner": [
+   "fotos Ka 20.08/IMG_20260820_2000.jpg",
+   "fotos Ka 20.08/IMG_20260820_2001.jpg",
+   "fotos Ka 20.08/IMG_20260820_2002.jpg",
+   "fotos Ka 20.08/IMG_20260820_2003.jpg"
+  ],
+  "termin": "t2"
+ },
+ "bilddokus": {
+  "t1": {
+   "dateien": [
+    "Bilddokumentation_26.0999_Teststadt_2026-08-12.pdf"
+   ],
+   "erstellt": "2026-12-02T18:17:51.034Z",
+   "anlage": "Anlage 2",
+   "version": "2.7.1",
+   "bestand": [
+    "IMG_20260812_1000.jpg",
+    "IMG_20260812_1001.jpg",
+    "IMG_20260812_1002.jpg",
+    "IMG_20260812_1003.jpg",
+    "IMG_20260812_1004.jpg",
+    "IMG_20260812_1005.jpg",
+    "IMG_20260812_1006.jpg",
+    "IMG_20260812_1007.jpg"
+   ],
+   "termin": {
+    "datum": "2026-08-12",
+    "bezeichnung": "Erstbegehung"
+   }
+  },
+  "t2": {
+   "dateien": [
+    "Bilddokumentation_26.0999_Teststadt_2026-08-20.pdf"
+   ],
+   "erstellt": "2026-12-02T18:17:51.690Z",
+   "anlage": "Anlage 2",
+   "version": "2.7.1",
+   "bestand": [
+    "fotos Ka 20.08/IMG_20260820_2000.jpg",
+    "fotos Ka 20.08/IMG_20260820_2001.jpg",
+    "fotos Ka 20.08/IMG_20260820_2002.jpg",
+    "fotos Ka 20.08/IMG_20260820_2003.jpg"
+   ],
+   "termin": {
+    "datum": "2026-08-20",
+    "bezeichnung": "Nachbeprobung"
+   }
+  }
+ },
+ "app": "Bildumbenenner",
+ "format": 1,
+ "version": "2.7.1",
+ "hinweis": "Projektdaten von FotoKit (früher Bildumbenenner: Beschreibungen, Abschnitte, Proben, Drehungen, Originalnamen, Prüfsummen). Bitte nicht löschen oder umbenennen.",
+ "gespeichert": "2026-12-02T18:17:52.096Z",
+ "projekt": {
+  "proj": "26.0999",
+  "objekt": "Musterweg 9, 52000 Teststadt",
+  "ereignis": "Küchenbrand",
+  "sdatum": "2026-08-08",
+  "ort": "2026-08-12",
+  "notes": "",
+  "anlage": "Anlage 2"
+ },
+ "benennung": {
+  "prefix": "",
+  "date": false,
+  "num": true,
+  "start": 1,
+  "digits": 2,
+  "sep": "_",
+  "spaces": true,
+  "uml": false,
+  "lower": true,
+  "probe": true,
+  "discard": "move",
+  "sort": "name"
+ },
+ "reihenfolge": [],
+ "bilder": {}
+}

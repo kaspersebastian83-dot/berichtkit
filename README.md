@@ -181,7 +181,7 @@ Einzelbewertungen stehen als Tabelle in 5.6.
 
 | Art | Wo | Erkannt an | Veraltet, wenn … |
 |---|---|---|---|
-| Bilddokumentation | `Fotos/` | `Bilddokumentation_…pdf`, Teile `…_Teil_1_von_2.pdf` = **eine** Anlage; FotoKit ab 1.29 vermerkt die erzeugte PDF (`bilddoku`); ab 1.18.0 (m9) nie mit der Projektnummer eines anderen Projekts im Namen (Hinweis), ohne Nummer und ohne Vermerk nicht vorgehakt („Projekt unklar“) | FotoKit: `dokuGeaendert` nach `bilddoku.erstellt` (Beschreibungen, Auswahl, Reihenfolge, Projektdaten geändert) |
+| Bilddokumentation | `Fotos/` | `Bilddokumentation_…pdf`, Teile `…_Teil_1_von_2.pdf` = **eine** Anlage; FotoKit ab 1.29 vermerkt die erzeugte PDF (`bilddoku`); ab 1.18.0 (m9) nie mit der Projektnummer eines anderen Projekts im Namen (Hinweis), ohne Nummer und ohne Vermerk nicht vorgehakt („Projekt unklar“) | FotoKit: `dokuGeaendert` nach `bilddoku.erstellt` (Beschreibungen, Auswahl, Reihenfolge, Projektdaten geändert); BerichtKit selbst: Fotos oder Deckblatt seit der PDF anders (o15) – bei einer Bilddoku **je Termin** (`bilddokus[t]`, ab 1.29.3) nur die Fotos dieses Termins (s. „Mehrere Mitteilungen“) |
 | Probenplan | `Pläne/` | `Probenplan <Ordner>.pdf` (alle Geschosse) oder `… - EG.pdf`, `… - OG.pdf` (= eine Anlage), „ (2)“ = neuere Fassung | `.probenplan` nach dem PDF gespeichert |
 | Ergebniskarte | `Pläne/` | `Probenplan … - Ergebniskarte.pdf` | wie Probenplan |
 | Raumbuch, Wandansichten, Anlage Probenahme | `Mitteilungen/` | PlanKit-Namen `<Nr>_Raumbuch_<Datum>.docx` usw. | Prüfsumme der `.probenplan` laut `_Anlagen-Protokoll.txt` ≠ jetzt; sonst Dateizeit |
@@ -251,6 +251,14 @@ Hat die Projektzentrale für ein Projekt **weitere Mitteilungen** angelegt (`_Pr
 - **Anlagen je Termin** wie die Projektzentrale (`bilddokuJeMitteilung`, `planJeMitteilung`, `wordJeMitteilung`): über alle Tage zuerst
   „alle Termine“, sonst je Tag; Plan und Anlage Probenahme ohne Termin-Teil = Termin 1, nie für einen anderen Termin
   (auch wenn es noch keine Datei mit Termin im Namen gibt). Mitteilung ohne Ortstermin: keine Anlage je Termin (gelb). Fehlt etwas → gelbe Zeile. Raumbuch/Wandansichten: „enthält Proben aller Ortstermine“.
+- **Stand der Bilddoku je Termin** (ab 1.29.3, Fehler 4a der Spektron-Tour): FotoKit 2.7 merkt in `bilddokus[t].bestand` nur die Fotos dieses
+  Termins, auch aus Unterordnern („Ordner/Datei“). BerichtKit liest dafür die Fotos direkt in „Fotos“ und eine Ebene darunter (wie FotoKit: nicht
+  in Ordnern, deren Name leer ist oder mit „_“/„.“ beginnt) und nimmt nur die, die FotoKit diesem Termin zugeordnet hat
+  (`Mitteilungen.bilderJeTermin`: Unterordner → `ordnerTermine[Ordner]`, direkt in „Fotos“ → `bilder[Datei].termin`, sonst `ordnerTermine[""]`;
+  „alle Termine“ → alle Fotos). Foto dieses Termins dazu, weg oder umbenannt → „veraltet“; Foto eines anderen Termins → nicht. Ein Unterordner,
+  der sich nicht lesen lässt, zählt als leer (dann eher „veraltet“). Bis 1.29.2 galt eine solche Doku immer als „veraltet“. Hat das Projekt
+  nur noch einen Termin, aber gemerkte Dokus je Termin (früher mehrere Termine), zählen alle Fotos zu Termin 1 – wie in FotoKit. Ohne
+  `bilddokus` (nie mehrere Termine) wie bisher; die Projektzentrale (ohne Fotoliste) rechnet unverändert.
 - **Eingaben je Mitteilung** unter `form.jeMitteilung.<id>` (Datum, Probenahmedatum, Auswahl, Anlagen, Probenehmer, Brand-Texte); projektweit
   bleiben Umfang, Brandort, Referenz und Angaben je Probe. Die 1. Mitteilung schreibt wie bisher oben.
 - **`_BerichtKit.json`:** Einträge in `berichte` zusätzlich mit `mitteilungId` und `titel`; oben nichts Neues, Version bleibt 1 (1.27.0 liest und schreibt weiter).
@@ -294,6 +302,7 @@ node tests/spektron-ordner.cjs   # gemeinsames Modul (mit ../projektzentrale byt
 node tests/ortstermine-gleich.cjs  # ortstermine.js mit ../projektzentrale byte-gleich (ORTSTERMINE_PFLICHT)
 node tests/mitteilungen-gleich.cjs   # mitteilungen.js mit ../projektzentrale byte-gleich (MITTEILUNGEN_PFLICHT)
 node tests/laborauftraege-gleich.cjs # laborauftraege.js mit ../projektzentrale byte-gleich (MITTEILUNGEN_PFLICHT)
+node tests/bilddoku-termin.cjs   # ab 1.29.3: Bilddoku je Termin mit Fotos im Unterordner (FotoKit-Datei von 2.7.1), Gegenfälle; ohne Fotoliste und mit einem Termin gleich wie 1.29.2 (braucht Git-Historie)
 node tests/mitteilung.cjs        # ab 1.28.0: Bericht je Mitteilung – Proben über den Laborauftrag, Sperren, Texte und Anlagen je Termin, Eingaben je Mitteilung
 node tests/lagerprobe.cjs        # ab 1.29.0: Proben aus dem Lager – Satz, Labordatum, „mit Probenahme“, Asbestbericht 2. (Vorlagen von LabelKit 5.6.0)
 node tests/kopien-resultkit.mjs  # Beschreibungsvergleich (beschreibungKey/beschreibungWeichtAb) gleich wie ResultKit src/ergebnisse.ts (../resultkit; RESULTKIT_PFLICHT)
@@ -301,6 +310,7 @@ node tests/browser.cjs           # im Browser: öffnen, Vorschau, Einstellungen,
 node tests/mitteilungen-browser.cjs # im Browser: Link, Kacheln, Speichern wie die Projektzentrale, beim Büro, zwei Fenster, 1.27.0 danach (braucht Git-Historie)
 node tests/lagerprobe-browser.cjs # im Browser: Satz in Vorschau und Word (Z1, A1), Projekt ohne Lagerprobe byte-gleich mit 1.28.0 (braucht Git-Historie)
 node tests/fotos-unterordner.cjs # im Browser: Fotos in Unterordnern von „Fotos“ (FotoKit ab 2.7.0) – Vorschau und Word über „Unterordner/Datei“, nur eine Ebene (Playwright)
+node tests/bilddoku-termin-browser.cjs # im Browser: Bilddoku Termin 2 im Unterordner angehakt und im Eintrag, Termin 1 auch, „_…“/tiefere Ordner nicht, Foto dazu → „veraltet“ (Playwright)
 node tests/uebung-browser.cjs   # im Browser: Übungsprojekt – Kennzeile in Vorschau und gespeichertem Word, Dateiname wie immer (Playwright)
 node tests/render-beispiele.cjs <Ordner>   # Beispielberichte als .docx zum Ansehen (nicht in CI)
 ```
