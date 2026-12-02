@@ -98,7 +98,20 @@ fall('Bilddoku „alle Termine“ mit Unterordnern: alle Fotos zählen (aktuell;
   aktuell(wahl('m1', e), ALLE);
   veraltet(wahl('m1', { ...e, bilderAlle: [...e.bilderAlle, { name: `${SUB}/IMG_20260820_2009.jpg` }] }), /neu in „Fotos“: „fotos Ka 20\.08\/IMG_20260820_2009\.jpg“/);
 });
-fall('Byte-gleich mit 1.29.2: Projektzentrale (ohne Fotoliste), ein Termin (auch mit gemerkten Dokus je Termin), Bilddoku ohne Termin', () => {
+/** Projekt A, in dem Termin 2 wieder entfernt wurde (ein Termin; beide Mitteilungen beziehen sich auf Termin 1) */
+function EIN() { const pj = D.pj('A'); delete pj.weitereOrtstermine; pj.weitereMitteilungen = [{ id: 'm1', nr: 1, termine: ['t1'], auftraege: ['a1'] }, { id: 'm2', nr: 2, termine: ['t1'], auftraege: ['a2'] }]; return pj; }
+fall('Von zwei Terminen zurück auf einen (Dokus je Termin gemerkt): alle Fotos zählen zu Termin 1, wie in FotoKit', () => {
+  const ein = EIN();
+  // (a) Doku Termin 1 danach neu erstellt – FotoKit nennt im bestand auch die Unterordner-Fotos: aktuell (bis 1.29.2 „veraltet“)
+  const neu = clone(FK); neu.bilddokus.t1.bestand = [...direkt, ...unter];
+  aktuell(wahl('m1', eingabe({ pj: ein, fk: neu })), DOKU.t1);
+  veraltet(wahl('m1', eingabe({ pj: ein, fk: neu, unter: [...unter, `${SUB}/IMG_20260820_2009.jpg`] })), /neu in „Fotos“: „fotos Ka 20\.08\/IMG_20260820_2009\.jpg“/);
+  veraltet(wahl('m1', eingabe({ pj: ein, fk: neu, unter: unter.slice(0, 3) })), /nicht mehr in „Fotos“/);
+  // (b) alte Doku Termin 1 aus der Zeit mit zwei Terminen (nur die Fotos direkt in „Fotos“): ihr fehlen die Unterordner-Fotos → veraltet
+  //     (bis 1.29.2 „aktuell“, bis FotoKit wieder gespeichert hatte)
+  veraltet(wahl('m1', eingabe({ pj: ein })), /neu in „Fotos“: „fotos Ka 20\.08\//);
+});
+fall('Byte-gleich mit 1.29.2: Projektzentrale (ohne Fotoliste, auch mit nur noch einem Termin), Bilddoku ohne Termin (ein und zwei Termine)', () => {
   const gleich = (e, mt, was) => {
     const pj = e.pj, m = BM.bestimmen({ pj, link: mt, word: [], aufgaben: [] }), l = M.liste(pj, [], []);
     for (const o of [null, { fund: true }]) assert.equal(JSON.stringify(M.bilddokuJeMitteilung(m.m, l, e, A, o)), JSON.stringify(MALT.bilddokuJeMitteilung(m.m, l, e, A, o)), was + (o ? ' (mit Fund)' : ''));
@@ -107,13 +120,14 @@ fall('Byte-gleich mit 1.29.2: Projektzentrale (ohne Fotoliste), ein Termin (auch
   // Projektzentrale: kein „bilder“, kein „bilderAlle“
   const pz = eingabe({ ohneAlle: true }); delete pz.bilder; delete pz.projekt;
   for (const mt of ['m1', 'm2']) gleich(pz, mt, 'Projektzentrale ' + mt);
-  // Projekt mit einem Termin, Dokus je Termin aus früheren zwei Terminen gemerkt (bilddokus.t1 mit Unterordner-Fotos): wie bisher
-  const ein = D.pj('A'); delete ein.weitereOrtstermine; ein.weitereMitteilungen = [{ id: 'm1', nr: 1, termine: ['t1'], auftraege: ['a1'] }, { id: 'm2', nr: 2, termine: ['t1'], auftraege: ['a2'] }];
-  const fk = clone(FK); fk.bilddokus.t1.bestand = [...direkt, ...unter];
-  for (const mt of ['m1', 'm2']) gleich(eingabe({ pj: ein, fk }), mt, 'ein Termin ' + mt);
+  // Projekt mit nur noch einem Termin: die Projektzentrale (ohne Fotoliste) rechnet wie bisher
+  const ein = EIN();
+  const pzEin = eingabe({ pj: ein, ohneAlle: true }); delete pzEin.bilder; delete pzEin.projekt;
+  for (const mt of ['m1', 'm2']) gleich(pzEin, mt, 'Projektzentrale, ein Termin ' + mt);
   // Bilddoku ohne Termin (FotoKit bis 2.6, nur „bilddoku“) mit Unterordnern
   const alt = { app: 'Bildumbenenner', format: 1, version: '2.6.0', projekt: FK.projekt, bilder: {}, bilddoku: { dateien: [DOKU.t1], erstellt: '2026-12-02T18:17:51.034Z', anlage: 'Anlage 2', version: '2.6.0', bestand: direkt }, dokuGeaendert: '2026-12-02T18:17:50.808Z' };
   for (const mt of ['m1', 'm2']) gleich(eingabe({ fk: alt }), mt, 'ohne bilddokus ' + mt);
+  for (const mt of ['m1', 'm2']) gleich(eingabe({ fk: alt, pj: ein }), mt, 'ohne bilddokus, ein Termin ' + mt);   // Projekt, das nie mehrere Termine hatte
   // erkennen() ohne Mitteilungs-Ebene nimmt bilderAlle gar nicht (anlagen.js unverändert)
   assert.equal(fs.readFileSync(path.join(ROOT, 'anlagen.js'), 'utf8'), execFileSync('git', ['-C', ROOT, 'show', ALT_COMMIT + ':anlagen.js'], { encoding: 'utf8' }), 'anlagen.js unverändert');
 });
@@ -123,7 +137,8 @@ fall('bilderJeTermin: Liste genau nach FotoKits Zuordnung', () => {
   assert.deepEqual(M.bilderJeTermin('t1', e, FK).map(f => f.name), [...direkt, DOKU.t1, DOKU.t2], 'Dateien direkt in „Fotos“ nach ordnerTermine[""] (PDFs filtert anlagen.js)');
   assert.equal(M.bilderJeTermin('alle', e, FK).length, e.bilderAlle.length);
   const e1 = eingabe({ ohneAlle: true }); assert.equal(M.bilderJeTermin('t2', e1, FK), e1.bilder, 'ohne bilderAlle: e.bilder');
-  const ein = D.pj('A'); delete ein.weitereOrtstermine; const e2 = eingabe({ pj: ein }); assert.equal(M.bilderJeTermin('t1', e2, FK), e2.bilder, 'ein Termin: e.bilder');
+  const ein = D.pj('A'); delete ein.weitereOrtstermine; const e2 = eingabe({ pj: ein }); assert.deepEqual(M.bilderJeTermin('t1', e2, FK), e2.bilderAlle, 'ein Termin: alle Fotos');
+  const e3 = eingabe({ pj: ein, ohneAlle: true }); assert.equal(M.bilderJeTermin('t1', e3, FK), e3.bilder, 'ein Termin ohne bilderAlle: e.bilder');
   const fk = clone(FK); fk.ordnerTermine = Object.create({ [SUB]: { termin: 't2' } });   // nur eigene Felder zählen
   assert.deepEqual(M.bilderJeTermin('t2', e, fk).map(f => f.name), []);
 });

@@ -256,8 +256,9 @@ Hat die Projektzentrale für ein Projekt **weitere Mitteilungen** angelegt (`_Pr
   in Ordnern, deren Name leer ist oder mit „_“/„.“ beginnt) und nimmt nur die, die FotoKit diesem Termin zugeordnet hat
   (`Mitteilungen.bilderJeTermin`: Unterordner → `ordnerTermine[Ordner]`, direkt in „Fotos“ → `bilder[Datei].termin`, sonst `ordnerTermine[""]`;
   „alle Termine“ → alle Fotos). Foto dieses Termins dazu, weg oder umbenannt → „veraltet“; Foto eines anderen Termins → nicht. Ein Unterordner,
-  der sich nicht lesen lässt, zählt als leer (dann eher „veraltet“). Bis 1.29.2 galt eine solche Doku immer als „veraltet“. Mit einem Termin und
-  ohne `bilddokus` wie bisher; die Projektzentrale (ohne Fotoliste) rechnet unverändert.
+  der sich nicht lesen lässt, zählt als leer (dann eher „veraltet“). Bis 1.29.2 galt eine solche Doku immer als „veraltet“. Hat das Projekt
+  nur noch einen Termin, aber gemerkte Dokus je Termin (früher mehrere Termine), zählen alle Fotos zu Termin 1 – wie in FotoKit. Ohne
+  `bilddokus` (nie mehrere Termine) wie bisher; die Projektzentrale (ohne Fotoliste) rechnet unverändert.
 - **Eingaben je Mitteilung** unter `form.jeMitteilung.<id>` (Datum, Probenahmedatum, Auswahl, Anlagen, Probenehmer, Brand-Texte); projektweit
   bleiben Umfang, Brandort, Referenz und Angaben je Probe. Die 1. Mitteilung schreibt wie bisher oben.
 - **`_BerichtKit.json`:** Einträge in `berichte` zusätzlich mit `mitteilungId` und `titel`; oben nichts Neues, Version bleibt 1 (1.27.0 liest und schreibt weiter).
