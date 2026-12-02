@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # uebung.cjs vergleicht das Word ohne Übung mit BerichtKit 1.29.1 aus der Git-Historie
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -62,6 +64,8 @@ jobs:
         run: node tests/berichtsart.cjs
       - name: Asbestbericht wie festgeschrieben (Beispielberichte)
         run: node tests/asbest-golden.cjs
+      - name: Kennzeile „ÜBUNG – kein echtes Gutachten“ (uebung true; ohne Übung Word byte-gleich mit 1.29.1)
+        run: node tests/uebung.cjs
       - name: ResultKit daneben holen (Bewertung KORROSION-CHLORID in brand.cjs, Leiste v3 und Spektron-Look byte-gleich)
         env:
           ZWEIG: ${{ github.head_ref }}
@@ -130,3 +134,5 @@ jobs:
         run: node tests/mitteilungen-browser.cjs
       - name: Proben aus dem Lager im Browser (Satz in Vorschau und Word; ohne Lagerprobe Word und _BerichtKit.json wie 1.28.0)
         run: node tests/lagerprobe-browser.cjs
+      - name: Übungsprojekt im Browser (Kennzeile „ÜBUNG“ in Vorschau und gespeichertem Word, Dateiname wie immer; ohne Übung keine)
+        run: node tests/uebung-browser.cjs

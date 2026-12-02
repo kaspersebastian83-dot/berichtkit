@@ -74,10 +74,11 @@ function erstellen(D, m, bilder, optionen = {}) {
     adr(''), adr('Sachverständige'), adr('für Schimmelpilzschäden in Innenräumen'),
   ] });
 
-  /* Kennzeilen „ENTWURF – nicht versenden“ (rot) / „Vorläufig …“: auf dem Deckblatt über dem Titel, auf den Folgeseiten
-     in der zweiten Leerzeile des Kopfes – die Seitenaufteilung bleibt gleich. */
+  /* Kennzeilen „ÜBUNG – kein echtes Gutachten“ (rot, ab 1.29.2 nur bei _Projekt.json uebung: true) / „ENTWURF – nicht versenden“ (rot)
+     / „Vorläufig …“: auf dem Deckblatt über dem Titel, auf den Folgeseiten in der zweiten Leerzeile des Kopfes – die Seitenaufteilung
+     bleibt gleich (alle drei zusammen brechen im Kopf in eine zweite Zeile um; der Kopf endet trotzdem weit über dem Textbeginn). */
   const kennRuns = (o = {}) => (m.kennzeilen || []).flatMap((k, i) => [...(i ? [t('  ·  ', o)] : []),
-    t(k.text, { bold: true, ...(k.art === 'entwurf' ? { color: 'C00000' } : {}), ...o })]);
+    t(k.text, { bold: true, ...(k.art === 'entwurf' || k.art === 'uebung' ? { color: 'C00000' } : {}), ...o })]);
 
   /* Kopf Folgeseiten – Lücken hier ohne Kommentar: Einen Kommentar-Verweis in der Kopfzeile kann LibreOffice nicht laden
      („source file could not be loaded“), und Word bietet Kommentare im Kopf gar nicht an. Jede Lücke des Kopfes (Titel, Betreff,
