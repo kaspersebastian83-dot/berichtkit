@@ -574,7 +574,6 @@ function fotoListeBauen() {
    (Prüfsumme). Neu gelesen beim Öffnen, wenn das Fenster wieder in den Vordergrund kommt (z. B. nach FotoKit) und vor dem Speichern. */
 const PLAN_KOPIE = / \((vorher|Wiederherstellung|Speicherkandidat|Kopie)\b[^)]*\)\.probenplan$/i;   // wie mosaik-leiste.js
 /** Nur die Namen der Dateien direkt im Ordner (Fotos für den Bilddoku-Stand, o15 – ohne Dateien zu öffnen) */
-async function namenIn(dir) { const out = []; try { for await (const h of dir.values()) if (h.kind === 'file') out.push({ name: h.name }); } catch (e) { return null; } return out; }
 /** 1.29.3 (Fehler 4a): Fotos wie FotoKit 2.7 sie liest – direkt in „Fotos“ („Datei“) und genau eine Ebene darunter („Ordner/Datei“);
     Ordner, deren Name leer ist oder mit „_“ oder „.“ beginnt, nicht; im Unterordner keine Hilfsdateien von FotoKit („umb-tmp_“, „~umb_“).
     Nur für den Stand einer Bilddoku je Termin (mitteilungen.js bilderJeTermin). Ein Unterordner, der sich nicht lesen lässt, fehlt –
@@ -606,9 +605,9 @@ async function anlagenLesen() {
   const dir = S.dir; if (!dir) return;
   const lauf = S.anlagenLauf = (S.anlagenLauf || 0) + 1;
   const [fo, pl, mi] = await Promise.all(['Fotos', 'Pläne', 'Mitteilungen'].map(n => SO.unter(dir, [n]).catch(() => null)));
-  const fotos = await dateienIn(fo, /\.pdf$/i), bilder = fo ? await namenIn(fo) : null, plaene = await dateienIn(pl, /\.pdf$/i), mitteilungen = await dateienIn(mi, /\.(docx?|pdf)$/i);
-  // 1.29.3 (4a): mit Mitteilungs-Ebene auch die Fotos in Unterordnern – eine Bilddoku je Termin wird mit den Fotos dieses Termins verglichen
-  const bilderAlle = S.mt && fo ? await namenMitUnterordnern(fo) : null;
+  // 1.29.3 (4a): „Fotos“ einmal lesen, mit Unterordnern (bilderAlle, für die Bilddoku je Termin); bilder = nur die Dateien direkt in „Fotos“ wie bisher
+  const bilderAlle = fo ? await namenMitUnterordnern(fo) : null, bilder = bilderAlle && bilderAlle.filter(f => !f.name.includes('/'));
+  const fotos = await dateienIn(fo, /\.pdf$/i), plaene = await dateienIn(pl, /\.pdf$/i), mitteilungen = await dateienIn(mi, /\.(docx?|pdf)$/i);
   let protokoll = null;
   const op = await SO.ort(dir, 'anlagenProtokoll').catch(() => ({}));
   if (op.dir) try { protokoll = await (await (await op.dir.getFileHandle('_Anlagen-Protokoll.txt')).getFile()).text(); } catch (e) { /* ohne Protokoll */ }
