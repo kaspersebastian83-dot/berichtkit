@@ -58,6 +58,8 @@ jobs:
           MITTEILUNGEN_PFLICHT: '1'
       - name: Bericht je Mitteilung (Proben über den Laborauftrag, Texte und Anlagen je Termin, Eingaben je Mitteilung)
         run: node tests/mitteilung.cjs
+      - name: Bilddoku je Termin mit Fotos im Unterordner (nur die Fotos dieses Termins; ohne Fotoliste und mit einem Termin wie 1.29.2)
+        run: node tests/bilddoku-termin.cjs
       - name: Proben aus dem Lager (Satz, Labordatum, „mit Probenahme“, Asbestbericht 2.; Vorlagen von LabelKit 5.6.0)
         run: node tests/lagerprobe.cjs
       - name: Berichtsart, gemeinsame Bausteine, Word-Tabellen und Unterüberschriften
@@ -132,6 +134,8 @@ jobs:
         run: node tests/fotos-unterordner.cjs
       - name: Bericht je Mitteilung im Browser (Link, Kacheln, Speichern wie die Projektzentrale, beim Büro, zwei Fenster, 1.27.0 danach, ein Termin wie 1.27.0)
         run: node tests/mitteilungen-browser.cjs
+      - name: Bilddoku je Termin im Browser (Termin 2 im Unterordner angehakt und im Eintrag, Termin 1 auch, Foto dazu → veraltet)
+        run: node tests/bilddoku-termin-browser.cjs
       - name: Proben aus dem Lager im Browser (Satz in Vorschau und Word; ohne Lagerprobe Word und _BerichtKit.json wie 1.28.0)
         run: node tests/lagerprobe-browser.cjs
       - name: Übungsprojekt im Browser (Kennzeile „ÜBUNG“ in Vorschau und gespeichertem Word, Dateiname wie immer; ohne Übung keine)
