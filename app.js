@@ -5,7 +5,7 @@
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
 const APP_VERSION = '1.29.4';
-const APP_DATE = '02.12.2026';
+const APP_DATE = '04.12.2026';
 const CHANGELOG = [
   ['1.29.4', '04.12.2026', 'Bei mehreren Mitteilungen heißt der Zustand einer Mitteilung, deren Word-Datei da, aber noch nicht beim Büro ist, jetzt „noch nicht übergeben“ statt „Entwurf“ – so wird er nicht mit der Kopfzeile „ENTWURF – nicht versenden“ verwechselt. Liegen für eine Mitteilung nur Entwürfe in „Mitteilungen“ (z. B. „…_ENTWURF.docx“), steht dort „nur Entwurf (nicht versenden)“. Gemeinsamer Baustein mit der Projektzentrale (1.63.2); sonst unverändert.'],
   ['1.29.3', '02.12.2026', 'Bilddokumentation je Ortstermin richtig erkannt: Lagen die Fotos eines weiteren Ortstermins in einem Unterordner von „Fotos“ (z. B. „fotos Ka 20.08“), galt dessen Bilddokumentation hier immer als „veraltet“ – sie war im Bericht der 2. Mitteilung nicht angehakt und fehlte damit auch in der Übergabe ans Büro. Jetzt vergleicht BerichtKit die Bilddokumentation eines Termins nur mit den Fotos dieses Termins, so wie FotoKit sie zugeordnet hat (auch aus Unterordnern). „Veraltet“ meldet BerichtKit weiter, wenn bei den Fotos dieses Termins seit der PDF eins dazugekommen, weggefallen oder umbenannt ist; Fotos eines anderen Termins zählen nicht mehr. Das gilt auch, wenn ein Projekt von mehreren Ortsterminen wieder auf einen zurückgeht: dann zählen wie in FotoKit alle Fotos zu Termin 1. Projekte, die immer nur einen Ortstermin hatten, und Bilddokumentationen ohne Termin: alles wie bisher.'],
