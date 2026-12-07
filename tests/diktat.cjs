@@ -40,6 +40,15 @@ assert.equal(r.text, 'Die Küche war stark verrußt.\n1. Decke\nDas Datum ist [D
 assert.deepEqual(r.entfernt, []); assert.equal(r.geaendert, false);
 // Gutachten-Sätze, die wie eine Begrüßung/ein Angebot anfangen, bleiben (kein „:“/„!“ am Ende, nur ein Absatz)
 assert.equal(D.aufraeumen('Natürlich belüftete Räume waren nicht betroffen.\nKlar erkennbar war die Brandausbreitung.').text, 'Natürlich belüftete Räume waren nicht betroffen.\nKlar erkennbar war die Brandausbreitung.');
+// Review #47: „Wenn sie …“/„Falls sie …“ (sie = Flächen) ist eine Anweisung, kein Angebot; Überschrift mit Ortsangabe bleibt
+assert.equal(D.aufraeumen('Die Wandflächen sind zu trocknen.\n\nWenn sie trocken sind, können sie neu beschichtet werden.').text, 'Die Wandflächen sind zu trocknen.\nWenn sie trocken sind, können sie neu beschichtet werden.');
+assert.equal(D.aufraeumen('Die Decke ist zu prüfen.\n\nFalls sie beschädigt ist, ist sie rückzubauen.').text, 'Die Decke ist zu prüfen.\nFalls sie beschädigt ist, ist sie rückzubauen.');
+assert.equal(D.vonChatGPT('Die Wandflächen sind zu trocknen.\n\nWenn sie trocken sind, können sie neu beschichtet werden.'), false);
+assert.equal(D.aufraeumen('## Schadenbild im Obergeschoss\nDie Wände sind stark verrußt.').text, '## Schadenbild im Obergeschoss\nDie Wände sind stark verrußt.');
+assert.equal(D.vonChatGPT('## Schadenbild im Obergeschoss\nDie Wände sind stark verrußt.'), false);
+assert.equal(D.aufraeumen('# 5.1 Brandlast und Schadenbild\nText.').text, 'Text.', 'nummerierter Abschnittstitel fällt weg');
+assert.equal(D.aufraeumen('**Schadenbild:**\nText.').text, 'Text.', 'fetter Abschnittstitel fällt weg');
+assert.equal(D.aufraeumen('Text.\n\nWenn Sie möchten, ergänze ich die Maßnahmen.').text, 'Text.', 'Angebot mit „Sie“ fällt weg');
 assert.equal(D.aufraeumen('Wenn die Decke rückgebaut wird, ist der Raum frei.').text, 'Wenn die Decke rückgebaut wird, ist der Raum frei.', 'einziger Absatz bleibt');
 // Text aus einem anderen BerichtKit-Feld (## , - , **fett**) ist kein ChatGPT-Text – Strg+V lässt ihn, wie er ist
 assert.equal(D.vonChatGPT('## Küche\n- Rückbau der Deckenverkleidung\n**Flur:** Feinreinigung'), false);

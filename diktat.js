@@ -10,10 +10,12 @@
 'use strict';
 /** Erste Zeile einer Antwort, die nur begrüßt („Gerne! Hier ist …:“) – nur mit „:“ oder „!“ am Ende und kurz */
 const VORNE = /^(gerne|gern|klar|natürlich|selbstverständlich|okay|ok|super|alles klar|sehr gern|hier (ist|sind|kommt|kommen|der|die|das|dein|deine|ihr|ihre|nun|jetzt))\b/i;
-/** Letzter Absatz einer Antwort, der nur etwas anbietet („Wenn du möchtest, …“, „Soll ich …?“) – im Gutachten steht nie „du“ */
-const HINTEN = /^(wenn du|wenn sie|wenn gewünscht|möchtest du|möchten sie|willst du|soll ich|sollen wir|falls du|falls sie|falls gewünscht|sag (mir )?(gern |gerne )?bescheid|gib (mir )?bescheid|lass mich wissen|lassen sie mich wissen|ich kann (dir |ihnen )?|brauchst du|benötigst du|benötigen sie)/i;
-/** Überschrift, die nur den Abschnitt (oder das Diktat) nennt – das Feld hat seinen Titel schon */
-const ABSCHNITT = /(schadenbild|schadensbild|brandlast|sanierung|schlussfolgerung|zusammenfassung|arbeitsschutz|befund|zusatz|diktat|gutachten|bericht|schadenbeschreibung|beschreibung des schadens)/i;
+/** Letzter Absatz einer Antwort, der nur etwas anbietet („Wenn du möchtest, …“, „Soll ich …?“) – nur mit „du“/„Sie“ (groß) und einem
+    Wunsch-Verb; „Wenn sie trocken sind, …“ (sie = die Flächen) bleibt */
+const HINTEN = /^(?:(?:[Ww]enn|[Ff]alls) (?:du|Sie) (?:möchtest|möchten|willst|wollen|magst|mögen|es (?:wünschst|wünschen)|noch|weitere)|(?:[Ww]enn|[Ff]alls) gewünscht|[Mm]öchtest du|[Mm]öchten Sie|[Ww]illst du|[Ss]oll ich|[Ss]ollen wir|[Ss]ag(?: mir)?(?: gern| gerne)? Bescheid|[Gg]ib(?: mir)? Bescheid|[Ll]ass mich wissen|[Ll]assen Sie mich wissen|[Ii]ch kann (?:dir|Ihnen) |[Bb]rauchst du|[Bb]enötigst du|[Bb]enötigen Sie)/;
+/** Überschrift, die nur den Abschnitt (oder das Diktat) nennt – das Feld hat seinen Titel schon. Nur der ganze Titel: „Schadenbild im
+    Obergeschoss“ bleibt (Ortsangabe) */
+const ABSCHNITT = /^(?:\d+(?:\.\d+)*\.?\s*)?(?:brandlast und schadenbild|brandlast und schadensbild|schadenbild|schadensbild|brandlast|schadenbeschreibung|beschreibung des schadens|sanierungsmaßnahmen|sanierungsvorschlag|sanierung|schlussfolgerungen?|zusammenfassung(?: (?:der )?sanierungsmaßnahmen)?|zusatz|arbeitsschutz(?:maßnahmen)?|befund|diktat|gutachtentext|berichtstext|text)$/i;
 const ZEICHEN_WEG = /[\u200B-\u200D\u2060\uFEFF\uFE0F]/g;
 const EMOJI = /\p{Extended_Pictographic}/gu;
 
@@ -75,7 +77,7 @@ function aufraeumen(roh) {
   if (e && e.art === 'p' && e.text.length <= 160 && VORNE.test(e.text) && /[:!]$/.test(e.text)) { entfernt.push(`Einleitung „${kurz(e.text)}“`); z.splice(z.indexOf(e), 1); }
   // Überschrift, die nur den Abschnitt nennt (auch „Brandlast und Schadenbild:“ als eigene Zeile)
   e = inhalt()[0];
-  if (e && (e.art === 'titel' || (e.art === 'p' && /:$/.test(e.text) && e.text.length <= 60)) && ABSCHNITT.test(e.text) && e.text.length <= 80) {
+  if (e && (e.art === 'titel' || (e.art === 'p' && /:$/.test(e.text) && e.text.length <= 60)) && ABSCHNITT.test(ohneFett(e.text).replace(/\s*:$/, '').trim())) {
     entfernt.push(`Überschrift „${kurz(ohneFett(e.text).replace(/:$/, ''))}“`); z.splice(z.indexOf(e), 1);
   }
   // Angebot am Ende: letzter Absatz (bis zur Leerzeile davor), wenn seine erste Zeile so beginnt
