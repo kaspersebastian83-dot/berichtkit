@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.30.0';
+const APP_VERSION = '1.30.1';
 const APP_DATE = '07.12.2026';
 const CHANGELOG = [
+  ['1.30.1', '07.12.2026', 'Diktat einfügen sicherer: Strg+V in einem Textfeld fügt wieder genau das ein, was kopiert wurde – aufgeräumt wird nur noch über „Diktat einfügen …“ mit Vorschau. Ein Größerzeichen am Zeilenanfang bleibt jetzt immer stehen: Aus „> 100 µg/m²“ wurde bisher „100 µg/m²“, weil es wie ein Zitatzeichen von ChatGPT aussah – das hätte den Befund verändert. Ebenso bleibt ein „+“ am Zeilenanfang (z. B. „+ 5 °C“) und wird keine Aufzählung mehr.'],
   ['1.30.0', '07.12.2026', 'Diktat einfügen: Unter jedem Textfeld des Brandberichts (5.1 Brandlast und Schadenbild, 6., 7. Zusatz, 8.) steht „Diktat einfügen …“. Vor Ort in ChatGPT diktiert, dort „Kopieren“ – hier holt der Knopf den Text aus der Zwischenablage und zeigt links den Text wie kopiert, rechts so, wie er ins Feld kommt. Aufgeräumt wird das Markdown von ChatGPT: Rauten-Überschriften und ganze fette Zeilen werden kursive Zwischentitel („## …“), Sternchen und Punkte werden Aufzählungen („- …“), Sternchen für fett/kursiv, Trennlinien, Links und Emojis fallen weg; die Begrüßung („Gerne! Hier ist …:“), das Angebot am Ende („Wenn du möchtest …“) und eine Überschrift, die nur den Abschnitt nennt, ebenso. Absätze und [Lücken] bleiben. In 5.1 ersetzt das Diktat die Vorbelegung „Der Brand ereignete sich “ (beginnt es klein, z. B. „am 12.11. …“, geht es dahinter weiter); steht schon eigener Text im Feld, wählt man „Unten anhängen“ oder „Feld ersetzen“. Lässt der Browser die Zwischenablage nicht lesen (z. B. am Terminalserver), bleibt links ein leeres Feld zum Einfügen mit Strg+V. Auch Strg+V direkt im Textfeld räumt einen Text von ChatGPT so auf (Strg+Z nimmt es zurück). Bericht, Speichern und Dateien unverändert.'],
   ['1.29.4', '04.12.2026', 'Bei mehreren Mitteilungen heißt der Zustand einer Mitteilung, deren Word-Datei da, aber noch nicht beim Büro ist, jetzt „noch nicht übergeben“ statt „Entwurf“ – so wird er nicht mit der Kopfzeile „ENTWURF – nicht versenden“ verwechselt. Liegen für eine Mitteilung nur Entwürfe in „Mitteilungen“ (z. B. „…_ENTWURF.docx“), steht dort „nur Entwurf (nicht versenden)“. Gemeinsamer Baustein mit der Projektzentrale (1.63.2); sonst unverändert.'],
   ['1.29.3', '02.12.2026', 'Bilddokumentation je Ortstermin richtig erkannt: Lagen die Fotos eines weiteren Ortstermins in einem Unterordner von „Fotos“ (z. B. „fotos Ka 20.08“), galt dessen Bilddokumentation hier immer als „veraltet“ – sie war im Bericht der 2. Mitteilung nicht angehakt und fehlte damit auch in der Übergabe ans Büro. Jetzt vergleicht BerichtKit die Bilddokumentation eines Termins nur mit den Fotos dieses Termins, so wie FotoKit sie zugeordnet hat (auch aus Unterordnern). „Veraltet“ meldet BerichtKit weiter, wenn bei den Fotos dieses Termins seit der PDF eins dazugekommen, weggefallen oder umbenannt ist; Fotos eines anderen Termins zählen nicht mehr. Das gilt auch, wenn ein Projekt von mehreren Ortsterminen wieder auf einen zurückgeht: dann zählen wie in FotoKit alle Fotos zu Termin 1. Projekte, die immer nur einen Ortstermin hatten, und Bilddokumentationen ohne Termin: alles wie bisher.'],
@@ -1898,21 +1899,9 @@ function verbinden() {
     sel.value = ''; if (!datei || !ta || !feld) return;
     setzeBrand({ [feld]: abbEinfuegen(ta, datei) }); ta.focus();
   }; });
-  // ab 1.30.0: Diktat aus ChatGPT – „Diktat einfügen …“ unter dem Feld holt die Zwischenablage (sonst Einfügefeld im Dialog) …
+  // ab 1.30.0: Diktat aus ChatGPT – „Diktat einfügen …“ unter dem Feld holt die Zwischenablage (sonst Einfügefeld im Dialog).
+  // Strg+V im Feld fügt ab 1.30.1 unverändert ein (vorher aufgeräumt – aus „> 100 µg/m²“ wurde unbemerkt „100 µg/m²“)
   document.querySelectorAll('button.diktat-knopf').forEach(b => { b.onclick = () => diktatEinfuegen(b.dataset.fuer, setzeBrand); });
-  // … und Strg+V direkt im Feld räumt auf, wenn der Text nach ChatGPT aussieht (Strg+Z nimmt es wie jedes Einfügen zurück)
-  for (const [id] of BRAND_TEXTE) $(id).addEventListener('paste', e => {
-    const roh = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
-    if (!roh || !Diktat.vonChatGPT(roh)) return;
-    const r = Diktat.aufraeumen(roh), ta = e.target, vb = diktatVorbelegung(id); if (!r.text) return;
-    e.preventDefault();
-    let neu = r.text;
-    if (vb && ta.value.trim() && Diktat.nurVorbelegung(ta.value, vb)) { neu = Diktat.einsetzen(ta.value, r.text, { vorbelegung: vb }); ta.select(); }   // nicht hinter „Der Brand ereignete sich “ doppelt
-    if (!(document.execCommand && document.execCommand('insertText', false, neu))) {
-      ta.setRangeText(neu, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    statusFest(esc('Eingefügter Text aufgeräumt (Markdown von ChatGPT entfernt' + (r.entfernt.length ? '; weggelassen: ' + r.entfernt.join('; ') : '') + ') – bitte gegenlesen.'));
-  });
   $('probenListe').addEventListener('change', e => {
     const el = e.target, art = el.dataset.art, l = el.dataset.l; if (!art) return;
     const map = S.form[art] = { ...(S.form[art] || {}) };

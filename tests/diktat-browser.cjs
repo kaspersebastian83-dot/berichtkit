@@ -1,6 +1,6 @@
 // Diktat einfügen im Browser (ab 1.30.0): Knopf unter 5.1 holt die Zwischenablage, Dialog zeigt den aufgeräumten Text, „Einfügen“
 // ersetzt die Vorbelegung, „Unten anhängen“/„Feld ersetzen“ bei eigenem Text, gesperrte Zwischenablage → Einfügefeld im Dialog,
-// Strg+V im Feld räumt ChatGPT-Text auf (anderer Text bleibt). Erfundene Daten im privaten Dateisystem des Browsers (OPFS).
+// Strg+V im Feld fügt unverändert ein (ab 1.30.1), „> 100 µg/m²“ bleibt auch im Dialog. Erfundene Daten im privaten Dateisystem des Browsers (OPFS).
 // node tests/diktat-browser.cjs   (Playwright wie die anderen Browser-Tests); DIKTAT_BILD=<datei.png> legt ein Bild des Dialogs ab
 const assert = require('node:assert/strict'), http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require('playwright');
@@ -118,18 +118,27 @@ const SAUBER = 'Der Brand ereignete sich am 12.11.2026 in der Küche.\n## Küche
     assert.equal(await page.evaluate(() => S.form.brand.zusatz), '## Hinweis\nAchtung: TRGS 524 beachten.');
     ok('Zwischenablage gesperrt: Hinweis, Fokus im Einfügefeld, Strg+V-Text aufgeräumt ins Feld (7. Zusatz)');
 
-    // ---------- 4: Strg+V direkt im Feld ----------
-    const einfuegen = (id, text) => page.evaluate(([id, text]) => { const ta = document.getElementById(id); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
-      const dt = new DataTransfer(); dt.setData('text/plain', text); const e = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true });
-      ta.dispatchEvent(e); return e.defaultPrevented; }, [id, text]);
-    await page.evaluate(() => { const ta = document.getElementById('fbSchadenbild'); ta.value = 'Der Brand ereignete sich '; ta.dispatchEvent(new Event('input', { bubbles: true })); });
-    assert.equal(await einfuegen('fbSchadenbild', CHAT), true);
-    assert.equal(await feld('fbSchadenbild'), SAUBER, 'Strg+V: aufgeräumt, Vorbelegung nicht doppelt');
-    assert.equal(await page.evaluate(() => S.form.brand.schadenbild), SAUBER);
-    assert.match(await page.evaluate(() => document.getElementById('status').textContent), /Eingefügter Text aufgeräumt/);
-    assert.equal(await einfuegen('fbSchadenbild', '## Flur\n- Feinreinigung'), false, 'BerichtKit-Schreibweise: Browser fügt selbst ein');
-    assert.equal(await feld('fbSchadenbild'), SAUBER, '(synthetisches Einfügen ohne Aufräumen fügt nichts ein)');
-    ok('Strg+V im Feld: ChatGPT-Text aufgeräumt (Vorbelegung ersetzt), anderer Text bleibt dem Browser');
+    // ---------- 4: Rückmeldung zu #47 – „> 100 µg/m²“ bleibt im Dialog, Strg+V im Feld fügt unverändert ein ----------
+    const GROESSER = '> 100 µg/m² PAK an der Decke\n* > 10 µg/cm² Chlorid im Flur';
+    await page.evaluate(() => { navigator.clipboard.readText = Clipboard.prototype.readText.bind(navigator.clipboard); });
+    await zwischenablage(GROESSER);
+    await page.click('button.diktat-knopf[data-fuer="fbZusatz"]'); await page.waitForFunction(() => document.getElementById('dlgDiktat').open);
+    d = await dialog(); assert.equal(d.roh, GROESSER); assert.equal(d.ergebnis, '> 100 µg/m² PAK an der Decke\n- > 10 µg/cm² Chlorid im Flur', 'Größerzeichen bleibt im Dialog');
+    await page.click('#dkErsetzen'); await page.waitForFunction(() => !document.getElementById('dlgDiktat').open);
+    await warteFeld('fbZusatz', '> 100 µg/m² PAK an der Decke\n- > 10 µg/cm² Chlorid im Flur');
+    // echtes Strg+V aus der Zwischenablage: genau der kopierte Text, auch mit Markdown
+    const KOPIE = '> 100 µg/m²\n**fett** und # Raute\n* Stern';
+    await zwischenablage(KOPIE);
+    await page.evaluate(() => { const ta = document.getElementById('fbSanGebaeude'); ta.closest('[hidden]') && ta.closest('[hidden]').removeAttribute('hidden'); ta.value = ''; ta.focus(); });
+    await page.keyboard.press('Control+V');
+    await warteFeld('fbSanGebaeude', KOPIE);
+    assert.equal(await page.evaluate(() => S.form.brand.sanGebaeude), KOPIE, 'unverändert gemerkt');
+    // auch ein Einfügen-Ereignis wird nicht abgefangen
+    const abgefangen = await page.evaluate(t => { const ta = document.getElementById('fbSchadenbild'); ta.focus();
+      const dt = new DataTransfer(); dt.setData('text/plain', t); const e = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true });
+      ta.dispatchEvent(e); return e.defaultPrevented; }, CHAT);
+    assert.equal(abgefangen, false);
+    ok('„> 100 µg/m²“ bleibt im Dialog; Strg+V im Feld fügt genau den kopierten Text ein (kein Aufräumen)');
 
     assert.deepEqual(fehler, [], 'keine Skriptfehler');
     console.log(`\n${n} Prüfungen bestanden.`);
