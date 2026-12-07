@@ -142,5 +142,5 @@ jobs:
         run: node tests/lagerprobe-browser.cjs
       - name: Übungsprojekt im Browser (Kennzeile „ÜBUNG“ in Vorschau und gespeichertem Word, Dateiname wie immer; ohne Übung keine)
         run: node tests/uebung-browser.cjs
-      - name: Diktat einfügen im Browser (Zwischenablage, Dialog, Anhängen/Ersetzen, gesperrte Zwischenablage, Strg+V im Feld)
+      - name: Diktat einfügen im Browser (Zwischenablage, Dialog, Anhängen/Ersetzen, gesperrte Zwischenablage, Strg+V im Feld unverändert)
         run: node tests/diktat-browser.cjs

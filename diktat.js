@@ -1,9 +1,11 @@
 /* BerichtKit – Diktat einfügen (ab 1.30.0): Text aus ChatGPT (oder einer anderen Diktat-App) für die Freitextfelder des
    Brandberichts aufräumen – ohne Browserteile, in Node testbar (globalThis.Diktat).
    aufraeumen(): Markdown in die Schreibweise der Freitextfelder übersetzen – „# Titel“ und eine ganze fette Zeile → „## Titel“
-   (kursiver Zwischentitel), „* “ / „• “ / „+ “ → „- “ (Aufzählung), *kursiv*, `code`, [Link](url), Trennlinien, Zitatzeichen und
-   Emojis weg, ebenso **fett** im Fließtext (ChatGPT setzt Daten und Begriffe fett, im Gutachten nicht üblich); [Lücke] bleibt. Die Begrüßung am Anfang („Gerne! Hier ist der Text …:“), das Angebot am Ende („Wenn du
+   (kursiver Zwischentitel), „* “ / „• “ → „- “ (Aufzählung), *kursiv*, **fett** im Fließtext (ChatGPT setzt Daten und Begriffe fett,
+   im Gutachten nicht üblich), `code`, [Link](url), Trennlinien und Emojis weg; [Lücke] bleibt, Vergleichszeichen (> < ≥ ≤ +) bleiben
+   immer. Die Begrüßung am Anfang („Gerne! Hier ist der Text …:“), das Angebot am Ende („Wenn du
    möchtest, …“) und eine Überschrift, die nur den Abschnitt nennt („Brandlast und Schadenbild“), fallen weg. Jede Zeile bleibt ein Absatz.
+   Nur über „Diktat einfügen …“ mit Vorschau – Strg+V im Feld fügt ab 1.30.1 unverändert ein.
    einsetzen(): Text ins Feld – leeres Feld oder nur die Vorbelegung („Der Brand ereignete sich “) wird ersetzt (beginnt das Diktat
    klein, z. B. „am 12.11. …“, geht es hinter der Vorbelegung weiter), sonst anhängen oder ersetzen. */
 (function (root) {
@@ -40,12 +42,11 @@ function zeile(roh) {
   let t = roh.replace(/\t/g, ' ').trim();
   if (!t) return { art: 'leer' };
   if (/^([-*_=]\s*){3,}$/.test(t) || /^(```|~~~)/.test(t)) return { art: 'weg', roh };   // Trennlinie, Code-Zaun
-  t = t.replace(/^(>\s?)+/, '').trim();                                                 // Zitat
-  if (!t) return { art: 'leer' };
+  // „>“ am Zeilenanfang bleibt immer: „> 100 µg/m²“ ist ein Vergleich, kein Markdown-Zitat (Rückmeldung zu #47); ebenso <, ≥, ≤, +
   let m = /^#{1,6}\s*(.*?)\s*#*$/.exec(t);
   if (m) { const x = ohneFett(inline(m[1])).replace(/\s*:$/, ''); return x ? { art: 'titel', text: x, roh } : { art: 'weg', roh }; }
   // Aufzählung (auch eingerückt, auch Aufgabenhaken „- [ ] “) – Bindestrich/Gedankenstrich/Punkte, nicht „**fett**“
-  m = /^(?:[-–+•·▪◦●○■□➤►→]|\*(?!\*))\s+(?:\[[ xX]\]\s+)?(.*)$/.exec(t);
+  m = /^(?:[-–•·▪◦●○■□➤►→]|\*(?!\*))\s+(?:\[[ xX]\]\s+)?(.*)$/.exec(t);
   if (m) { const x = ohneFett(inline(m[1])); return x ? { art: 'li', text: x, roh } : { art: 'weg', roh }; }
   // ganze Zeile fett („**Küche**“, „**Küche:**“, „__Küche__“) → Zwischentitel, aber nur kurz und ohne Satzende
   m = /^(?:\*\*|__)(.+?)(?:\*\*|__)\s*:?\s*$/.exec(t);
@@ -56,15 +57,6 @@ function zeile(roh) {
   return x ? { art: 'p', text: x, roh } : { art: 'weg', roh };
 }
 const kurz = t => (t.length > 70 ? t.slice(0, 67) + '…' : t);
-
-/** Sieht ein eingefügter Text nach ChatGPT aus? (Markdown, das die Freitextfelder anders oder gar nicht kennen, oder Begrüßung/Angebot)
-    – nur dann räumt das Einfügen mit Strg+V auf; ein Text aus einem anderen BerichtKit-Feld (mit „## “, „- “, **fett**) bleibt, wie er ist */
-const MARKDOWN = /^[ \t]*(#\s|#{3,6}\s|[*•+]\s|>\s?\S|([-*_]\s*){3,}$|```)|\*\*\*|__\S|\]\(https?:/m;
-function vonChatGPT(roh) {
-  const t = String(roh == null ? '' : roh);
-  if (MARKDOWN.test(t)) return true;
-  const r = aufraeumen(t); return r.entfernt.length > 0;
-}
 
 /** Diktat-Text aufräumen → { text, entfernt: [Beschreibung …], geaendert } */
 function aufraeumen(roh) {
@@ -109,7 +101,7 @@ function einsetzen(alt, neu, o = {}) {
   return a.replace(/\s+$/, '') + '\n' + n;
 }
 
-const API = { VERSION: 1, aufraeumen, einsetzen, nurVorbelegung, vonChatGPT };
+const API = { VERSION: 1, aufraeumen, einsetzen, nurVorbelegung };
 if (typeof module === 'object' && module.exports) module.exports = API;
 root.Diktat = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
