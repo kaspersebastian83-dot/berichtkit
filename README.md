@@ -208,6 +208,7 @@ Aufbau (ab 1.10.0, Vorbereitung für weitere Berichtsarten):
 | `bericht-brand.js` | Berichtsart `brand` (Doc „Textbausteine Brand-Sanierungsvorschlag“ + Entscheidungen aus fünf echten Mitteilungen) – ab 1.12.0 das Gerüst: Deckblatt („Schaden vom:“ / „Brandschaden“), Kopf, 1. Veranlassung, 2. Aufgabenstellung, 3. Ortsbesichtigung, 4. Probenahme (ab 1.13.0 mit Chlorid-Material/-Bohrmehl und weiteren Proben aus LabelKit „Sonstige“), 7. Arbeitsschutzmaßnahmen, Unterschriften, Anlagen; ab 1.13.0 5. Befund: 5.2 Chlorid, 5.3 PAK, 5.4 KMF, 5.5 Asbest, 5.6 Brandgeruch (ab 1.23.0 mit Tabelle der Einzelbewertungen, ab 1.25.0 ohne Anlage), 5.7 weitere Untersuchungen (nur, was es gibt; Spanne, Zähl-Absatz, höchster Wert, < BG, Referenzprobe/Freimessung, Ergebnistabellen hinter dem Haken, Asbest-Tabelle immer); ab 1.14.0 Freitext: 5.1 Brandlast und Schadenbild, 6. Sanierungsmaßnahmen (Einleitungssatz, 6.1–6.3 nach den Umfang-Haken) bzw. Schlussfolgerungen, 7. Bereich/zweiter Bereich mit eigenem GB/Zusatz, 8. Zusammenfassung („Bereich: Maßnahme“), Asbest-/KMF-Fotos in 4. wie im Asbestbericht. Eigene Angaben der Brand-Seite stehen in `form.brand` (in `_BerichtKit.json` unter `brand`, feldweise gemerkt) |
 | `bericht-bewertung.js` | ab 1.13.0: Einordnung der Laborwerte für 5.2/5.3 – Zahlen lesen, BG/n. n., KORROSION-CHLORID v1 (5–10 µg/cm², Einheit umgerechnet) und VdS-Faktor Σ16 EPA-PAK **aus ResultKit `bewertung.ts`/`uebersicht.ts`**, Rolle Referenzprobe/Freimessung aus dem Datenarchiv der Projektzentrale, Anhang B (VDI 3866 Blatt 5) aus `nwg` – dort ändern, hier nachziehen (`tests/brand.cjs` vergleicht die Tabellen, wenn `../resultkit` daneben liegt, und `rolleAuto` mit `../projektzentrale` – in CI Pflicht) |
 | `bericht-luecken.js` | je Berichtsart: welche Lücke welches Formularfeld füllt (Zähler, Sprung, gelbe Umrandung) bzw. wo sie sonst zu füllen ist |
+| `diktat.js` | ab 1.30.0: „Diktat einfügen …“ – Text aus ChatGPT für die Freitextfelder aufräumen (`aufraeumen`: Markdown → Freitext-Schreibweise, Begrüßung/Angebot/Abschnittsüberschrift weg), ins Feld setzen (`einsetzen`: Vorbelegung 5.1 ersetzen oder fortsetzen, anhängen, ersetzen), `vonChatGPT` für Strg+V im Feld; ohne Browserteile (Node-Test `tests/diktat.cjs`) |
 
 Berichtsart aus der Projektzentrale: `#projekt=<Ordner>&art=asbest|brand`. Eine Berichtsart, die noch nicht bereit ist, zeigt
 „kommt bald“ mit Knopf „Asbestbericht öffnen“ – nie einen Bericht der falschen Art; hat sie schon ein Modul (Brand), daneben
@@ -229,6 +230,13 @@ aus FotoKit; eigene mit `[Abb: Datei | Text]`) · `**fett**` · `[Großbuchstabe
 „8. Zusammenfassung“ ist jede Zeile ein Aufzählungspunkt, „Bereich: Maßnahme“ setzt den Bereich fett. Abbildungen laufen durch den ganzen
 Bericht (erst die Asbest-/KMF-Fotos in 4., dann 5.1, 6., 7., 8.). Leeres Feld → Lücke mit Anweisung (5.1: auch, wenn nur die Vorbelegung
 „Der Brand ereignete sich “ dasteht); „Zusatz“ in 7. ist optional.
+
+**Diktat einfügen** (ab 1.30.0): Unter jedem Freitextfeld steht „Diktat einfügen …“. Der Knopf liest die Zwischenablage
+(`navigator.clipboard.readText`, z. B. nach „Kopieren“ in ChatGPT) und zeigt im Dialog links den Text wie kopiert, rechts so, wie er ins
+Feld kommt (`diktat.js`). Lässt der Browser die Zwischenablage nicht lesen (gesperrt, z. B. am Terminalserver), bleibt links ein leeres
+Feld zum Einfügen mit Strg+V. Leeres Feld oder nur die Vorbelegung → „Einfügen“ (beginnt das Diktat klein, geht es hinter „Der Brand
+ereignete sich “ weiter), sonst „Unten anhängen“ / „Feld ersetzen“. Strg+V direkt im Feld räumt nur auf, wenn der Text nach ChatGPT
+aussieht (Markdown, das die Freitextfelder nicht kennen, oder Begrüßung/Angebot) – Text in der Freitext-Schreibweise bleibt, wie er ist.
 Jede Lücke (`{ gap }`) wird gelb und bekommt ihren Kommentar in `bericht-docx.js` (außer in der Kopfzeile der Folgeseiten) – das
 Modell kennt keine Kommentare.
 
@@ -297,6 +305,7 @@ node tests/uebung.cjs            # Kennzeile „ÜBUNG“ (uebung: true), ohne �
 node tests/luecken-kommentare.cjs  # Word-Kommentar je Lücke (Asbest und Brand, Kopf-Lücken über alle Kombinationen); mit ../projektzentrale: word-luecken.js findet dieselben Lücken
                                    # --beispiel <datei.docx> / --brand <Ordner>: Dateien zum Ansehen (z. B. in LibreOffice)
                                    # (--beispiel <datei.docx> schreibt eine Datei mit vielen Lücken zum Ansehen)
+node tests/diktat.cjs            # ab 1.30.0: Diktat aus ChatGPT aufräumen und einsetzen (Vorbelegung 5.1, anhängen, ersetzen), Knopf je Freitextfeld
 node tests/sw.cjs                # Offline-Dateien vollständig; Leiste gleich wie LabelKit (falls ../labelkit daneben)
 node tests/spektron-ordner.cjs   # gemeinsames Modul (mit ../projektzentrale byte-gleich)
 node tests/ortstermine-gleich.cjs  # ortstermine.js mit ../projektzentrale byte-gleich (ORTSTERMINE_PFLICHT)
@@ -311,6 +320,7 @@ node tests/mitteilungen-browser.cjs # im Browser: Link, Kacheln, Speichern wie d
 node tests/lagerprobe-browser.cjs # im Browser: Satz in Vorschau und Word (Z1, A1), Projekt ohne Lagerprobe byte-gleich mit 1.28.0 (braucht Git-Historie)
 node tests/fotos-unterordner.cjs # im Browser: Fotos in Unterordnern von „Fotos“ (FotoKit ab 2.7.0) – Vorschau und Word über „Unterordner/Datei“, nur eine Ebene (Playwright)
 node tests/bilddoku-termin-browser.cjs # im Browser: Bilddoku Termin 2 im Unterordner angehakt und im Eintrag, Termin 1 auch, „_…“/tiefere Ordner nicht, Foto dazu → „veraltet“ (Playwright)
+node tests/diktat-browser.cjs   # im Browser: „Diktat einfügen …“ – Zwischenablage, Dialog, Einfügen/Anhängen/Ersetzen, gesperrte Zwischenablage, Strg+V im Feld (Playwright)
 node tests/uebung-browser.cjs   # im Browser: Übungsprojekt – Kennzeile in Vorschau und gespeichertem Word, Dateiname wie immer (Playwright)
 node tests/render-beispiele.cjs <Ordner>   # Beispielberichte als .docx zum Ansehen (nicht in CI)
 ```

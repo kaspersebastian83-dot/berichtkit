@@ -122,6 +122,15 @@ details.schreibweise code{font-family:var(--mono);font-size:11px;background:#fff
 .feld.breit .quelle{grid-column:1;margin-top:0}
 .feld.breit .foto-zeile{display:flex;gap:8px;align-items:center}
 .feld.breit .foto-zeile select{width:auto;max-width:100%;font-size:12.5px;padding:2px 8px}
+.feld.breit .foto-zeile .diktat-knopf{font-size:12.5px;padding:2px 10px;white-space:nowrap}
+/* Diktat einfügen (ab 1.30.0): links der Text wie kopiert, rechts so, wie er ins Feld kommt */
+#dlgDiktat{max-width:980px}
+#dlgDiktat .diktat-spalten{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+#dlgDiktat .diktat-spalten label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+#dlgDiktat textarea{min-height:260px;font-size:13px}
+#dlgDiktat .diktat-ergebnis{min-height:260px;max-height:50vh;overflow:auto;white-space:pre-wrap;font-size:13px;line-height:1.45;background:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 10px}
+#dlgDiktat .diktat-quelle.warn{color:var(--err)}
+@media (max-width:700px){#dlgDiktat .diktat-spalten{grid-template-columns:1fr}}
 .paar{display:grid;gap:4px}
 .paar select:last-child{width:auto;justify-self:start;padding:2px 8px;font-size:12.5px}
 table.proben{width:100%;border-collapse:collapse;font-size:13px}
@@ -339,29 +348,31 @@ dialog .knoepfe{display:flex;justify-content:flex-end;gap:8px;padding:12px 22px;
         <details class="schreibweise"><summary>Schreibweise in den Textfeldern</summary>
           <p>Neue Zeile = neuer Absatz · <code>- Text</code> Aufzählung · <code>## Titel</code> kursiver Zwischentitel (z. B. ein Raum) ·
           <code>[Abb: Datei]</code> Foto mit „Abb. n: Beschreibung aus FotoKit“ (eigene Bildunterschrift: <code>[Abb: Datei | Text]</code>) · <code>**fett**</code> ·
-          <code>[Etwas ergänzen]</code> bleibt eine gelbe Lücke. Leeres Feld = gelbe Lücke im Bericht.</p></details>
+          <code>[Etwas ergänzen]</code> bleibt eine gelbe Lücke. Leeres Feld = gelbe Lücke im Bericht.<br>
+          Diktat aus ChatGPT: dort „Kopieren“, hier „Diktat einfügen …“ unter dem Feld (oder Strg+V im Feld) – Sternchen, Rauten, Begrüßung und
+          „Wenn du möchtest …“ fallen weg, Absätze und Aufzählungen bleiben.</p></details>
         <div class="feld breit"><label for="fbSchadenbild">5.1 Brandlast und Schadenbild</label><span class="quelle" id="qbSchadenbild"></span>
-          <textarea id="fbSchadenbild" rows="5"></textarea><div class="foto-zeile"><select class="foto-einfuegen" data-fuer="fbSchadenbild" aria-label="Foto in 5.1 einfügen"></select></div></div>
+          <textarea id="fbSchadenbild" rows="5"></textarea><div class="foto-zeile"><button type="button" class="diktat-knopf" data-fuer="fbSchadenbild" title="Text aus ChatGPT (Zwischenablage) aufgeräumt in dieses Feld übernehmen">Diktat einfügen …</button><select class="foto-einfuegen" data-fuer="fbSchadenbild" aria-label="Foto in 5.1 einfügen"></select></div></div>
         <div id="zeilenSan">
           <p class="klein" id="qbSan" style="margin:0 0 6px"></p>
           <div class="feld breit" id="zeileSanGebaeude"><label for="fbSanGebaeude" id="lbSanGebaeude">6.1 Gebäude</label>
-            <textarea id="fbSanGebaeude" rows="5" placeholder="## Küche (Brandraum)&#10;- Rückbau der Deckenverkleidung …"></textarea><div class="foto-zeile"><select class="foto-einfuegen" data-fuer="fbSanGebaeude" aria-label="Foto in 6. Gebäude einfügen"></select></div></div>
+            <textarea id="fbSanGebaeude" rows="5" placeholder="## Küche (Brandraum)&#10;- Rückbau der Deckenverkleidung …"></textarea><div class="foto-zeile"><button type="button" class="diktat-knopf" data-fuer="fbSanGebaeude" title="Text aus ChatGPT (Zwischenablage) aufgeräumt in dieses Feld übernehmen">Diktat einfügen …</button><select class="foto-einfuegen" data-fuer="fbSanGebaeude" aria-label="Foto in 6. Gebäude einfügen"></select></div></div>
           <div class="feld breit" id="zeileSanTechnik"><label for="fbSanTechnik" id="lbSanTechnik">6.2 Technische Einrichtung</label>
-            <textarea id="fbSanTechnik" rows="4"></textarea><div class="foto-zeile"><select class="foto-einfuegen" data-fuer="fbSanTechnik" aria-label="Foto in 6. technische Einrichtung einfügen"></select></div></div>
+            <textarea id="fbSanTechnik" rows="4"></textarea><div class="foto-zeile"><button type="button" class="diktat-knopf" data-fuer="fbSanTechnik" title="Text aus ChatGPT (Zwischenablage) aufgeräumt in dieses Feld übernehmen">Diktat einfügen …</button><select class="foto-einfuegen" data-fuer="fbSanTechnik" aria-label="Foto in 6. technische Einrichtung einfügen"></select></div></div>
           <div class="feld breit" id="zeileSanWaren"><label for="fbSanWaren" id="lbSanWaren">6.3 Warenvorräte</label>
-            <textarea id="fbSanWaren" rows="4"></textarea><div class="foto-zeile"><select class="foto-einfuegen" data-fuer="fbSanWaren" aria-label="Foto in 6. Warenvorräte einfügen"></select></div></div>
+            <textarea id="fbSanWaren" rows="4"></textarea><div class="foto-zeile"><button type="button" class="diktat-knopf" data-fuer="fbSanWaren" title="Text aus ChatGPT (Zwischenablage) aufgeräumt in dieses Feld übernehmen">Diktat einfügen …</button><select class="foto-einfuegen" data-fuer="fbSanWaren" aria-label="Foto in 6. Warenvorräte einfügen"></select></div></div>
         </div>
         <div class="feld breit" id="zeileSchluss"><label for="fbSchluss">6. Schlussfolgerungen</label>
-          <textarea id="fbSchluss" rows="5"></textarea><div class="foto-zeile"><select class="foto-einfuegen" data-fuer="fbSchluss" aria-label="Foto in 6. Schlussfolgerungen einfügen"></select></div></div>
+          <textarea id="fbSchluss" rows="5"></textarea><div class="foto-zeile"><button type="button" class="diktat-knopf" data-fuer="fbSchluss" title="Text aus ChatGPT (Zwischenablage) aufgeräumt in dieses Feld übernehmen">Diktat einfügen …</button><select class="foto-einfuegen" data-fuer="fbSchluss" aria-label="Foto in 6. Schlussfolgerungen einfügen"></select></div></div>
         <h3 class="unter-kopf">7. Arbeitsschutzmaßnahmen</h3>
         <div class="feld"><label for="fbGb">Gefahrenbereich</label><select id="fbGb"><option value="">– bitte wählen –</option><option value="0">GB 0</option><option value="1">GB 1</option><option value="2">GB 2</option><option value="3">GB 3</option></select><span class="quelle">nach VdS 2357</span></div>
         <div class="feld"><label for="fbBereich">Bereich</label><input type="text" id="fbBereich" placeholder="optional, z. B. im Obergeschoss"><span class="quelle" id="qbBereich">„Bei Durchführung der oben angegebenen Sanierungsmaßnahmen <b>…</b> sind …“ – leer = für alle untersuchten Bereiche</span></div>
         <div class="feld"><label for="fbBereich2">Zweiter Bereich</label><div class="paar"><input type="text" id="fbBereich2" placeholder="optional, z. B. im Erdgeschoss"><select id="fbGb2" aria-label="Gefahrenbereich zweiter Bereich"><option value="">– GB wählen –</option><option value="0">GB 0</option><option value="1">GB 1</option><option value="2">GB 2</option><option value="3">GB 3</option></select></div><span class="quelle">eigener Satz mit eigenem Gefahrenbereich (z. B. OG GB 1, EG GB 0)</span></div>
         <div class="feld" id="zeileUebrige"><span class="lbl"></span><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fbUebrige"> <span id="lbUebrige">Satz „übrige Wohnungen“ in 7.</span></label></div>
         <div class="feld breit"><label for="fbZusatz">7. Zusatz <span class="klein">(optional)</span></label><span class="quelle">steht am Ende von 7. – z. B. eigene Hinweise zu TRGS 524/521 oder Regeln im Ausland</span>
-          <textarea id="fbZusatz" rows="3"></textarea><div class="foto-zeile"><select class="foto-einfuegen" data-fuer="fbZusatz" aria-label="Foto in 7. Zusatz einfügen"></select></div></div>
+          <textarea id="fbZusatz" rows="3"></textarea><div class="foto-zeile"><button type="button" class="diktat-knopf" data-fuer="fbZusatz" title="Text aus ChatGPT (Zwischenablage) aufgeräumt in dieses Feld übernehmen">Diktat einfügen …</button><select class="foto-einfuegen" data-fuer="fbZusatz" aria-label="Foto in 7. Zusatz einfügen"></select></div></div>
         <div class="feld breit" id="zeileZusammenfassung"><label for="fbZusammenfassung">8. Zusammenfassung Sanierungsmaßnahmen</label><span class="quelle">je Zeile „Bereich: Maßnahme“ → Aufzählung mit fettem Bereich; „## Gebäude“ / „## Warenvorräte“ als Zwischentitel</span>
-          <textarea id="fbZusammenfassung" rows="5" placeholder="## Gebäude&#10;Küche: Rückbau der Deckenverkleidung, Feinreinigung aller Oberflächen&#10;Flur: Feinreinigung"></textarea><div class="foto-zeile"><select class="foto-einfuegen" data-fuer="fbZusammenfassung" aria-label="Foto in 8. Zusammenfassung einfügen"></select></div></div>
+          <textarea id="fbZusammenfassung" rows="5" placeholder="## Gebäude&#10;Küche: Rückbau der Deckenverkleidung, Feinreinigung aller Oberflächen&#10;Flur: Feinreinigung"></textarea><div class="foto-zeile"><button type="button" class="diktat-knopf" data-fuer="fbZusammenfassung" title="Text aus ChatGPT (Zwischenablage) aufgeräumt in dieses Feld übernehmen">Diktat einfügen …</button><select class="foto-einfuegen" data-fuer="fbZusammenfassung" aria-label="Foto in 8. Zusammenfassung einfügen"></select></div></div>
       </div>
     </details>
 
@@ -423,6 +434,24 @@ dialog .knoepfe{display:flex;justify-content:flex-end;gap:8px;padding:12px 22px;
     <div class="knoepfe" id="frKnoepfe"></div>
   </form>
 </dialog>
+<dialog id="dlgDiktat" aria-labelledby="dkTitel">
+  <form method="dialog">
+    <div class="innen">
+      <h2 id="dkTitel">Diktat einfügen</h2>
+      <p class="klein diktat-quelle" id="dkQuelle" style="margin:0"></p>
+      <div class="diktat-spalten">
+        <div><label for="dkRoh">Text wie kopiert (hier mit Strg+V einfügen oder ändern)</label><textarea id="dkRoh" spellcheck="false"></textarea></div>
+        <div><label for="dkErgebnis">So kommt er ins Feld</label><div class="diktat-ergebnis" id="dkErgebnis" tabindex="0" aria-live="polite"></div></div>
+      </div>
+      <p class="klein" id="dkEntfernt" style="margin:8px 0 0"></p>
+    </div>
+    <div class="knoepfe">
+      <button value="" id="dkAbbrechen">Abbrechen</button>
+      <button value="ersetzen" id="dkErsetzen" hidden title="Was im Feld steht, wird durch das Diktat ersetzt">Feld ersetzen</button>
+      <button value="anhaengen" id="dkEinfuegen" class="primary">Einfügen</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="dlgErsetzen" aria-labelledby="ersTitel">
   <form method="dialog">
     <div class="innen">
@@ -454,6 +483,7 @@ dialog .knoepfe{display:flex;justify-content:flex-end;gap:8px;padding:12px 22px;
 <script src="bericht-text.js"></script>
 <script src="bericht-docx.js"></script>
 <script src="bericht-luecken.js"></script>
+<script src="diktat.js"></script>
 <script src="mosaik-leiste.js"></script>
 <script src="app.js"></script>
 </body>

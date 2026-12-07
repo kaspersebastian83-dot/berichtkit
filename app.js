@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.29.4';
-const APP_DATE = '04.12.2026';
+const APP_VERSION = '1.30.0';
+const APP_DATE = '07.12.2026';
 const CHANGELOG = [
+  ['1.30.0', '07.12.2026', 'Diktat einfügen: Unter jedem Textfeld des Brandberichts (5.1 Brandlast und Schadenbild, 6., 7. Zusatz, 8.) steht „Diktat einfügen …“. Vor Ort in ChatGPT diktiert, dort „Kopieren“ – hier holt der Knopf den Text aus der Zwischenablage und zeigt links den Text wie kopiert, rechts so, wie er ins Feld kommt. Aufgeräumt wird das Markdown von ChatGPT: Rauten-Überschriften und ganze fette Zeilen werden kursive Zwischentitel („## …“), Sternchen und Punkte werden Aufzählungen („- …“), Sternchen für fett/kursiv, Trennlinien, Links und Emojis fallen weg; die Begrüßung („Gerne! Hier ist …:“), das Angebot am Ende („Wenn du möchtest …“) und eine Überschrift, die nur den Abschnitt nennt, ebenso. Absätze und [Lücken] bleiben. In 5.1 ersetzt das Diktat die Vorbelegung „Der Brand ereignete sich “ (beginnt es klein, z. B. „am 12.11. …“, geht es dahinter weiter); steht schon eigener Text im Feld, wählt man „Unten anhängen“ oder „Feld ersetzen“. Lässt der Browser die Zwischenablage nicht lesen (z. B. am Terminalserver), bleibt links ein leeres Feld zum Einfügen mit Strg+V. Auch Strg+V direkt im Textfeld räumt einen Text von ChatGPT so auf (Strg+Z nimmt es zurück). Bericht, Speichern und Dateien unverändert.'],
   ['1.29.4', '04.12.2026', 'Bei mehreren Mitteilungen heißt der Zustand einer Mitteilung, deren Word-Datei da, aber noch nicht beim Büro ist, jetzt „noch nicht übergeben“ statt „Entwurf“ – so wird er nicht mit der Kopfzeile „ENTWURF – nicht versenden“ verwechselt. Liegen für eine Mitteilung nur Entwürfe in „Mitteilungen“ (z. B. „…_ENTWURF.docx“), steht dort „nur Entwurf (nicht versenden)“. Gemeinsamer Baustein mit der Projektzentrale (1.63.2); sonst unverändert.'],
   ['1.29.3', '02.12.2026', 'Bilddokumentation je Ortstermin richtig erkannt: Lagen die Fotos eines weiteren Ortstermins in einem Unterordner von „Fotos“ (z. B. „fotos Ka 20.08“), galt dessen Bilddokumentation hier immer als „veraltet“ – sie war im Bericht der 2. Mitteilung nicht angehakt und fehlte damit auch in der Übergabe ans Büro. Jetzt vergleicht BerichtKit die Bilddokumentation eines Termins nur mit den Fotos dieses Termins, so wie FotoKit sie zugeordnet hat (auch aus Unterordnern). „Veraltet“ meldet BerichtKit weiter, wenn bei den Fotos dieses Termins seit der PDF eins dazugekommen, weggefallen oder umbenannt ist; Fotos eines anderen Termins zählen nicht mehr. Das gilt auch, wenn ein Projekt von mehreren Ortsterminen wieder auf einen zurückgeht: dann zählen wie in FotoKit alle Fotos zu Termin 1. Projekte, die immer nur einen Ortstermin hatten, und Bilddokumentationen ohne Termin: alles wie bisher.'],
   ['1.29.2', '02.12.2026', 'Übungsprojekt erkennbar: Ein Projekt, das die Projektzentrale als Übung angelegt hat (Spektron-Tour „Lernen durch Machen“, Übungsordner), bekommt im Bericht oben die rote Zeile „ÜBUNG – kein echtes Gutachten“ – auf dem Deckblatt über dem Titel und auf jeder Folgeseite im Kopf, in Vorschau und Word, für Brand- und Asbestbericht. Sonst ändert sich nichts: gleicher Dateiname, gleiche Lücken, Prüfungen und Übergabe; echte Projekte bekommen genau dasselbe Word wie bisher.'],
@@ -1263,6 +1264,51 @@ function abbEinfuegen(ta, datei) {
   ta.value = neu; const ende = neu.length - nach.length; ta.focus(); ta.setSelectionRange(ende, ende);
   return neu;
 }
+/* ---------- Diktat einfügen (ab 1.30.0) ----------
+   Vor Ort in ChatGPT diktiert → dort „Kopieren“ → hier „Diktat einfügen …“ unter dem Feld. Die Zwischenablage wird gelesen, wo der
+   Browser es erlaubt; sonst (z. B. am Terminalserver gesperrt) bleibt links ein leeres Feld zum Einfügen mit Strg+V. Rechts steht der
+   aufgeräumte Text (diktat.js), so wie er ins Feld kommt. Leeres Feld oder nur „Der Brand ereignete sich “ → „Einfügen“; steht schon
+   eigener Text da → „Unten anhängen“ oder „Feld ersetzen“. */
+const diktatVorbelegung = id => (id === 'fbSchadenbild' && window.BerichtBrand ? BerichtBrand.SCHADENBILD_START : '');
+async function diktatEinfuegen(id, setzeBrand) {
+  const ta = $(id), feld = (BRAND_TEXTE.find(([i]) => i === id) || [])[1]; if (!ta || !feld) return;
+  const d = $('dlgDiktat'); if (d.open) return;
+  const vb = diktatVorbelegung(id), lb = document.querySelector(`label[for="${id}"]`), titel = lb ? lb.textContent.trim() : '';
+  let geholt = '', grund = '';
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) geholt = await navigator.clipboard.readText();
+    else grund = 'der Browser bietet es hier nicht an';
+  } catch (e) { grund = e && e.name === 'NotAllowedError' ? 'nicht erlaubt' : 'nicht lesbar'; }
+  const leer = Diktat.nurVorbelegung(ta.value, vb), roh = $('dkRoh'), q = $('dkQuelle');
+  $('dkTitel').textContent = 'Diktat einfügen' + (titel ? ` – ${titel}` : '');
+  roh.value = geholt || '';
+  q.classList.toggle('warn', !geholt.trim());
+  q.textContent = geholt.trim() ? 'Aus der Zwischenablage geholt – rechts prüfen, dann „' + (leer ? 'Einfügen' : 'Unten anhängen') + '“.'
+    : grund ? `Die Zwischenablage ließ sich nicht lesen (${grund}, z. B. am Terminalserver). Text in ChatGPT mit „Kopieren“ holen und links mit Strg+V einfügen.`
+    : 'Die Zwischenablage ist leer. Text in ChatGPT mit „Kopieren“ holen und links mit Strg+V einfügen.';
+  $('dkEinfuegen').textContent = leer ? 'Einfügen' : 'Unten anhängen';
+  $('dkEinfuegen').title = leer ? (vb && ta.value.trim() ? `Ersetzt die Vorbelegung „${vb.trim()}“ (beginnt das Diktat klein, geht es dahinter weiter)` : 'Ins leere Feld') : 'Unter den Text, der schon im Feld steht';
+  $('dkErsetzen').hidden = leer;
+  let r = { text: '', entfernt: [] };
+  const zeigen = () => {
+    r = Diktat.aufraeumen(roh.value);
+    const neu = r.text ? (leer ? Diktat.einsetzen(ta.value, r.text, { vorbelegung: vb }) : r.text) : '';
+    $('dkErgebnis').textContent = neu || '– noch kein Text –';
+    $('dkEntfernt').textContent = r.entfernt.length ? 'Weggelassen: ' + r.entfernt.join(' · ') : '';
+    $('dkEinfuegen').disabled = $('dkErsetzen').disabled = !r.text;
+  };
+  roh.oninput = zeigen; zeigen();
+  d.returnValue = ''; d.showModal();
+  (r.text ? $('dkEinfuegen') : roh).focus();
+  const wahl = await new Promise(res => d.addEventListener('close', () => res(d.returnValue || ''), { once: true }));
+  roh.oninput = null;
+  if ((wahl !== 'anhaengen' && wahl !== 'ersetzen') || !r.text) return;
+  const neu = Diktat.einsetzen(ta.value, r.text, { vorbelegung: vb, modus: wahl });
+  setzeBrand({ [feld]: neu });
+  ta.value = neu; ta.focus(); ta.setSelectionRange(neu.length, neu.length);
+  statusFest(esc(`Diktat in „${titel || 'Feld'}“ ${wahl === 'ersetzen' ? 'eingesetzt (Feld ersetzt)' : leer ? 'eingefügt' : 'angehängt'} – bitte gegenlesen.`));
+}
+
 /* Offene Stellen (Lücken im Bericht): Zähler oben „n Stellen noch offen“, leere Pflichtfelder gelb umrandet, Klick auf den
    Zähler springt zum Feld der ersten Stelle – jeder weitere Klick zur nächsten. Welche Lücke welches Feld füllt, steht nur in
    bericht-luecken.js. Gefüllte Felder (Lücke kommt dann aus der Projektzentrale, z. B. Auftraggeber auf dem Deckblatt) und
@@ -1852,6 +1898,21 @@ function verbinden() {
     sel.value = ''; if (!datei || !ta || !feld) return;
     setzeBrand({ [feld]: abbEinfuegen(ta, datei) }); ta.focus();
   }; });
+  // ab 1.30.0: Diktat aus ChatGPT – „Diktat einfügen …“ unter dem Feld holt die Zwischenablage (sonst Einfügefeld im Dialog) …
+  document.querySelectorAll('button.diktat-knopf').forEach(b => { b.onclick = () => diktatEinfuegen(b.dataset.fuer, setzeBrand); });
+  // … und Strg+V direkt im Feld räumt auf, wenn der Text nach ChatGPT aussieht (Strg+Z nimmt es wie jedes Einfügen zurück)
+  for (const [id] of BRAND_TEXTE) $(id).addEventListener('paste', e => {
+    const roh = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+    if (!roh || !Diktat.vonChatGPT(roh)) return;
+    const r = Diktat.aufraeumen(roh), ta = e.target, vb = diktatVorbelegung(id); if (!r.text) return;
+    e.preventDefault();
+    let neu = r.text;
+    if (vb && ta.value.trim() && Diktat.nurVorbelegung(ta.value, vb)) { neu = Diktat.einsetzen(ta.value, r.text, { vorbelegung: vb }); ta.select(); }   // nicht hinter „Der Brand ereignete sich “ doppelt
+    if (!(document.execCommand && document.execCommand('insertText', false, neu))) {
+      ta.setRangeText(neu, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    statusFest(esc('Eingefügter Text aufgeräumt (Markdown von ChatGPT entfernt' + (r.entfernt.length ? '; weggelassen: ' + r.entfernt.join('; ') : '') + ') – bitte gegenlesen.'));
+  });
   $('probenListe').addEventListener('change', e => {
     const el = e.target, art = el.dataset.art, l = el.dataset.l; if (!art) return;
     const map = S.form[art] = { ...(S.form[art] || {}) };

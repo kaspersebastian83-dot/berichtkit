@@ -107,6 +107,8 @@ jobs:
           BASIS: ${{ github.base_ref }}
         # gleichnamiger Zweig, sonst der Basiszweig des PRs, sonst main (Repo Probenplan, Ordner probenplan)
         run: git clone --quiet --depth 1 --branch "$ZWEIG" https://github.com/kaspersebastian83-dot/Probenplan.git ../probenplan 2>/dev/null || git clone --quiet --depth 1 --branch "$BASIS" https://github.com/kaspersebastian83-dot/Probenplan.git ../probenplan 2>/dev/null || git clone --quiet --depth 1 https://github.com/kaspersebastian83-dot/Probenplan.git ../probenplan
+      - name: Diktat einfügen (Text aus ChatGPT aufräumen und einsetzen)
+        run: node tests/diktat.cjs
       - name: Offline-Dateien und Leiste
         run: node tests/sw.cjs
       - name: Leiste v3, Spektron-Look und Berichtsart ohne art (gemerkt / Proben / asbest), Haken, Weiter
@@ -140,3 +142,5 @@ jobs:
         run: node tests/lagerprobe-browser.cjs
       - name: Übungsprojekt im Browser (Kennzeile „ÜBUNG“ in Vorschau und gespeichertem Word, Dateiname wie immer; ohne Übung keine)
         run: node tests/uebung-browser.cjs
+      - name: Diktat einfügen im Browser (Zwischenablage, Dialog, Anhängen/Ersetzen, gesperrte Zwischenablage, Strg+V im Feld)
+        run: node tests/diktat-browser.cjs
