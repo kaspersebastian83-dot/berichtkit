@@ -112,9 +112,9 @@ fall('Hausreihenfolge: Prüfberichte, Bilddoku, Probenplan; optionale nicht vorg
   // Eigene Wahl gilt nur für dieselben Dateien: neue Bilddoku → wieder vorgehakt
   r = A.zusammenstellen({ pruefberichte: pb, gefunden: { ...gefunden, bilddoku: { ...gefunden.bilddoku, key: 'Fotos/B2.pdf' } }, wahl: { bilddoku: { an: false, key: 'Fotos/B.pdf' } } });
   assert.equal(r.nr.bilddoku, 3);
-  // Bilddoku trägt eine andere Nummer → Hinweis
+  // Bilddoku trägt eine andere Nummer → bis 1.30.1 ein Hinweis; ab 1.31.0 nennt der Bericht keine Anlagen-Nummern mehr → keiner
   r = A.zusammenstellen({ pruefberichte: [pb[0]], gefunden });
-  assert.equal(r.nr.bilddoku, 2); assert.match(r.hinweise[0], /trägt „Anlage 3“, im Bericht ist sie Anlage 2/);
+  assert.equal(r.nr.bilddoku, 2); assert.ok(!r.hinweise.some(h => /Anlage/.test(h)), 'kein Hinweis zur Anlagen-Nr.');
 });
 
 fall('Veraltet und unvollständig: nicht vorgehakt; angehakt mit Hinweis; fehlende feste Anlagen sichtbar', () => {
@@ -188,15 +188,15 @@ fall('Im Bericht: Verweis-Satz, Anlagenverzeichnis, Dateien für die Übergabe',
     probenplan: { art: 'probenplan', dateien: ['Pläne/P.pdf'], key: 'p', veraltet: false, details: '' } };
   let m = T.bericht({ ...basis, anlagen });
   const text = m.abschnitte[1].inhalt.filter(x => x.t === 'p').map(x => T.text(x.runs)).join('\n');
-  assert.match(text, /Die Entnahmestellen sind in Tabelle 1 aufgeführt\.\nDie Entnahmestellen sind zusätzlich in der Bilddokumentation \(Anlage 2\) und im Probenplan \(Anlage 3\) dargestellt\.\nDie Proben wurden der/);
-  assert.match(text, /dokumentiert \(Anlage 1\)\./);
+  assert.match(text, /Die Entnahmestellen sind in Tabelle 1 aufgeführt\.\nDie Entnahmestellen sind zusätzlich in der Bilddokumentation und im Probenplan dargestellt\.\nDie Proben wurden der/);
+  assert.match(text, /dokumentiert\./);
   assert.deepEqual(m.anlagen.map(T.text), ['Anlage 1: Prüfbericht Nr. AR-999-2026-000001-01 (Eurofins Beispiel-Labor GmbH)', 'Anlage 2: Bilddokumentation', 'Anlage 3: Probenplan']);
   assert.deepEqual(m.anlagenDateien, ['Laborergebnisse/AR-999-2026-000001-01.pdf', 'Fotos/B.pdf', 'Pläne/P.pdf']);
   assert.deepEqual(m.anlagenListe.map(a => a.art), ['pruefbericht', 'bilddoku', 'probenplan']);
   assert.deepEqual(m.luecken, []);
   // nur Probenplan, eine Probe
   m = T.bericht({ ...basis, lk: D.lk([[1, '2026-10-16', 'Keller', 'Putz', 'Putze / Spachtelmassen']]), erg: D.erg([[1, 'kein']]), anlagen: { probenplan: anlagen.probenplan } });
-  assert.ok(m.abschnitte[1].inhalt.some(x => x.t === 'p' && T.text(x.runs) === 'Die Lage der Entnahmestelle ist im Probenplan (Anlage 2) dargestellt.'));
+  assert.ok(m.abschnitte[1].inhalt.some(x => x.t === 'p' && T.text(x.runs) === 'Die Lage der Entnahmestelle ist im Probenplan dargestellt.'));
   // ohne gefundene Anlagen: wie bisher, kein Verweis-Satz
   m = T.bericht(basis);
   assert.ok(!m.abschnitte[1].inhalt.some(x => x.t === 'p' && /zusätzlich|Probenplan/.test(T.text(x.runs))));
@@ -509,7 +509,8 @@ fall('Audit m9: Bilddokumentation eines anderen Projekts nie Anlage; ohne Nummer
     let z = A.zusammenlegen([n2, { ...b, nrImDokument: 3, nrQuelle: 'Anlage 3' }]); assert.equal(z.nrImDokument, -1); assert.equal(z.nrQuelle, 'Anlage 2 / Anlage 3');
     z = A.zusammenlegen([{ ...n2, art: 'bilddoku' }, { ...b, art: 'bilddoku' }]); assert.equal(z.nrImDokument, -1); assert.equal(z.nrQuelle, 'Anlage 2 / ohne Anlagen-Nr.');
     const Z = A.zusammenstellen({ profil: 'brand', pruefberichte: [], gefunden: { bilddoku: { ...z, veraltet: false } }, ohnePruefbericht: true });
-    assert.ok(Z.hinweise.some(h => /^Bilddokumentation trägt „Anlage 2 \/ ohne Anlagen-Nr\.“, im Bericht ist sie Anlage 1/.test(h)), Z.hinweise.join(' / '));
+    // bis 1.30.1 meldete zusammenstellen die abweichende Nr.; ab 1.31.0 nennt der Bericht keine Anlagen-Nummern mehr → kein Hinweis
+    assert.ok(!Z.hinweise.some(h => /Anlage/.test(h)), Z.hinweise.join(' / '));
   });
   fall('1.28 erkennen mit wahl: Fund je Art übernommen, null = für diese Mitteilung nicht gefunden; ohne wahl wie 1.27.0', () => {
     const e = { ordnerName: 'x', fotos: [], plaene: [], mitteilungen: [ohne, t2], plan };

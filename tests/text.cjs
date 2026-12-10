@@ -18,7 +18,7 @@ fall('Probenahme durch uns, eine positive Probe, Versicherungsfall', () => {
   assert.deepEqual(m.deckblatt.felder[0][1], ['Muster Hausverwaltung GmbH', 'Hauptstr. 5', '12345 Musterstadt']);
   assert.match(t, /Am 05\.10\.2026 wurde unser Büro durch die Beispiel Versicherung AG beauftragt, im Objekt Musterweg 12, 12345 Musterstadt eine Ortsbesichtigung/);
   assert.match(t, /Am 16\.10\.2026 wurde durch Herrn Messer \(Sachverständigenbüro Dr\. Heinz Schiffers & Partner\) im Objekt eine Materialprobe entnommen\. Die Entnahmestelle ist in Tabelle 1 aufgeführt und in Abbildung 1 dokumentiert\./);
-  assert.match(t, /Die Probe wurde der Eurofins Beispiel-Labor GmbH zur Untersuchung auf Asbest übergeben\. Die Ergebnisse sind im beigefügten Prüfbericht Nr\. AR-999-2026-000001-01 dokumentiert \(Anlage 1\)\./);
+  assert.match(t, /Die Probe wurde der Eurofins Beispiel-Labor GmbH zur Untersuchung auf Asbest übergeben\. Die Ergebnisse sind im beigefügten Prüfbericht Nr\. AR-999-2026-000001-01 dokumentiert\./);
   assert.match(t, /Abb\. 1: Fliesenkleber, Umkleide Schwimmbad\./);
   assert.match(t, /Tabelle 1: Entnommene Probe und Ergebnis/);
   assert.match(t, /\n1 \| 999-2026-0000101 \| Umkleide Schwimmbad \| Fliesenkleber \| Chrysotil, 5 - 20 %/);
@@ -66,7 +66,7 @@ fall('Gemischt: zwei positiv, eine negativ; zwei Prüfberichte → Anlagen 1 und
     erg: e, cfg: D.cfg, mitarbeiter: D.mitarbeiter, form: form() });
   const t = alles(m);
   assert.match(t, /Am 08\.10\.2026 und 09\.10\.2026 wurden durch Herrn Messer/);
-  assert.match(t, /in den beigefügten Prüfberichten Nr\. AR-999-2026-000001-01 und Nr\. AR-999-2026-000002-01 dokumentiert \(Anlagen 1 und 2\)\./);
+  assert.match(t, /in den beigefügten Prüfberichten Nr\. AR-999-2026-000001-01 und Nr\. AR-999-2026-000002-01 dokumentiert\./);
   assert.match(t, /In der übrigen Probe wurde kein Asbest nachgewiesen\./);
   assert.match(t, /Bei den Materialien „Wellplatte“ \(Probe 1\) und „Floor-Flex-Platte“ \(Probe 3\) handelt es sich um asbesthaltige Materialien\. Bei allen Tätigkeiten, bei denen diese Materialien bearbeitet, beschädigt oder entfernt werden/);
   assert.match(t, /Bei dem übrigen untersuchten Material handelt es sich nicht um ein asbesthaltiges Material\./);

@@ -236,7 +236,20 @@ function erstellen(D, m, bilder, optionen = {}) {
      jede Anlage bleibt zusammen, alle Anlagen bleiben beieinander */
   const ANL = 1276;                                 // 2,25 cm – reicht auch für „Anlage 10:“
   const anlagen = m.anlagenTeile || m.anlagen.map(a => ({ label: '', zeilen: [a] }));
-  anlagen.forEach((a, i) => kinder.push(new Paragraph({
+  /* ab 1.31.0: Verzeichnis „Anlagen“ ohne Nummern (m.anlagenVerzeichnis) – „Benennung:“ ⇥ Dateiname, Prüfberichte „Prüfbericht, Nr.:“
+     ⇥ Nr. ⇥ (Labor), weitere Zeilen derselben Benennung nur ⇥ … darunter. Dateinamen und Nummern genau so, wie sie sind (ohne DIN-Satz). */
+  const VZ = 2552, VZ_LABOR = 5500;                 // 4,5 cm hinter dem Rand die Dateinamen/Nummern, 9,7 cm das Labor
+  const verz = DIN && m.anlagenVerzeichnis;
+  if (verz) {
+    const zeilen = verz.flatMap(a => a.zeilen.map((z, j) => ({ label: j ? '' : a.label, z, pb: a.art === 'pruefbericht' })));
+    kinder.push(new Paragraph({ children: [t('Anlagen')], keepNext: true, spacing: { ...LINE1, before: 960, after: 120 } }));
+    zeilen.forEach((x, i) => kinder.push(new Paragraph({
+      children: [...(x.label ? [t(x.label)] : []), t('\t'), ...runs(x.z, {}, true, false)],
+      // ein langer Laborname bricht unter dem Labor um, ein langer Dateiname unter dem Dateinamen
+      tabStops: [{ type: TabStopType.LEFT, position: VZ }, { type: TabStopType.LEFT, position: VZ_LABOR }], indent: x.pb ? { left: VZ_LABOR, hanging: VZ_LABOR } : { left: VZ, hanging: VZ },
+      keepLines: true, keepNext: i < zeilen.length - 1, spacing: { ...LINE1, after: i < zeilen.length - 1 ? 120 : 0 },
+    })));
+  } else anlagen.forEach((a, i) => kinder.push(new Paragraph({
     children: [...(a.label ? [t(a.label), t('\t')] : []), ...runs(a.zeilen[0]),
       ...a.zeilen.slice(1).flatMap(z => [new TextRun({ font: FONT, break: 1 }), ...runs(z)])],
     tabStops: [{ type: TabStopType.LEFT, position: ANL }], indent: a.label ? { left: ANL, hanging: ANL } : undefined,

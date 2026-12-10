@@ -80,7 +80,9 @@ let z = 0, geaendert = 0;
     assert.ok(!Object.values(mit).some(x => x.includes('02405-418 480')), `${name}: alte Schreibweise der Telefonnummer nirgends mehr`);
     const d = mit['word/document.xml'], d0 = ohne['word/document.xml'];
     assert.equal(deckblatt(d), deckblatt(d0), `${name}: Deckblatt unverändert`);
-    assert.equal(wortlaut(text(d)), wortlaut(text(d0)), `${name}: gleicher Wortlaut`);
+    // gleicher Wortlaut bis Ort/Datum (danach ab 1.31.0 das Anlagenverzeichnis ohne Nummern, siehe 4)
+    const bisOrt = x => x.slice(0, x.lastIndexOf('Würselen, '));
+    assert.equal(wortlaut(bisOrt(text(d))), wortlaut(bisOrt(text(d0))), `${name}: gleicher Wortlaut`);
     assert.deepEqual(gelb(d), gelb(d0), `${name}: Lücken unverändert`);
     assert.ok(!/ - \d|\d - /.test(text(d)), `${name}: kein „5 - 20“ mehr`);
     if (d !== d0) geaendert++;

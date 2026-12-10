@@ -568,7 +568,25 @@ function anlagenAusgabe(A) {
   const anlagen = anlagenTeile.map(a => [a.label + ' ', ...a.zeilen.flatMap((z, i) => i ? [' ', ...z] : z)]);
   const anlagenDateien = A.liste.flatMap(a => a.dateien);
   const anlagenListe = A.liste.map(a => ({ nr: a.nr, art: a.art, titel: a.titel, dateien: a.dateien }));
-  return { anlagenTeile, anlagen, anlagenDateien, anlagenListe };
+  return { anlagenTeile, anlagen, anlagenDateien, anlagenListe, anlagenVerzeichnis: anlagenVerzeichnis(A.liste) };
+}
+/** Anlagenverzeichnis ab 1.31.0 (Wunsch Dr. S 10.12.2026): unter „Anlagen“ je Zeile „Benennung:“ ⇥ Dateiname (ohne Ordner und Endung),
+    Prüfberichte als „Prüfbericht, Nr.:“ ⇥ Nr. ⇥ (Labor) – mehrere untereinander, die Benennung nur einmal; ebenso mehrere Dateien einer
+    Anlage (Bilddokumentation Teil 1 und 2). Keine Nummern – die Reihenfolge bleibt die der Anlagen (Prüfberichte zuerst).
+    → [{ art, label, zeilen: [Runs] }]; '\t' ist ein Tab (Word: Spalten), Lücken bleiben Lücken. anlagenListe (mit nr) bleibt für BüroKit. */
+function anlagenVerzeichnis(liste) {
+  const datei = p => s(p).split(/[\\/]/).pop().replace(/\.[A-Za-z0-9]{2,5}$/, '');
+  const out = [];
+  for (const a of liste) {
+    const pb = a.art === 'pruefbericht';
+    const label = pb ? 'Prüfbericht, Nr.:' : `${s(a.titel)}:`;
+    const zeilen = pb ? [[...a.zeilen[0].slice(1), '\t', ...(a.zeilen[1] || [])]]
+      : (a.dateien || []).length ? a.dateien.map(d => [datei(d)]) : [['–']];
+    const vorher = out[out.length - 1];
+    if (vorher && vorher.art === a.art && vorher.label === label) vorher.zeilen.push(...zeilen);
+    else out.push({ art: a.art, label, zeilen });
+  }
+  return out;
 }
 
 /** Unterschriften: je Unterschrift Person und Rolle („als Sachverständige(r)“ / „als Messtechniker(in)“); ohne Wahl gilt die Rolle

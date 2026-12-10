@@ -228,19 +228,13 @@ function fuegen(runs) {
   return t.filter(r => r !== '');
 }
 
-/** „(Anlage 1)“, „(Anlagen 1 und 2)“, „(Anlagen 1 bis 3)“ */
-function anlagenVerweis(ns) {
-  if (!ns.length) return '';
-  if (ns.length === 1) return `(Anlage ${ns[0]})`;
-  const fortlaufend = ns.every((n, i) => !i || n === ns[i - 1] + 1);
-  return ns.length > 2 && fortlaufend ? `(Anlagen ${ns[0]} bis ${ns[ns.length - 1]})` : `(Anlagen ${liste(ns.map(String))})`;
-}
-/** Verweis auf Bilddokumentation und Probenplan (Doc: ohne „zusätzlich“, je nach Anlagen gekürzt) */
+/** Verweis auf Bilddokumentation und Probenplan (Doc: ohne „zusätzlich“, je nach Anlagen gekürzt). Ab 1.31.0 ohne „(Anlage n)“ –
+    das Anlagenverzeichnis hat keine Nummern mehr (Entscheidung Dr. S 10.12.2026); ebenso bei den Prüfberichten. */
 function verweisSatz(nr, eine) {
   const b = nr.bilddoku, p = nr.probenplan, stelle = eine ? 'Die Entnahmestelle ist' : 'Die Entnahmestellen sind';
-  if (b && p) return `${stelle} in der Bilddokumentation (Anlage ${b}) und im Probenplan (Anlage ${p}) dargestellt.`;
-  if (b) return `${stelle} in der Bilddokumentation (Anlage ${b}) dargestellt.`;
-  if (p) return `${stelle} im Probenplan (Anlage ${p}) dargestellt.`;
+  if (b && p) return `${stelle} in der Bilddokumentation und im Probenplan dargestellt.`;
+  if (b) return `${stelle} in der Bilddokumentation dargestellt.`;
+  if (p) return `${stelle} im Probenplan dargestellt.`;
   return '';
 }
 
@@ -453,10 +447,9 @@ function bericht(eingabe) {
     ohnePruefbericht: !(lk.clWisch.length + lk.clAndere.length + lk.bohrmehl.length + lk.pakWisch.length + lk.pakMaterial.length + lk.sonstige.length
       + asb.length + kmf.length + offen.filter(o => !o.aus).length) });
   anlagenUebernehmen(A, hinweise, hinweisAktionen);
-  const anlNr = nrs => anlagenVerweis(nrs.map(nr => prb.indexOf(nr) + 1).filter(n => n > 0));
   const nrListe = nrs => liste(nrs.map(x => 'Nr. ' + x));
   const analysen = nrs => !nrs.length ? ['Die Analysenergebnisse sind dem Prüfbericht Nr. ', { gap: '[Prüfbericht-Nr.]' }, ' zu entnehmen.']
-    : [nrs.length > 1 ? 'Die Analysenergebnisse sind den Prüfberichten ' : 'Die Analysenergebnisse sind dem Prüfbericht ', nrListe(nrs), ` zu entnehmen ${anlNr(nrs)}.`];
+    : [nrs.length > 1 ? 'Die Analysenergebnisse sind den Prüfberichten ' : 'Die Analysenergebnisse sind dem Prüfbericht ', nrListe(nrs), ' zu entnehmen.'];
 
   /* 4. Probenahme: je Untersuchung ein Absatz, nur mit Proben (stornierte zählen nicht) */
   const pr = [];
@@ -490,12 +483,12 @@ function bericht(eingabe) {
     pr.push({ t: 'p', runs: [`${zusatz()} ${asb.length === 1 ? 'wurde eine Materialprobe' : `wurden ${zahlwort(asb.length)} Materialproben`} (`, ...matRuns, ') entnommen und der ',
       L(labor, 'Labor'), ' zur Untersuchung auf Asbest übergeben. ',
       asbNr.length > 1 ? 'Die Ergebnisse sind in den Prüfberichten ' : asb.length === 1 ? 'Das Ergebnis ist im Prüfbericht ' : 'Die Ergebnisse sind im Prüfbericht ',
-      asbNr.length ? nrListe(asbNr) : { gap: '[Prüfbericht-Nr.]' }, asbNr.length ? ` dokumentiert ${anlNr(asbNr)}.` : ' dokumentiert.'] });
+      asbNr.length ? nrListe(asbNr) : { gap: '[Prüfbericht-Nr.]' }, ' dokumentiert.'] });
   }
   // KMF nach Asbest: die Dämmstoffprobe ist dann schon „entnommen“ (Doc-Reihenfolge KMF vor Asbest – geändert, siehe PR #14)
   if (kmf.length) {
     const r = [`An ${kmf.length === 1 ? 'einer Materialprobe' : `${zahlwort(kmf.length)} Materialproben`} künstlicher Mineralfaserdämmung wurde ${asb.length ? 'zusätzlich ' : ''}untersucht, ob es sich um WHO-Fasern handelt, und der Kanzerogenitätsindex (KI) bestimmt.`];
-    if (kmfNr.length) r.push(kmfNr.length > 1 ? ' Die Ergebnisse sind in den Prüfberichten ' : kmf.length === 1 ? ' Das Ergebnis ist im Prüfbericht ' : ' Die Ergebnisse sind im Prüfbericht ', nrListe(kmfNr), ` dokumentiert ${anlNr(kmfNr)}.`);
+    if (kmfNr.length) r.push(kmfNr.length > 1 ? ' Die Ergebnisse sind in den Prüfberichten ' : kmf.length === 1 ? ' Das Ergebnis ist im Prüfbericht ' : ' Die Ergebnisse sind im Prüfbericht ', nrListe(kmfNr), ' dokumentiert.');
     pr.push({ t: 'p', runs: r }); vorher = true;
   }
   /* Fotos der Asbest-/KMF-Proben wie im Asbestbericht (ab 1.14.0): Satz mit den Probennummern und die Abbildungen am Ende von 4.
@@ -562,8 +555,8 @@ function bericht(eingabe) {
   /** Einzelergebnisse: Tabelle (Haken) oder Verweis auf den Prüfbericht */
   const tabelleOderVerweis = (xs, runs, tab) => {
     if (mitTabellen) { tab.caption = `Tabelle ${++tabNr}: ${tab.caption}`; runs.push(` Die Ergebnisse sind in Tabelle ${tabNr} zusammengefasst.`); return tab; }
-    const nrs = [...new Set(xs.map(x => x.bericht).filter(Boolean))], anl = anlNr(nrs);
-    runs.push(` Die Einzelergebnisse sind ${nrs.length > 1 ? 'den Prüfberichten' : 'dem Prüfbericht'}${anl ? ' ' + anl : ''} zu entnehmen.`);
+    const nrs = [...new Set(xs.map(x => x.bericht).filter(Boolean))];
+    runs.push(` Die Einzelergebnisse sind ${nrs.length > 1 ? 'den Prüfberichten' : 'dem Prüfbericht'} zu entnehmen.`);
     return null;
   };
   /** Wert-Spalte: Einheit im Kopf, wenn alle gleich – sonst je Zelle */
@@ -814,7 +807,7 @@ function bericht(eingabe) {
     const params = [...new Set(weitereErg.map(x => x.lk.notiz).filter(Boolean))];
     const nrs = [...new Set(lp.filter(p => weitereErg.some(x => x.label === p.label)).map(p => p.bericht).filter(Boolean))];
     befund.push({ t: 'p', runs: [`Die Ergebnisse ${weitereErg.length === 1 ? 'der weiteren Probe' : 'der weiteren Proben'} (${probe(weitereErg)}${params.length ? '; ' + params.join('; ') : ''}) sind `,
-      nrs.length > 1 ? 'den Prüfberichten ' : 'dem Prüfbericht ', nrListe(nrs), ` zu entnehmen ${anlNr(nrs)}. `, { gap: '[Bewertung der weiteren Untersuchungen ergänzen]' }] });
+      nrs.length > 1 ? 'den Prüfberichten ' : 'dem Prüfbericht ', nrListe(nrs), ' zu entnehmen. ', { gap: '[Bewertung der weiteren Untersuchungen ergänzen]' }] });
   }
   if (kuerzel.size) hinweise.push(`Entnahmestelle: Abkürzungen ausgeschrieben (${[...kuerzel].map(k => `${k} → ${RAUM_KUERZEL[k]}`).join(', ')}) – im Prüfbericht stehen die Kürzel; bitte prüfen.`);
 
@@ -885,7 +878,7 @@ function bericht(eingabe) {
 
   /* Unterschriften und Anlagen */
   const { unterschriften, svQuelle } = unterschriftenBlock(e, f, { sv, pn, mt }, false, hinweise, hinweisAktionen);
-  const { anlagenTeile, anlagen, anlagenDateien, anlagenListe } = anlagenAusgabe(A);
+  const { anlagenTeile, anlagen, anlagenDateien, anlagenListe, anlagenVerzeichnis } = anlagenAusgabe(A);
   prb.forEach(nr => { if (!pdfVon(nr)) hinweise.push(`Prüfbericht ${nr}: PDF nicht in „Laborergebnisse“ – für die Anlage bitte ablegen.`); });
   [...rk.vorlaeufig].filter(nr => (rk.cl.includes(nr) || rk.pak.includes(nr) || weitereNr.includes(nr)) && !asbNr.includes(nr))
     .forEach(nr => hinweise.push(`Prüfbericht ${nr} ist vorläufig – der Bericht bekommt die Kopfzeile „Vorläufig“.`));
@@ -904,7 +897,7 @@ function bericht(eingabe) {
   const modell = {
     dateiname: `${+f.mitteilung || 1}._Mitteilung_${P.nr || 'Projekt'}.docx`,
     deckblatt: { titel, mitteilung, projektnummer: P.nr, betreff: schadenZeile, felder },
-    kopf, kennzeilen, abschnitte, ortDatum: `Würselen, ${datum}`, unterschriften, versicherungsfall: vfall, anlagen, anlagenTeile, anlagenDateien, anlagenListe, anlagenZeilen: A.zeilen, proben, offen, storniert,
+    kopf, kennzeilen, abschnitte, ortDatum: `Würselen, ${datum}`, unterschriften, versicherungsfall: vfall, anlagen, anlagenTeile, anlagenVerzeichnis, anlagenDateien, anlagenListe, anlagenZeilen: A.zeilen, proben, offen, storniert,
     hinweise: [...new Set(hinweise)], hinweisAktionen, sperren, probenehmerQuelle, versichererQuelle, svQuelle,
     annahmen: [...annahmenAus([['probenehmer', probenehmerQuelle], ['versicherer', versichererQuelle], ['sv', svQuelle]]), ...rollenAnnahmen],
     brand: { titel: titelArt, objektartVorgabe: objektart(P.nutzung), nutzung: P.nutzung, schadenereignis: P.schadenereignis, brandgut: P.brandgut,

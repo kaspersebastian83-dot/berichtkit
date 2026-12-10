@@ -246,6 +246,9 @@ fall('Review: Mitteilung ohne Termin, nur Lager, aber Anwesende eingetragen → 
     const TA = require(path.join(alt, 'bericht-text.js'));
     assert.notEqual(TA, T); assert.equal(typeof require(path.join(alt, 'bericht-gemeinsam.js')).lagerProben, 'undefined', 'wirklich 1.28.0');
     NAMEN.forEach(k => { globalThis[k] = neu[k]; });
+    // ab 1.31.0 gewollt anders: Anlagenverzeichnis ohne Nummern (anlagenVerzeichnis), kein „(Anlage n)“ im Text, keine Hinweise zur Anlagen-Nr.
+    const ohne131 = m => { const x = { ...m, hinweise: (m.hinweise || []).filter(h => !/Anlagen-Nr\.|im Bericht ist sie Anlage/.test(h)) }; delete x.anlagenVerzeichnis;
+      return JSON.stringify(x).replace(/ \(Anlagen? \d[^)]*\)/g, ''); };
     const D = require('./daten/mitteilungen.cjs');
     const ohne = lk => { for (const k of ['proben', 'chloridProben', 'asbestProben', 'sonstigeProben']) for (const p of lk[k] || []) delete p.ausLager; return lk; };
     const vergleiche = (k, o) => {
@@ -254,7 +257,7 @@ fall('Review: Mitteilung ohne Termin, nur Lager, aber Anwesende eingetragen → 
       const e = () => ({ pj, ordner: { name: v.ordner, nr: v.nr }, lk: f ? kopie(f.lk) : kopie(lk), erg: o.erg || null, ...(f ? { lkAlle: kopie(lk) } : {}),
         ...(mt ? { mitteilung: { id: mt.id, nr: mt.nr, termine: BM.termineDaten(mt, pj), sperren: [], hinweise: [] } } : {}),
         laboruebergaben: v.namen, ergStand: ST, cfg: CFG, mitarbeiter: MA, fotos: {}, anlagen: {}, form: { art, mitteilung: mt ? mt.nr : 1, datum: '2026-12-03', ...(art === 'brand' ? { brand: T.brandVorgabe(pj) } : {}) } });
-      assert.equal(JSON.stringify(T.bericht(e())), JSON.stringify(TA.bericht(e())), `${k} ${o.link || ''} ${art}`);
+      assert.equal(ohne131(T.bericht(e())), ohne131(TA.bericht(e())), `${k} ${o.link || ''} ${art}`);
     };
     vergleiche('A', { pj: pjBasis('26.0999', { ortstermin: '2026-08-12', ...T2 }) });
     for (const t of [[], ['t1'], ['t2']]) for (const link of ['m1', 'm2']) vergleiche('A', { pj: pjBasis('26.0999', { ortstermin: '2026-08-12', ...T2, ...MT(t) }), link });
@@ -265,7 +268,7 @@ fall('Review: Mitteilung ohne Termin, nur Lager, aber Anwesende eingetragen → 
       const pj = D.pj('A'), lk = D.lk('A'), erg = D.fix('ergebnisse-2.7.0-A.json'), mt = BM.bestimmen({ pj, link, word: [], aufgaben: [], berichte: [] }), f = BM.filter({ pj, lk, erg, ergStand: ST, mt });
       const e = () => ({ pj, ordner: { name: D.ORDNER.A, nr: D.NR.A }, lk: kopie(f.lk), erg: kopie(f.erg), lkAlle: kopie(lk), ergAlle: erg, mitteilung: { id: mt.id, nr: mt.nr, termine: BM.termineDaten(mt, pj), sperren: [], hinweise: [] },
         ergStand: ST, cfg: CFG, mitarbeiter: MA, fotos: {}, anlagen: {}, form: { art: 'brand', mitteilung: mt.nr, datum: '2026-12-03', brand: T.brandVorgabe(pj) } });
-      assert.equal(JSON.stringify(T.bericht(e())), JSON.stringify(TA.bericht(e())), 'Mitteilungsdaten ' + link);
+      assert.equal(ohne131(T.bericht(e())), ohne131(TA.bericht(e())), 'Mitteilungsdaten ' + link);
     }
   });
   if (alt) fs.rmSync(alt, { recursive: true, force: true });

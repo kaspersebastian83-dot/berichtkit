@@ -38,6 +38,13 @@ const ohneZeit = t => t.replace(/<dcterms:(created|modified)[^>]*>[^<]*<\/dcterm
    ohne Gliederungsebene und Telefon im Deckblatt-Kopf – für den Vergleich mit 1.28.0 auf beiden Seiten gleich gemacht; alles andere bleibt byte-gleich */
 const ohneDin = t => t.replace('Tel: 02405 41848-0', 'Tel: 02405-418 480').replace(/<w:lang w:val="de-DE"\/>|<w:autoHyphenation\/>|<w:consecutiveHyphenLimit w:val="2"\/>/g, '')
   .replace(/<w:outlineLvl w:val="2"\/>/g, '').replace(/\u00A0/g, ' ').replace(/ ?[–-] ?/g, '-').replace(/[„“”]|&quot;/g, '"');
+/* ab 1.31.0: Anlagen-Verzeichnis ohne Nummern (hinter der Unterschrift bis zum Seitenende) und Verweise „(Anlage n)“ im Text –
+   für den Vergleich mit 1.28.0 auf beiden Seiten weggelassen; das neue Verzeichnis prüfen tests/browser.cjs, tests/din5008.cjs und die Golden-Dateien */
+const ohneAnlagen = (k, t) => {
+  if (k !== 'word/document.xml') return t;
+  const a = t.lastIndexOf('</w:tbl>') + 8, e = t.lastIndexOf('<w:sectPr');
+  return (e > a ? t.slice(0, a) + t.slice(e) : t).replace(/ ?\(Anlage \d+\)/g, '');
+};
 /** Absätze der Word-Datei als Text (Läufe zusammengefügt) */
 const wordAbsaetze = xml => xml.split('</w:p>').map(p => (p.match(/<w:t(?: [^>]*)?>[^<]*<\/w:t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join('')).filter(Boolean)
   .map(t => t.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"'));
@@ -191,7 +198,7 @@ const SATZ = (nr, d = '12.08.2026', l = '29.11.2026') => `Probe ${nr} wurde am $
         const j = JSON.parse(await lies(BK)); delete j.geaendert; delete j.geaendertMit; for (const b of j.berichte) delete b.am;
         const roh = await lies(W, true); assert.ok(roh, `${F.name}: Word-Datei gespeichert (${basis || 'neu'})`);
         const z = zipDateien(Buffer.from(roh, 'base64'));
-        return { json: JSON.stringify(j, null, 1), word: Object.keys(z).sort().map(k => k + '\n' + ohneDin(ohneZeit(z[k]))).join('\n'), version: await page.evaluate(() => APP_VERSION), gelesen };
+        return { json: JSON.stringify(j, null, 1), word: Object.keys(z).sort().map(k => k + '\n' + ohneAnlagen(k, ohneDin(ohneZeit(z[k])))).join('\n'), version: await page.evaluate(() => APP_VERSION), gelesen };
       };
       const alt = await lauf('alt/'), neu = await lauf('');
       assert.equal(alt.version, '1.28.0'); assert.notEqual(neu.version, '1.28.0');

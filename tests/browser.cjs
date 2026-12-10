@@ -175,13 +175,15 @@ const daten = {
     assert.match(await anl(), /Weitere gefundene Anlagen[\s\S]*–\s*Raumbuch/);
     assert.ok(!(await page.isChecked('input[data-anl="raumbuch"]')));
     v = await page.textContent('#vorschau');
-    assert.match(v, /Die Entnahmestellen sind zusätzlich in der Bilddokumentation \(Anlage 2\) und im Probenplan \(Anlage 3\) dargestellt\./);
-    assert.match(v, /Anlage 2:\s*Bilddokumentation\s*Anlage 3:\s*Probenplan/);
+    assert.match(v, /Die Entnahmestellen sind zusätzlich in der Bilddokumentation und im Probenplan dargestellt\./);
+    // ab 1.31.0 Verzeichnis ohne Nummern: „Benennung:“ und Dateiname, in der Reihenfolge der Anlagen
+    assert.match(v, /Anlagen\s*Prüfbericht, Nr\.:\s*AR-[\s\S]*Bilddokumentation:\s*Bilddokumentation_[^\s]*\s*Probenplan:/);
+    assert.ok(!/Anlage \d/.test(v), 'keine Anlagen-Nummer in der Vorschau');
     // Bilddoku abwählen → Probenplan wird Anlage 2; Raumbuch anhaken → Anlage 3
     await page.uncheck('input[data-anl="bilddoku"]'); await page.check('input[data-anl="raumbuch"]');
     v = await page.textContent('#vorschau');
-    assert.match(v, /Die Lage der Entnahmestellen ist im Probenplan \(Anlage 2\) dargestellt\./);
-    assert.match(v, /Anlage 2:\s*Probenplan\s*Anlage 3:\s*Raumbuch/);
+    assert.match(v, /Die Lage der Entnahmestellen ist im Probenplan dargestellt\./);
+    assert.match(v, /Prüfbericht, Nr\.:[^:]*Probenplan:[\s\S]*Raumbuch:/); assert.ok(!/Bilddokumentation:/.test(v));
     await page.check('input[data-anl="bilddoku"]'); await page.uncheck('input[data-anl="raumbuch"]');
     // In FotoKit nach dem Erstellen geändert → beim Zurückkommen veraltet und abgewählt
     await page.evaluate(async P => {
@@ -197,7 +199,7 @@ const daten = {
     // … und nicht still: Hinweis „nicht im Bericht“ mit Sprung in FotoKit
     assert.match(await hw(), /Bilddokumentation veraltet – nicht im Bericht\. In FotoKit neu erstellen oder trotzdem anhaken\.\s*in FotoKit öffnen ↗/);
     assert.equal(await page.getAttribute('#hinweise a[target="bildumbenenner"]', 'href'), '../Bildumbenenner/#projekt=' + encodeURIComponent(PROJEKT));
-    assert.match(await page.textContent('#vorschau'), /Anlage 2:\s*Probenplan/);
+    assert.match(await page.textContent('#vorschau'), /Prüfbericht, Nr\.:[^:]*Probenplan:/);
     // wieder aktuell (neu erstellt) → wieder angehakt
     await page.evaluate(async P => {
       const p = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Archiv')).getDirectoryHandle(P);
@@ -792,7 +794,7 @@ const daten = {
     assert.ok(await page.isVisible('#btnErstellen'), 'Speichern bleibt frei');
     const vor5 = await page.textContent('#vorschau');
     assert.match(vor5, /Die oberhalb der Bestimmungsgrenze ermittelten Chloridflächenbelastungen liegen zwischen 2 und 15 µg\/cm²\./);
-    assert.ok(vor5.includes('Bei Probe 5 lag der Chloridgehalt unterhalb der Bestimmungsgrenze. Die Einzelergebnisse sind dem Prüfbericht (Anlage 1) zu entnehmen.'), 'Verweis ohne Tabelle');
+    assert.ok(vor5.includes('Bei Probe 5 lag der Chloridgehalt unterhalb der Bestimmungsgrenze. Die Einzelergebnisse sind dem Prüfbericht zu entnehmen.'), 'Verweis ohne Tabelle');
     assert.doesNotMatch(vor5, /umgerechnet|10 mg\/m² = 1 µg\/cm²|weist die Chloridgehalte/, 'kein Vermerk ohne Tabelle');
     await alleAuf(); await page.check('#fbTabellen');
     await page.waitForFunction(() => /Chlorid \[µg\/cm²\]/.test(document.getElementById('vorschau').textContent));
