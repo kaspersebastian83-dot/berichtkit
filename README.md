@@ -238,6 +238,15 @@ Feld zum Einfügen mit Strg+V. Leeres Feld oder nur die Vorbelegung → „Einf�
 ereignete sich “ weiter), sonst „Unten anhängen“ / „Feld ersetzen“. Strg+V direkt im Feld fügt unverändert ein (ab 1.30.1; in 1.30.0
 räumte es auf und machte aus „> 100 µg/m²“ unbemerkt „100 µg/m²“). Vergleichszeichen (`>`, `<`, `≥`, `≤`, `+`) am Zeilenanfang bleiben
 auch im Dialog – kein Markdown-Zitat, keine Aufzählung.
+**Schreibweise nach DIN 5008** (ab 1.31.0, nur in der Word-Datei): `dinText` in `bericht-docx.js` setzt im Text (Absätze, Aufzählungen,
+Bild- und Tabellenunterschriften, Tabellenzellen, Ort/Datum, Unterschriften, Anlagen) den Bis-Strich „5 – 20 %“, den Gedankenstrich „ – “,
+deutsche Anführungszeichen und geschützte Leerzeichen (mehrteilige Abkürzungen wie „z. B.“, Zahl und Einheit, „Abb. 1“, „Probe 9“, „VDI 3866“,
+„ca. 10“, „< 0,5“). Nicht im Deckblatt, im Kopf der Folgeseiten (Kennzeilen, die BüroKit und die Projektzentrale lesen), in Lücken und in
+Spalten ohne Umbruch (Labor-Nr.). Dazu Sprache Deutsch und automatische Silbentrennung (höchstens zwei Trennstriche untereinander).
+Zwischentitel aus dem Freitext (`h2` mit `stufe: 2`, z. B. Räume) haben ab 1.31.0 keine Gliederungsebene mehr – Word zeigte sonst jeden Raum
+im Navigationsbereich als eigenen Abschnitt; dort stehen nur noch „1. …“ und „5.1 …“.
+Das Modell bleibt unverändert (Vorschau, `_BerichtKit.json`, Golden-Tests); `optionen.din = false` schreibt die Word-Datei wie vor 1.31.0 (nur für Tests).
+Test: `tests/din5008.cjs`.
 Jede Lücke (`{ gap }`) wird gelb und bekommt ihren Kommentar in `bericht-docx.js` (außer in der Kopfzeile der Folgeseiten) – das
 Modell kennt keine Kommentare.
 

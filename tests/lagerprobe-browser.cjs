@@ -34,6 +34,10 @@ function zipDateien(buf) {
   return out;
 }
 const ohneZeit = t => t.replace(/<dcterms:(created|modified)[^>]*>[^<]*<\/dcterms:\1>/g, '').replace(/w:date="[^"]*"/g, 'w:date=""');
+/* ab 1.31.0 (DIN 5008, tests/din5008.cjs): Sprache, Silbentrennung, geschützte Leerzeichen, Striche, Anführungszeichen und Zwischentitel
+   ohne Gliederungsebene – für den Vergleich mit 1.28.0 auf beiden Seiten gleich gemacht; alles andere bleibt byte-gleich */
+const ohneDin = t => t.replace(/<w:lang w:val="de-DE"\/>|<w:autoHyphenation\/>|<w:consecutiveHyphenLimit w:val="2"\/>/g, '')
+  .replace(/<w:outlineLvl w:val="2"\/>/g, '').replace(/\u00A0/g, ' ').replace(/ ?[–-] ?/g, '-').replace(/[„“”]|&quot;/g, '"');
 /** Absätze der Word-Datei als Text (Läufe zusammengefügt) */
 const wordAbsaetze = xml => xml.split('</w:p>').map(p => (p.match(/<w:t(?: [^>]*)?>[^<]*<\/w:t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join('')).filter(Boolean)
   .map(t => t.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"'));
@@ -131,7 +135,8 @@ const SATZ = (nr, d = '12.08.2026', l = '29.11.2026') => `Probe ${nr} wurde am $
     const wz = wordAbsaetze(zipDateien(Buffer.from(await lies(`${OZ}/Mitteilungen/1._Mitteilung_26.1001.docx`, true), 'base64'))['word/document.xml']);
     const i3 = wz.indexOf('3. Ortsbesichtigung');
     assert.ok(i3 >= 0, '3. in der Word-Datei');
-    assert.deepEqual(wz.slice(i3 + 1, i3 + 4), ['Am 25.11.2026 fand eine Besichtigung der Schadenstelle statt.', SATZ(1),
+    // ab 1.31.0 geschützte Leerzeichen in der Word-Datei („Probe 1“, DIN 5008) – hier als Leerzeichen verglichen
+    assert.deepEqual(wz.slice(i3 + 1, i3 + 4).map(x => x.replace(/\u00A0/g, ' ')), ['Am 25.11.2026 fand eine Besichtigung der Schadenstelle statt.', SATZ(1),
       'Bei dem Ortstermin waren Herr Muster (VN) sowie Herr Dr. Test (Sachverständigenbüro Dr. Heinz Schiffers & Partner) anwesend.'], 'eigener Absatz in der Word-Datei');
     const bkZ = JSON.parse(await lies(`${OZ}/_Spektron/BerichtKit/_BerichtKit.json`));
     assert.equal(bkZ.version, 1); assert.ok(!/ausLager|Rückstell|laboruebergaben/i.test(JSON.stringify(bkZ)), '_BerichtKit.json ohne neues Feld');
@@ -158,7 +163,7 @@ const SATZ = (nr, d = '12.08.2026', l = '29.11.2026') => `Probe ${nr} wurde am $
     assert.ok(s.vorschau.includes(SATZ(14)));
     assert.ok(!s.hinweise.some(h => /keinen Ortstermin mit Datum/.test(h)));
     const wa = wordAbsaetze(zipDateien(Buffer.from(await wordAusModell(), 'base64'))['word/document.xml']), j3 = wa.indexOf('3. Ortsbesichtigung');
-    assert.deepEqual(wa.slice(j3 + 1, j3 + 3), [SATZ(14), '4. Probenahme'], 'Word: 3. nur der Satz');
+    assert.deepEqual(wa.slice(j3 + 1, j3 + 3).map(x => x.replace(/\u00A0/g, ' ')), [SATZ(14), '4. Probenahme'], 'Word: 3. nur der Satz');   // ab 1.31.0 geschützte Leerzeichen
     ok('A1: 2. Mitteilung ohne Termin, nur P14 aus dem Lager – 3. nur der Satz (Nachauftrag 29.11.) in Vorschau und Word, keine Zeile „keinen Ortstermin“');
 
     // ---------- 3: ohne Probe aus dem Lager wie 1.28.0 ----------
@@ -186,7 +191,7 @@ const SATZ = (nr, d = '12.08.2026', l = '29.11.2026') => `Probe ${nr} wurde am $
         const j = JSON.parse(await lies(BK)); delete j.geaendert; delete j.geaendertMit; for (const b of j.berichte) delete b.am;
         const roh = await lies(W, true); assert.ok(roh, `${F.name}: Word-Datei gespeichert (${basis || 'neu'})`);
         const z = zipDateien(Buffer.from(roh, 'base64'));
-        return { json: JSON.stringify(j, null, 1), word: Object.keys(z).sort().map(k => k + '\n' + ohneZeit(z[k])).join('\n'), version: await page.evaluate(() => APP_VERSION), gelesen };
+        return { json: JSON.stringify(j, null, 1), word: Object.keys(z).sort().map(k => k + '\n' + ohneDin(ohneZeit(z[k]))).join('\n'), version: await page.evaluate(() => APP_VERSION), gelesen };
       };
       const alt = await lauf('alt/'), neu = await lauf('');
       assert.equal(alt.version, '1.28.0'); assert.notEqual(neu.version, '1.28.0');

@@ -328,7 +328,8 @@ const daten = {
     // Im Word: Tabelle 1 und Text nur mit P1 und P2 (Nummern wie LabelKit), die stornierte P3 fehlt ganz
     const wort = zipDatei(buf, 'word/document.xml').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
     // (Labor-Nr. mit geschütztem Bindestrich – im XML ein eigenes Element)
-    assert.match(wort, /Tabelle 1: Entnommene Proben und Ergebnisse Probe Labor-Nr\. Entnahmestelle Material Ergebnis 1 999\D{1,3}2026\D{1,3}0000101 Umkleide Schwimmbad Fliesenkleber Chrysotil, 5 - 20 % 2 999\D{1,3}2026\D{1,3}0000102 Dachboden /);
+    // ab 1.31.0 in Word nach DIN 5008: Bis-Strich „5 – 20 %“ (geschützte Leerzeichen, hier zu Leerzeichen; Vorschau unverändert „5 - 20 %“)
+    assert.match(wort, /Tabelle 1: Entnommene Proben und Ergebnisse Probe Labor-Nr\. Entnahmestelle Material Ergebnis 1 999\D{1,3}2026\D{1,3}0000101 Umkleide Schwimmbad Fliesenkleber Chrysotil, 5 – 20 % 2 999\D{1,3}2026\D{1,3}0000102 Dachboden /);
     assert.match(wort, /zwei Materialproben entnommen/);
     assert.doesNotMatch(wort, /Heizungskeller|Rohrisolierung|0000103|Probe 3/);
     if (process.env.BERICHT_AUSGABE) { fs.mkdirSync(process.env.BERICHT_AUSGABE, { recursive: true }); fs.writeFileSync(path.join(process.env.BERICHT_AUSGABE, 'browser_1._Mitteilung_99.9001.docx'), buf); }
@@ -422,7 +423,7 @@ const daten = {
     // „Mehr …“: eigene Einträge, darunter Handbuch (AidKit-Kapitel), Rückmeldung, Alle Projekte
     await page.click('#btnMehr'); await page.waitForSelector('#mosaikMehrPop');
     assert.deepEqual(await page.$$eval('#mosaikMehrPop [role=menuitem]', a => a.map(x => x.textContent)), ['Word nur herunterladen',
-      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.30.1', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
+      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.31.0', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
     assert.equal(await page.getAttribute('#mosaikMehrPop a[target=aidkit]', 'href'), '../aidkit/#app-berichtkit');
     await page.keyboard.press('Escape'); await page.waitForSelector('#mosaikMehrPop', { state: 'detached' });
     assert.equal(await page.evaluate(() => document.activeElement.id), 'btnMehr', 'Esc: Fokus zurück auf „Mehr …“');
@@ -548,7 +549,9 @@ const daten = {
     assert.ok((wxml.match(/<w:numPr>/g) || []).length >= 3, 'Aufzählungspunkte als Word-Liste');
     assert.equal((wxml.match(/<pic:pic /g) || []).length, 2, 'Asbestfoto und Foto aus 5.1');
     assert.match(wxml, /<w:b\/>(?:(?!<\/w:r>)[\s\S])*<w:t[^>]*>Keller:<\/w:t>/, 'fettes „Keller:“');
-    assert.match(wxml, /<w:outlineLvl w:val="2"\/>(?:(?!<\/w:p>)[\s\S])*<w:i\/>(?:(?!<\/w:p>)[\s\S])*>Keller</, 'Zwischentitel kursiv ohne Nummer');
+    // ab 1.31.0 ohne Gliederungsebene (nicht mehr als eigener Abschnitt im Navigationsbereich von Word)
+    assert.match(wxml, /<w:p><w:pPr><w:keepNext\/>(?:(?!<\/w:pPr>)[\s\S])*<\/w:pPr>(?:(?!<\/w:p>)[\s\S])*<w:i\/>(?:(?!<\/w:p>)[\s\S])*>Keller</, 'Zwischentitel kursiv ohne Nummer');
+    assert.ok(!/<w:outlineLvl w:val="2"\/>/.test(wxml), 'Zwischentitel nicht in der Navigation');
     if (process.env.BERICHT_AUSGABE) fs.writeFileSync(path.join(process.env.BERICHT_AUSGABE, 'browser_brand.docx'), wbuf);
     // Speichern in „Mitteilungen“ freigegeben (bereit): Lücken-Rückfrage wie beim Asbestbericht, dann die Datei, Protokoll mit art „brand“
     await page.click('#btnErstellen'); await page.waitForSelector('#status .ok', { timeout: 15000 });
