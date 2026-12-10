@@ -159,7 +159,7 @@
        " ",
        "Die Analysenergebnisse sind dem Prüfbericht ",
        "Nr. AR-999-2026-000101-01",
-       " zu entnehmen (Anlage 1)."
+       " zu entnehmen."
       ]
      },
      {
@@ -176,7 +176,7 @@
        " zur Untersuchung auf Asbest übergeben. ",
        "Die Ergebnisse sind im Prüfbericht ",
        "Nr. AR-999-2026-000102-01",
-       " dokumentiert (Anlage 2)."
+       " dokumentiert."
       ]
      },
      {
@@ -198,7 +198,7 @@
      {
       "t": "p",
       "runs": [
-       "Die Entnahmestellen sind in der Bilddokumentation (Anlage 3) und im Probenplan (Anlage 4) dargestellt."
+       "Die Entnahmestellen sind in der Bilddokumentation und im Probenplan dargestellt."
       ]
      },
      {
@@ -889,6 +889,46 @@
     ]
    }
   ],
+  "anlagenVerzeichnis": [
+   {
+    "art": "pruefbericht",
+    "label": "Prüfbericht, Nr.:",
+    "zeilen": [
+     [
+      "AR-999-2026-000101-01",
+      "\t",
+      "(",
+      "Eurofins Beispiel-Labor GmbH",
+      ")"
+     ],
+     [
+      "AR-999-2026-000102-01",
+      "\t",
+      "(",
+      "Eurofins Beispiel-Labor GmbH",
+      ")"
+     ]
+    ]
+   },
+   {
+    "art": "bilddoku",
+    "label": "Bilddokumentation:",
+    "zeilen": [
+     [
+      "Bilddokumentation_99.9002_Beispielstadt_2026-10-21"
+     ]
+    ]
+   },
+   {
+    "art": "probenplan",
+    "label": "Probenplan:",
+    "zeilen": [
+     [
+      "Probenplan 99.9002 Brandweg Beispielstadt Tst"
+     ]
+    ]
+   }
+  ],
   "anlagenDateien": [
    "Laborergebnisse/AR-999-2026-000101-01.pdf",
    "Laborergebnisse/AR-999-2026-000102-01.pdf",
@@ -1304,13 +1344,13 @@
        " ",
        "Die Analysenergebnisse sind dem Prüfbericht ",
        "Nr. AR-999-2026-000201-01",
-       " zu entnehmen (Anlage 1)."
+       " zu entnehmen."
       ]
      },
      {
       "t": "p",
       "runs": [
-       "Die Entnahmestellen sind in der Bilddokumentation (Anlage 2) und im Probenplan (Anlage 3) dargestellt."
+       "Die Entnahmestellen sind in der Bilddokumentation und im Probenplan dargestellt."
       ]
      }
     ]
@@ -1360,7 +1400,7 @@
      {
       "t": "p",
       "runs": [
-       "Die ermittelten Summenwerte (16 EPA-PAK) liegen zwischen 8 und 16 µg/m². Von den zwei PAK-Wischproben erreicht oder überschreitet eine die Hintergrundreferenz von ca. 10 µg/m² (Probe 1); eine liegt darunter. Der höchste Summenwert wurde mit 16 µg/m² in Probe 1 (EG Büro Decke) festgestellt. Die Einzelergebnisse sind dem Prüfbericht (Anlage 1) zu entnehmen."
+       "Die ermittelten Summenwerte (16 EPA-PAK) liegen zwischen 8 und 16 µg/m². Von den zwei PAK-Wischproben erreicht oder überschreitet eine die Hintergrundreferenz von ca. 10 µg/m² (Probe 1); eine liegt darunter. Der höchste Summenwert wurde mit 16 µg/m² in Probe 1 (EG Büro Decke) festgestellt. Die Einzelergebnisse sind dem Prüfbericht zu entnehmen."
       ]
      },
      {
@@ -1456,6 +1496,39 @@
     "zeilen": [
      [
       "Probenplan"
+     ]
+    ]
+   }
+  ],
+  "anlagenVerzeichnis": [
+   {
+    "art": "pruefbericht",
+    "label": "Prüfbericht, Nr.:",
+    "zeilen": [
+     [
+      "AR-999-2026-000201-01",
+      "\t",
+      "(",
+      "Eurofins Beispiel-Labor GmbH",
+      ")"
+     ]
+    ]
+   },
+   {
+    "art": "bilddoku",
+    "label": "Bilddokumentation:",
+    "zeilen": [
+     [
+      "Bilddokumentation_99.9002_Beispielstadt_2026-10-21"
+     ]
+    ]
+   },
+   {
+    "art": "probenplan",
+    "label": "Probenplan:",
+    "zeilen": [
+     [
+      "Probenplan 99.9002 Brandweg Beispielstadt Tst"
      ]
     ]
    }
@@ -1770,7 +1843,7 @@
        " ",
        "Die Analysenergebnisse sind dem Prüfbericht ",
        "Nr. AR-999-2026-000301-01",
-       " zu entnehmen (Anlage 1)."
+       " zu entnehmen."
       ]
      },
      {
@@ -1780,7 +1853,7 @@
        " ",
        "Die Analysenergebnisse sind den Prüfberichten ",
        "Nr. AR-999-2026-000302-01 und Nr. AR-999-2026-000303-01",
-       " zu entnehmen (Anlagen 2 und 3)."
+       " zu entnehmen."
       ]
      },
      {
@@ -1798,7 +1871,7 @@
      {
       "t": "p",
       "runs": [
-       "Die Entnahmestellen sind in der Bilddokumentation (Anlage 4) dargestellt."
+       "Die Entnahmestellen sind in der Bilddokumentation dargestellt."
       ]
      }
     ]
@@ -1835,7 +1908,7 @@
      {
       "t": "p",
       "runs": [
-       "Die Chlorid-Wischprobe (Probe 1, EG Küche Decke) ergab 6,2 µg/cm² und liegt damit im Bereich der korrosionschemisch relevanten Größenordnung. Die Einzelergebnisse sind dem Prüfbericht (Anlage 1) zu entnehmen."
+       "Die Chlorid-Wischprobe (Probe 1, EG Küche Decke) ergab 6,2 µg/cm² und liegt damit im Bereich der korrosionschemisch relevanten Größenordnung. Die Einzelergebnisse sind dem Prüfbericht zu entnehmen."
       ]
      },
      {
@@ -1878,7 +1951,7 @@
        {
         "gap": "[Hintergrundreferenz 10 oder 100 µg/m²]"
        },
-       " Der höchste Summenwert wurde mit 140 µg/m² in Probe 2 (EG Küche Decke) festgestellt. Die Einzelergebnisse sind den Prüfberichten (Anlagen 2 und 3) zu entnehmen."
+       " Der höchste Summenwert wurde mit 140 µg/m² in Probe 2 (EG Küche Decke) festgestellt. Die Einzelergebnisse sind den Prüfberichten zu entnehmen."
       ]
      },
      {
@@ -2078,6 +2151,50 @@
     ]
    }
   ],
+  "anlagenVerzeichnis": [
+   {
+    "art": "pruefbericht",
+    "label": "Prüfbericht, Nr.:",
+    "zeilen": [
+     [
+      "AR-999-2026-000301-01",
+      "\t",
+      "(",
+      {
+       "gap": "[Labor]"
+      },
+      ")"
+     ],
+     [
+      "AR-999-2026-000302-01",
+      "\t",
+      "(",
+      {
+       "gap": "[Labor]"
+      },
+      ")"
+     ],
+     [
+      "AR-999-2026-000303-01",
+      "\t",
+      "(",
+      {
+       "gap": "[Labor]"
+      },
+      ")"
+     ]
+    ]
+   },
+   {
+    "art": "bilddoku",
+    "label": "Bilddokumentation:",
+    "zeilen": [
+     [
+      "Bilddokumentation_99.9002_Beispielstadt_2026-10-21"
+     ]
+    ]
+   }
+  ],
   "anlagenDateien": [
    "Laborergebnisse/AR-999-2026-000301-01.pdf",
    "Laborergebnisse/AR-999-2026-000302-01.pdf",
@@ -2193,7 +2310,6 @@
   "storniert": [],
   "hinweise": [
    "Nutzung fehlt in der Projektzentrale – in 1. steht „in dem Objekt“. Nutzung eintragen oder unter „Vor Ort & Proben“ den Brandort im Satz angeben.",
-   "Bilddokumentation trägt „Anlage 3“, im Bericht ist sie Anlage 4 – in FotoKit die Anlagen-Nr. ändern und die PDF neu erstellen.",
    "Probenplan nicht gefunden – nicht im Bericht. In PlanKit erstellen.",
    "Brandgeruch: Die Bewertungen sind in LabelKit noch verdeckt (Blind-Modus) – für den Bericht in LabelKit „Ergebnisse aufdecken“ und speichern.",
    "Hintergrundreferenz PAK fehlt (Nutzung in der Projektzentrale nicht eingetragen) – unter „Befund & Texte“ 10 oder 100 µg/m² wählen.",
@@ -2433,7 +2549,7 @@
        " ",
        "Die Analysenergebnisse sind dem Prüfbericht ",
        "Nr. AR-999-2026-000401-01",
-       " zu entnehmen (Anlage 1)."
+       " zu entnehmen."
       ]
      },
      {
@@ -2455,13 +2571,13 @@
        " ",
        "Die Analysenergebnisse sind dem Prüfbericht ",
        "Nr. AR-999-2026-000402-01",
-       " zu entnehmen (Anlage 2)."
+       " zu entnehmen."
       ]
      },
      {
       "t": "p",
       "runs": [
-       "Die Entnahmestellen sind in der Bilddokumentation (Anlage 3) und im Probenplan (Anlage 4) dargestellt."
+       "Die Entnahmestellen sind in der Bilddokumentation und im Probenplan dargestellt."
       ]
      }
     ]
@@ -2496,7 +2612,7 @@
      {
       "t": "p",
       "runs": [
-       "Die Chlorid-Wischprobe (Probe 1, Halle Regal 3) ergab 22 µg/cm² und liegt damit oberhalb der korrosionschemisch relevanten Größenordnung. Die Einzelergebnisse sind dem Prüfbericht (Anlage 1) zu entnehmen."
+       "Die Chlorid-Wischprobe (Probe 1, Halle Regal 3) ergab 22 µg/cm² und liegt damit oberhalb der korrosionschemisch relevanten Größenordnung. Die Einzelergebnisse sind dem Prüfbericht zu entnehmen."
       ]
      },
      {
@@ -2533,7 +2649,7 @@
      {
       "t": "p",
       "runs": [
-       "Die PAK-Wischprobe (Probe 2, Halle Regal 3) ergab einen Summenwert von 410 µg/m² und erreicht oder überschreitet damit die Hintergrundreferenz von ca. 100 µg/m². Die Einzelergebnisse sind dem Prüfbericht (Anlage 1) zu entnehmen."
+       "Die PAK-Wischprobe (Probe 2, Halle Regal 3) ergab einen Summenwert von 410 µg/m² und erreicht oder überschreitet damit die Hintergrundreferenz von ca. 100 µg/m². Die Einzelergebnisse sind dem Prüfbericht zu entnehmen."
       ]
      },
      {
@@ -2614,7 +2730,7 @@
        "Die Ergebnisse der weiteren Probe (Probe 3; Schwermetalle) sind ",
        "dem Prüfbericht ",
        "Nr. AR-999-2026-000402-01",
-       " zu entnehmen (Anlage 2). ",
+       " zu entnehmen. ",
        {
         "gap": "[Bewertung der weiteren Untersuchungen ergänzen]"
        }
@@ -2806,6 +2922,46 @@
     "zeilen": [
      [
       "Probenplan"
+     ]
+    ]
+   }
+  ],
+  "anlagenVerzeichnis": [
+   {
+    "art": "pruefbericht",
+    "label": "Prüfbericht, Nr.:",
+    "zeilen": [
+     [
+      "AR-999-2026-000401-01",
+      "\t",
+      "(",
+      "Eurofins Beispiel-Labor GmbH",
+      ")"
+     ],
+     [
+      "AR-999-2026-000402-01",
+      "\t",
+      "(",
+      "Eurofins Beispiel-Labor GmbH",
+      ")"
+     ]
+    ]
+   },
+   {
+    "art": "bilddoku",
+    "label": "Bilddokumentation:",
+    "zeilen": [
+     [
+      "Bilddokumentation_99.9002_Beispielstadt_2026-10-21"
+     ]
+    ]
+   },
+   {
+    "art": "probenplan",
+    "label": "Probenplan:",
+    "zeilen": [
+     [
+      "Probenplan 99.9002 Brandweg Beispielstadt Tst"
      ]
     ]
    }
@@ -3122,7 +3278,7 @@
        " ",
        "Die Analysenergebnisse sind den Prüfberichten ",
        "Nr. AR-999-2026-000501-01 und Nr. AR-999-2026-000502-01",
-       " zu entnehmen (Anlagen 1 und 2)."
+       " zu entnehmen."
       ]
      },
      {
@@ -3132,13 +3288,13 @@
        " ",
        "Die Analysenergebnisse sind dem Prüfbericht ",
        "Nr. AR-999-2026-000502-01",
-       " zu entnehmen (Anlage 2)."
+       " zu entnehmen."
       ]
      },
      {
       "t": "p",
       "runs": [
-       "Die Entnahmestellen sind in der Bilddokumentation (Anlage 3) und im Probenplan (Anlage 4) dargestellt."
+       "Die Entnahmestellen sind in der Bilddokumentation und im Probenplan dargestellt."
       ]
      }
     ]
@@ -3479,6 +3635,46 @@
     "zeilen": [
      [
       "Probenplan"
+     ]
+    ]
+   }
+  ],
+  "anlagenVerzeichnis": [
+   {
+    "art": "pruefbericht",
+    "label": "Prüfbericht, Nr.:",
+    "zeilen": [
+     [
+      "AR-999-2026-000501-01",
+      "\t",
+      "(",
+      "Eurofins Beispiel-Labor GmbH",
+      ")"
+     ],
+     [
+      "AR-999-2026-000502-01",
+      "\t",
+      "(",
+      "Eurofins Beispiel-Labor GmbH",
+      ")"
+     ]
+    ]
+   },
+   {
+    "art": "bilddoku",
+    "label": "Bilddokumentation:",
+    "zeilen": [
+     [
+      "Bilddokumentation_99.9002_Beispielstadt_2026-10-21"
+     ]
+    ]
+   },
+   {
+    "art": "probenplan",
+    "label": "Probenplan:",
+    "zeilen": [
+     [
+      "Probenplan 99.9002 Brandweg Beispielstadt Tst"
      ]
     ]
    }

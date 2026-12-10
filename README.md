@@ -191,8 +191,8 @@ Einzelbewertungen stehen als Tabelle in 5.6.
   veraltet, unvollständig), bekommt zusätzlich einen Hinweis mit Sprung in die App – nichts fällt still heraus. Ergebniskarte, Raumbuch, Wandansichten und Anlage Probenahme
   sind optional: angeboten, nie vorgehakt, angehakt hinter dem Probenplan. „+ Weitere Datei …“ für eigene Anlagen aus dem Projektordner.
 - Die eigene Wahl gilt nur für denselben Stand (`form.anlagen[art].key`): eine neu erstellte oder inzwischen veraltete Anlage wird wieder nach der Regel vorgehakt.
-- Text: In „2. Probenahme und Untersuchung“ ein Satz „Die Entnahmestellen sind zusätzlich in der Bilddokumentation (Anlage 2) und im Probenplan (Anlage 3) dargestellt.“ – je nach Auswahl gekürzt.
-- Trägt die Bilddokumentation eine andere Anlagen-Nr. als im Bericht (FotoKit „Anlagen-Nr.“), erscheint ein Hinweis.
+- Text: In „2. Probenahme und Untersuchung“ ein Satz „Die Entnahmestellen sind zusätzlich in der Bilddokumentation und im Probenplan dargestellt.“ – je nach Auswahl gekürzt (bis 1.30 mit „(Anlage 2)“ usw.).
+- Bis 1.30: Trug die Bilddokumentation eine andere Anlagen-Nr. als im Bericht (FotoKit „Anlagen-Nr.“), erschien ein Hinweis. Ab 1.31.0 entfällt er (Verzeichnis ohne Nummern).
 - Neu gelesen beim Öffnen, wenn das Fenster wieder nach vorn kommt (z. B. aus FotoKit) und vor dem Speichern.
 - Beim Speichern: `berichte[].anlagen` = Pfade **aller** Anlage-Dateien (die Übergabe in der Projektzentrale hakt sie vor), `anlagenListe` = `{ nr, art, titel, dateien }`.
 
@@ -238,6 +238,21 @@ Feld zum Einfügen mit Strg+V. Leeres Feld oder nur die Vorbelegung → „Einf�
 ereignete sich “ weiter), sonst „Unten anhängen“ / „Feld ersetzen“. Strg+V direkt im Feld fügt unverändert ein (ab 1.30.1; in 1.30.0
 räumte es auf und machte aus „> 100 µg/m²“ unbemerkt „100 µg/m²“). Vergleichszeichen (`>`, `<`, `≥`, `≤`, `+`) am Zeilenanfang bleiben
 auch im Dialog – kein Markdown-Zitat, keine Aufzählung.
+**Schreibweise nach DIN 5008** (ab 1.31.0, nur in der Word-Datei): `dinText` in `bericht-docx.js` setzt im Text (Absätze, Aufzählungen,
+Bild- und Tabellenunterschriften, Tabellenzellen, Ort/Datum, Unterschriften) den Bis-Strich „5 – 20 %“, den Gedankenstrich „ – “,
+deutsche Anführungszeichen und geschützte Leerzeichen (mehrteilige Abkürzungen wie „z. B.“, Zahl und Einheit, „Abb. 1“, „Probe 9“, „VDI 3866“,
+„ca. 10“, „< 0,5“). Nicht im Deckblatt, im Kopf der Folgeseiten (Kennzeilen, die BüroKit und die Projektzentrale lesen), in Lücken und in
+Spalten ohne Umbruch (Labor-Nr.). Dazu Sprache Deutsch und automatische Silbentrennung (höchstens zwei Trennstriche untereinander) und die Telefonnummer im Kopf des
+Deckblatts nach DIN 5008: „Tel: 02405 41848-0“ (vorher „02405-418 480“).
+Zwischentitel aus dem Freitext (`h2` mit `stufe: 2`, z. B. Räume) haben ab 1.31.0 keine Gliederungsebene mehr – Word zeigte sonst jeden Raum
+im Navigationsbereich als eigenen Abschnitt; dort stehen nur noch „1. …“ und „5.1 …“.
+**Anlagenverzeichnis ohne Nummern** (ab 1.31.0, Wunsch Dr. S): Am Ende steht „Anlagen“, darunter je Anlage „Benennung:“ ⇥ Dateiname
+(ohne Endung), z. B. „Bilddokumentation:“ ⇥ „26.0123_Musterstadt“. Prüfberichte stehen als „Prüfbericht, Nr.:“ ⇥ Nr. ⇥ (Labor); mehrere
+Dateien oder Prüfberichte derselben Benennung stehen untereinander, die Benennung nur in der ersten Zeile. Modell:
+`anlagenVerzeichnis` aus `anlagenAusgabe` (`bericht-gemeinsam.js`), Vorschau und Word gleich. Die Verweise im Text tragen keine Nummer mehr
+(„… im beigefügten Prüfbericht AR-… dokumentiert.“ statt „… (Anlage 1) dokumentiert.“), die Hinweise auf die Anlagen-Nr. für FotoKit entfallen.
+`anlagenListe` mit Nummern (für das BüroKit-Anschreiben) bleibt unverändert.
+`optionen.din = false` schreibt die Word-Datei wie vor 1.31.0 (nur für Tests). Tests: `tests/din5008.cjs`, Golden-Dateien, `tests/browser.cjs`.
 Jede Lücke (`{ gap }`) wird gelb und bekommt ihren Kommentar in `bericht-docx.js` (außer in der Kopfzeile der Folgeseiten) – das
 Modell kennt keine Kommentare.
 

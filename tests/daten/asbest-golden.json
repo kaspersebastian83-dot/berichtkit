@@ -98,7 +98,7 @@
        " zur Untersuchung auf Asbest übergeben. ",
        "Die Ergebnisse sind im beigefügten Prüfbericht ",
        "Nr. AR-999-2026-000001-01",
-       " dokumentiert (Anlage 1)."
+       " dokumentiert."
       ]
      },
      {
@@ -212,6 +212,21 @@
       "AR-999-2026-000001-01"
      ],
      [
+      "(",
+      "Eurofins Beispiel-Labor GmbH",
+      ")"
+     ]
+    ]
+   }
+  ],
+  "anlagenVerzeichnis": [
+   {
+    "art": "pruefbericht",
+    "label": "Prüfbericht, Nr.:",
+    "zeilen": [
+     [
+      "AR-999-2026-000001-01",
+      "\t",
       "(",
       "Eurofins Beispiel-Labor GmbH",
       ")"
@@ -453,7 +468,7 @@
        " zur Untersuchung auf Asbest übergeben. ",
        "Die Ergebnisse sind im beigefügten Prüfbericht ",
        "Nr. AR-999-2026-000001-01",
-       " dokumentiert (Anlage 1)."
+       " dokumentiert."
       ]
      },
      {
@@ -630,6 +645,21 @@
       "AR-999-2026-000001-01"
      ],
      [
+      "(",
+      "Eurofins Beispiel-Labor GmbH",
+      ")"
+     ]
+    ]
+   }
+  ],
+  "anlagenVerzeichnis": [
+   {
+    "art": "pruefbericht",
+    "label": "Prüfbericht, Nr.:",
+    "zeilen": [
+     [
+      "AR-999-2026-000001-01",
+      "\t",
       "(",
       "Eurofins Beispiel-Labor GmbH",
       ")"
@@ -943,7 +973,7 @@
        " zur Untersuchung auf Asbest übergeben. ",
        "Die Ergebnisse sind im beigefügten Prüfbericht ",
        "Nr. AR-999-2026-000001-01",
-       " dokumentiert (Anlage 1)."
+       " dokumentiert."
       ]
      }
     ]
@@ -1040,6 +1070,21 @@
       "AR-999-2026-000001-01"
      ],
      [
+      "(",
+      "Eurofins Beispiel-Labor GmbH",
+      ")"
+     ]
+    ]
+   }
+  ],
+  "anlagenVerzeichnis": [
+   {
+    "art": "pruefbericht",
+    "label": "Prüfbericht, Nr.:",
+    "zeilen": [
+     [
+      "AR-999-2026-000001-01",
+      "\t",
       "(",
       "Eurofins Beispiel-Labor GmbH",
       ")"
@@ -1245,7 +1290,7 @@
        " zur Untersuchung auf Asbest übergeben. ",
        "Die Ergebnisse sind im beigefügten Prüfbericht ",
        "Nr. AR-999-2026-000001-01",
-       " dokumentiert (Anlage 1)."
+       " dokumentiert."
       ]
      }
     ]
@@ -1353,6 +1398,21 @@
       "AR-999-2026-000001-01"
      ],
      [
+      "(",
+      "Eurofins Beispiel-Labor GmbH",
+      ")"
+     ]
+    ]
+   }
+  ],
+  "anlagenVerzeichnis": [
+   {
+    "art": "pruefbericht",
+    "label": "Prüfbericht, Nr.:",
+    "zeilen": [
+     [
+      "AR-999-2026-000001-01",
+      "\t",
       "(",
       "Eurofins Beispiel-Labor GmbH",
       ")"

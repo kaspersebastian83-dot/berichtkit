@@ -23,7 +23,7 @@ const SPALTEN_TAB1 = [950, 2080, 2240, 1850, 1950];
                       sv (1. Unterschrift), svVorschlag (Vorgabe: svVorschlag()), svOk (bestätigtes Kürzel), mt (2. Unterschrift), rolle1, rolle2:'sv'|'mt'|'' (leer = laut Einstellungen), labor, aus:{label:false}, kmf:{label:true},
                       who:{label:true}, ki:{label:'25'}, foto:{label:'datei'|''}, einbau:'vor1996'|'unbekannt',
                       anlagen:{art:{an,key}}, anlagenExtra:[{pfad,bezeichnung,fehlt}] } }
-   Ergebnis: { dateiname, deckblatt, kopf, kennzeilen[], abschnitte, unterschriften, anlagen, anlagenTeile, anlagenDateien[], anlagenListe[], anlagenZeilen[], luecken[], hinweise[],
+   Ergebnis: { dateiname, deckblatt, kopf, kennzeilen[], abschnitte, unterschriften, anlagen, anlagenTeile, anlagenVerzeichnis (ab 1.31.0), anlagenDateien[], anlagenListe[], anlagenZeilen[], luecken[], hinweise[],
                sperren[], probenehmerQuelle, versichererQuelle, svQuelle, annahmen[{id,text,wert}], hinweisAktionen, offen[], storniert[{label,nr,ref,labNr,bericht}] }
    In LabelKit stornierte Asbestproben (storniert) zählen nirgends: nicht in Tabelle 1, Text, Abgleich, offen oder sperren.
    sperren: Die Daten passen nicht zusammen – dann nicht in „Mitteilungen“ speichern, nur als Entwurf herunterladen (alsEntwurf).
@@ -164,9 +164,8 @@ function bericht(eingabe) {
   const verweis = ANL.verweisSatz(A.nr, eine);
   if (verweis) pr.push({ t: 'p', runs: [verweis] });
   const nrText = berichtNr.length ? liste(berichtNr.map(x => 'Nr. ' + x)) : { gap: '[Prüfbericht-Nr.]' };
-  const anl = berichtNr.length <= 1 ? '(Anlage 1)' : berichtNr.length === 2 ? '(Anlagen 1 und 2)' : `(Anlagen 1 bis ${berichtNr.length})`;
   pr.push({ t: 'p', runs: [eine ? 'Die Probe wurde der ' : 'Die Proben wurden der ', L(labor, 'Labor'), ' zur Untersuchung auf Asbest übergeben. ',
-    berichtNr.length > 1 ? 'Die Ergebnisse sind in den beigefügten Prüfberichten ' : 'Die Ergebnisse sind im beigefügten Prüfbericht ', nrText, ` dokumentiert ${anl}.`] });
+    berichtNr.length > 1 ? 'Die Ergebnisse sind in den beigefügten Prüfberichten ' : 'Die Ergebnisse sind im beigefügten Prüfbericht ', nrText, ' dokumentiert.'] });   // ab 1.31.0 ohne „(Anlage 1)“ – Verzeichnis ohne Nummern
   if (mitKmf) pr.push({ t: 'p', runs: [kmfProben.length === 1 ? 'An der Dämmstoffprobe wurde' : 'An den Dämmstoffproben wurde',
     ' zusätzlich untersucht, ob es sich um WHO-Fasern handelt, und der Kanzerogenitätsindex (KI) bestimmt.'] });
   mitFoto.forEach(p => pr.push({ t: 'fig', label: p.label, datei: p.foto,
@@ -221,7 +220,7 @@ function bericht(eingabe) {
 
   /* Unterschriften und Anlagen */
   const { unterschriften, svQuelle } = unterschriftenBlock(e, f, { sv, pn, mt }, zugestellt, hinweise, hinweisAktionen);
-  const { anlagenTeile, anlagen, anlagenDateien, anlagenListe } = anlagenAusgabe(A);
+  const { anlagenTeile, anlagen, anlagenDateien, anlagenListe, anlagenVerzeichnis } = anlagenAusgabe(A);
   berichtNr.forEach(nr => { if (!pdfVon(nr)) hinweise.push(`Prüfbericht ${nr}: PDF nicht in „Laborergebnisse“ – für die Anlage bitte ablegen.`); });
   const kennzeilen = [...kennzeilenUebung(e.pj), ...kennzeilenVorlaeufig(proben.some(p => p.vorlaeufig))];
 
@@ -234,7 +233,7 @@ function bericht(eingabe) {
   const modell = {
     dateiname: `${+f.mitteilung || 1}._Mitteilung_${P.nr || 'Projekt'}.docx`,
     deckblatt: { titel, mitteilung, projektnummer: P.nr, betreff: betreffRuns, felder },
-    kopf, kennzeilen, abschnitte, ortDatum: `Würselen, ${datum}`, unterschriften, versicherungsfall: vfall, anlagen, anlagenTeile, anlagenDateien, anlagenListe, anlagenZeilen: A.zeilen, proben, offen, storniert,
+    kopf, kennzeilen, abschnitte, ortDatum: `Würselen, ${datum}`, unterschriften, versicherungsfall: vfall, anlagen, anlagenTeile, anlagenVerzeichnis, anlagenDateien, anlagenListe, anlagenZeilen: A.zeilen, proben, offen, storniert,
     hinweise: [...new Set(hinweise)], hinweisAktionen, sperren, probenehmerQuelle, versichererQuelle, svQuelle,
     // Annahmen, die mit „✓ stimmt“ bestätigt werden: je eine Meldung (Hinweisliste, am Feld nur „angenommen – bitte prüfen“)
     annahmen: annahmenAus([['probenehmer', probenehmerQuelle], ['versicherer', versichererQuelle], ['sv', svQuelle]]),

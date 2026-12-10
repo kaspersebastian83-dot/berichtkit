@@ -129,7 +129,9 @@ fall('Byte-gleich mit 1.29.2: Projektzentrale (ohne Fotoliste, auch mit nur noch
   for (const mt of ['m1', 'm2']) gleich(eingabe({ fk: alt }), mt, 'ohne bilddokus ' + mt);
   for (const mt of ['m1', 'm2']) gleich(eingabe({ fk: alt, pj: ein }), mt, 'ohne bilddokus, ein Termin ' + mt);   // Projekt, das nie mehrere Termine hatte
   // erkennen() ohne Mitteilungs-Ebene nimmt bilderAlle gar nicht (anlagen.js unverändert)
-  assert.equal(fs.readFileSync(path.join(ROOT, 'anlagen.js'), 'utf8'), execFileSync('git', ['-C', ROOT, 'show', ALT_COMMIT + ':anlagen.js'], { encoding: 'utf8' }), 'anlagen.js unverändert');
+  // ab 1.31.0 nur ohne Anlagen-Nummern in verweisSatz und ohne die Hinweise zur Anlagen-Nr. der Bilddokumentation geändert – erkennen() gleich
+  const ab = t => t.slice(0, t.indexOf('function zusammenstellen('));   // alles vor zusammenstellen(): erkennen() und seine Helfer
+  assert.equal(ab(fs.readFileSync(path.join(ROOT, 'anlagen.js'), 'utf8')), ab(execFileSync('git', ['-C', ROOT, 'show', ALT_COMMIT + ':anlagen.js'], { encoding: 'utf8' })), 'anlagen.js bis zusammenstellen() unverändert');
 });
 fall('bilderJeTermin: Liste genau nach FotoKits Zuordnung', () => {
   const e = eingabe();

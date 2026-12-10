@@ -42,6 +42,17 @@ function zipDateien(buf) {
   return out;
 }
 const ohneZeit = t => t.replace(/<dcterms:(created|modified)[^>]*>[^<]*<\/dcterms:\1>/g, '').replace(/w:date="[^"]*"/g, 'w:date=""');
+/* ab 1.31.0 (DIN 5008, tests/din5008.cjs): Sprache, Silbentrennung, geschützte Leerzeichen, Striche, Anführungszeichen, Zwischentitel
+   ohne Gliederungsebene und Telefon im Deckblatt-Kopf – für den Vergleich mit 1.27.0 auf beiden Seiten gleich gemacht; alles andere bleibt byte-gleich */
+const ohneDin = t => t.replace('Tel: 02405 41848-0', 'Tel: 02405-418 480').replace(/<w:lang w:val="de-DE"\/>|<w:autoHyphenation\/>|<w:consecutiveHyphenLimit w:val="2"\/>/g, '')
+  .replace(/<w:outlineLvl w:val="2"\/>/g, '').replace(/\u00A0/g, ' ').replace(/ ?[–-] ?/g, '-').replace(/[„“”]|&quot;/g, '"');
+/* ab 1.31.0: Anlagen-Verzeichnis ohne Nummern (hinter der Unterschrift bis zum Seitenende) und Verweise „(Anlage n)“ im Text –
+   für den Vergleich mit 1.27.0 auf beiden Seiten weggelassen; das neue Verzeichnis prüfen tests/browser.cjs, tests/din5008.cjs und die Golden-Dateien */
+const ohneAnlagen = (k, t) => {
+  if (k !== 'word/document.xml') return t;
+  const a = t.lastIndexOf('</w:tbl>') + 8, e = t.lastIndexOf('<w:sectPr');
+  return (e > a ? t.slice(0, a) + t.slice(e) : t).replace(/ ?\(Anlage \d+\)/g, '');
+};
 const pdf = '%PDF-1.4\n% erfunden\n';
 let n = 0; const ok = name => { n++; console.log('ok –', name); };
 const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' ? (r.gap != null ? r.gap : r.b || '') : String(r)).join('');
@@ -288,7 +299,7 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
       await page.waitForTimeout(3000);
       const j = JSON.parse(await lies(BK_E)); delete j.geaendert; delete j.geaendertMit; for (const b of j.berichte) delete b.am;
       const z = zipDateien(Buffer.from(await lies(WE, true), 'base64'));
-      return { json: JSON.stringify(j, null, 1), word: Object.keys(z).sort().map(k => k + '\n' + ohneZeit(z[k])).join('\n'), version: await page.evaluate(() => APP_VERSION) };
+      return { json: JSON.stringify(j, null, 1), word: Object.keys(z).sort().map(k => k + '\n' + ohneAnlagen(k, ohneDin(ohneZeit(z[k])))).join('\n'), version: await page.evaluate(() => APP_VERSION) };
     };
     const alt = await lauf('alt/'), neu = await lauf('');
     assert.equal(alt.version, '1.27.0'); assert.notEqual(neu.version, '1.27.0');

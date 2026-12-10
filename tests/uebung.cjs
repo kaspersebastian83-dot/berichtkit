@@ -4,7 +4,8 @@
 // 2  alsEntwurf: „ÜBUNG“ bleibt vorn, dann „ENTWURF“, dann „Vorläufig“; Dateiname wie ohne Übung.
 // 3  Word mit Übung: Kennzeile (rot, fett) auf dem Deckblatt über dem Titel und in der zweiten Kopfzeile jeder Folgeseite;
 //    gleich viele Absätze im Kopf (Seitenaufteilung bleibt). Mit LibreOffice (soffice) zusätzlich: gleiche Seitenzahl.
-// 4  Ohne Übung (Feld fehlt, false, 'true', 1): Word byte-gleich mit BerichtKit 1.29.1 aus der Git-Historie (ohne Zeitstempel) –
+// 4  Ohne Übung (Feld fehlt, false, 'true', 1): Word byte-gleich mit BerichtKit 1.29.1 aus der Git-Historie (ohne Zeitstempel;
+//    ab 1.31.0 ohne die DIN-5008-Schreibweise, optionen.din = false) –
 //    alle Beispielberichte (Asbest und Brand), auch als Entwurf.
 // Nur erfundene Daten (tests/daten).
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), vm = require('node:vm'), zlib = require('node:zlib');
@@ -33,7 +34,7 @@ function teile(buf) {
 }
 const ohneZeit = t => t.replace(/<dcterms:(created|modified)[^>]*>[^<]*<\/dcterms:\1>/g, '').replace(/w:date="[^"]*"/g, 'w:date=""');
 const wortlaut = tt => Object.keys(tt).sort().map(k => k + '\n' + ohneZeit(tt[k])).join('\n');
-const word = async (Wm, m) => { const D = frischesDocx(); const buf = await D.Packer.toBuffer(Wm.erstellen(D, m, bilder)); return { buf, tt: teile(buf) }; };
+const word = async (Wm, m, opt) => { const D = frischesDocx(); const buf = await D.Packer.toBuffer(Wm.erstellen(D, m, bilder, opt)); return { buf, tt: teile(buf) }; };
 
 const modell = (Tm, f, pjExtra) => {
   const m0 = Tm.bericht({ cfg: B.cfg, mitarbeiter: B.mitarbeiter, ...f, pj: { ...f.pj, ...pjExtra } });
@@ -112,10 +113,11 @@ const ohneKenn = m => JSON.stringify({ ...m, kennzeilen: null });
   const Talt = require(path.join(ALT, 'bericht-text.js')), Walt = require(path.join(ALT, 'bericht-docx.js'));
   let z = 0;
   for (const [name, f] of FAELLE) for (const extra of [{}, { uebung: false }, { uebung: 'true' }]) {
-    const alt = await word(Walt, modell(Talt, f, {})), neu = await word(W, modell(T, f, extra));
+    // ab 1.31.0 setzt BerichtKit die Schreibweise nach DIN 5008 (tests/din5008.cjs) – hier ohne sie verglichen (optionen.din = false)
+    const alt = await word(Walt, modell(Talt, f, {})), neu = await word(W, modell(T, f, extra), { din: false });
     assert.equal(wortlaut(neu.tt), wortlaut(alt.tt), `${name} ${JSON.stringify(extra)}: Word wie 1.29.1`);
     // als Entwurf heruntergeladen (gesperrt) ebenso
-    const altE = await word(Walt, Talt.alsEntwurf(modell(Talt, f, {}))), neuE = await word(W, T.alsEntwurf(modell(T, f, extra)));
+    const altE = await word(Walt, Talt.alsEntwurf(modell(Talt, f, {}))), neuE = await word(W, T.alsEntwurf(modell(T, f, extra)), { din: false });
     assert.equal(wortlaut(neuE.tt), wortlaut(altE.tt), `${name} ${JSON.stringify(extra)}: Entwurf wie 1.29.1`);
     z += 2;
   }
