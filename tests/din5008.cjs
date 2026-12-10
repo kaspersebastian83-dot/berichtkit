@@ -2,7 +2,7 @@
 // 1  dinText: Bis-Strich, Gedankenstrich, Anführungszeichen, geschützte Leerzeichen; Nummern, Normen mit Datum und Labor-Nr. bleiben.
 // 2  Word (alle Beispielberichte, Asbest und Brand, auch als Entwurf): Kopf der Folgeseiten, Deckblatt-Kopf und Kommentare
 //    byte-gleich wie ohne DIN-Schreibweise; im Text ändern sich nur Leerzeichen, Striche und Anführungszeichen (gleicher Wortlaut);
-//    Lücken unverändert; Sprache Deutsch und automatische Silbentrennung eingeschaltet.
+//    Lücken unverändert; Sprache Deutsch und automatische Silbentrennung eingeschaltet; Telefon im Deckblatt-Kopf „02405 41848-0“.
 // 3  Zwischentitel aus dem Freitext (Räume, „## …“) erscheinen nicht mehr als eigene Abschnitte im Navigationsbereich von Word.
 // Nur erfundene Daten (tests/daten).
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), zlib = require('node:zlib');
@@ -72,8 +72,12 @@ let z = 0, geaendert = 0;
     const m = entwurf ? T.alsEntwurf(modell(f)) : modell(f);
     const mit = await word(m), ohne = await word(m, { din: false });
     assert.deepEqual(Object.keys(mit).sort(), Object.keys(ohne).sort(), `${name}: gleiche Teile`);
+    // Kopfzeilen unverändert – bis auf die Telefonnummer im Kopf des Deckblatts (DIN 5008: „02405 41848-0“)
+    const tel = x => x.replace('Tel: 02405 41848-0', 'Tel: 02405-418 480');
     for (const k of Object.keys(mit).filter(k => /^word\/(header\d*|comments|footer\d*|numbering)\.xml$/.test(k)))
-      assert.equal(ohneZeit(mit[k]), ohneZeit(ohne[k]), `${name}: ${k} unverändert`);
+      assert.equal(tel(ohneZeit(mit[k])), ohneZeit(ohne[k]), `${name}: ${k} unverändert`);
+    assert.equal(Object.keys(mit).filter(k => /^word\/header\d*\.xml$/.test(k) && mit[k].includes('Tel: 02405 41848-0')).length, 1, `${name}: Telefon nach DIN im Deckblatt-Kopf`);
+    assert.ok(!Object.values(mit).some(x => x.includes('02405-418 480')), `${name}: alte Schreibweise der Telefonnummer nirgends mehr`);
     const d = mit['word/document.xml'], d0 = ohne['word/document.xml'];
     assert.equal(deckblatt(d), deckblatt(d0), `${name}: Deckblatt unverändert`);
     assert.equal(wortlaut(text(d)), wortlaut(text(d0)), `${name}: gleicher Wortlaut`);

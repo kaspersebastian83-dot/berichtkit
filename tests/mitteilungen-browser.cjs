@@ -42,9 +42,9 @@ function zipDateien(buf) {
   return out;
 }
 const ohneZeit = t => t.replace(/<dcterms:(created|modified)[^>]*>[^<]*<\/dcterms:\1>/g, '').replace(/w:date="[^"]*"/g, 'w:date=""');
-/* ab 1.31.0 (DIN 5008, tests/din5008.cjs): Sprache, Silbentrennung, geschützte Leerzeichen, Striche, Anführungszeichen und Zwischentitel
-   ohne Gliederungsebene – für den Vergleich mit 1.27.0 auf beiden Seiten gleich gemacht; alles andere bleibt byte-gleich */
-const ohneDin = t => t.replace(/<w:lang w:val="de-DE"\/>|<w:autoHyphenation\/>|<w:consecutiveHyphenLimit w:val="2"\/>/g, '')
+/* ab 1.31.0 (DIN 5008, tests/din5008.cjs): Sprache, Silbentrennung, geschützte Leerzeichen, Striche, Anführungszeichen, Zwischentitel
+   ohne Gliederungsebene und Telefon im Deckblatt-Kopf – für den Vergleich mit 1.27.0 auf beiden Seiten gleich gemacht; alles andere bleibt byte-gleich */
+const ohneDin = t => t.replace('Tel: 02405 41848-0', 'Tel: 02405-418 480').replace(/<w:lang w:val="de-DE"\/>|<w:autoHyphenation\/>|<w:consecutiveHyphenLimit w:val="2"\/>/g, '')
   .replace(/<w:outlineLvl w:val="2"\/>/g, '').replace(/\u00A0/g, ' ').replace(/ ?[–-] ?/g, '-').replace(/[„“”]|&quot;/g, '"');
 const pdf = '%PDF-1.4\n% erfunden\n';
 let n = 0; const ok = name => { n++; console.log('ok –', name); };

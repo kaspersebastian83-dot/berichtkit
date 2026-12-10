@@ -102,12 +102,12 @@ function erstellen(D, m, bilder, optionen = {}) {
     altText: { title: 'Logo', description: 'Dr. Heinz Schiffers & Partner', name: 'Logo' },
   });
 
-  /* Kopf Deckblatt */
+  /* Kopf Deckblatt – Telefon ab 1.31.0 nach DIN 5008: Vorwahl mit Leerzeichen, Bindestrich vor der Durchwahl (Entscheidung Dr. S 10.12.2026) */
   const ADR = 6381;
   const adr = text => einfach([text ? t(text, { size: 16 }) : t('')], { indent: { left: ADR } });
   const kopfDeckblatt = new Header({ children: [
     new Paragraph({ children: [logo(11.6, -0.94, 0.33), t('Dr. Schiffers & Partner', { size: 16 })], indent: { left: ADR }, spacing: { ...LINE1, after: 0 } }),
-    adr('Gouleystr. 59'), adr('52146 Würselen'), adr('E-Mail: Dr.Schiffers@t-online.de'), adr('Tel: 02405-418 480'), adr('https://dr-schiffers.de'),
+    adr('Gouleystr. 59'), adr('52146 Würselen'), adr('E-Mail: Dr.Schiffers@t-online.de'), adr(DIN ? 'Tel: 02405 41848-0' : 'Tel: 02405-418 480'), adr('https://dr-schiffers.de'),
     adr(''), adr('Sachverständige für'), adr('die chemische Untersuchung von'), adr('Brandfolgeschäden'),
     adr(''), adr('Sachverständige'), adr('für Schimmelpilzschäden in Innenräumen'),
   ] });
