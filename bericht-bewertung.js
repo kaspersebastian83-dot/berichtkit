@@ -109,7 +109,7 @@ function chloridAnzeige(w) {
   const r = kommaVerschieben(w.r);
   return r == null ? null : { r, u: UG_CM2 };
 }
-/* ---------- Σ16 EPA-PAK „n. b.“ (Rückmeldung 14.12.2026, Prüfbericht AR-777-2026-129386-01) ----------
+/* ---------- Σ16 EPA-PAK „n. b.“ (Rückmeldung 14.12.2026) ----------
    Eurofins schreibt bei „Summe 16 EPA-PAK exkl. BG“ „(n.b.)“ mit der Fußnote „nicht berechenbar“, wenn alle 16 Einzelverbindungen
    unter der Bestimmungsgrenze liegen. Das ist kein fehlender Wert, sondern kein Nachweis: Die Probe zählt im Bericht mit.
    Nur BerichtKit (ResultKit zeigt den Wert wie im Prüfbericht). Gelesen wird aus den Einzelwerten derselben Probe im selben Prüfbericht:
