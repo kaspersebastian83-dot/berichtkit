@@ -188,6 +188,10 @@ function filter(o) {
   };
   const proben = NUMMERIERT.some(k => Array.isArray(o.lk[k]) && o.lk[k].some(p => p && typeof p === 'object' && !p.storniert));
   const weitere = mt.l.mitteilungen.filter(x => x.eintrag).length > 1;
+  // ab 1.33.0: Prüfbericht in ResultKit von Hand einer Mitteilung zugeordnet (berichte[].mitteilung) – eigener Weg; ohne jede Wahl alles wie bis 1.32
+  const hand = handLage(o.erg, mt);
+  if (hand.aktiv) return mitHand({ o, mt, lkL, hand, sperren, hinweise, brandgeruch, ohneBrandgeruch });
+  for (const [b, w] of hand.ungueltig) hinweise.push(handUngueltigText(b, w));
   if (!lkL.mehrere) {
     // ein Auftrag (keine Kennung in LabelKit): Proben lassen sich nicht nach Mitteilungen trennen – nie still alle in eine weitere Mitteilung
     // (unabhängiges Review, Befund 1). Die erste Mitteilung bekommt wie bisher alle, mit Zeile; jede weitere nur Entwurf.
@@ -248,6 +252,79 @@ function filter(o) {
   }
   void weg;
   return { lk, erg, lkL, lage, ids, sperren, hinweise, brandgeruch };
+}
+/* ---------- Prüfbericht von Hand einer Mitteilung zugeordnet (ab 1.33.0, ResultKit 2.8.0) ----------
+   ===== MITTEILUNG-JE-BERICHT v1 – gleiche Regel in ResultKit (src/mitteilung.ts, zuordnen) und Projektzentrale (mitteilungen.js,
+   pruefberichteFuer); ResultKit tests/mitteilung-berichtkit.mjs vergleicht ResultKit mit diesem Code =====
+   Bericht mit Wahl (berichte[].mitteilung = Kennung einer Mitteilung, die es gibt) → ganz in diese Mitteilung, mit allen seinen Proben, in
+   keine andere. Bericht ohne Wahl → wie bis 1.32 (nach dem Laborauftrag; ohne Aufträge alles in die 1. Mitteilung). Probe aus LabelKit →
+   in die Mitteilungen ihres Auftrags (ohne Aufträge: die 1.), außer jeder Prüfbericht, der sie nennt, ist von Hand einer anderen Mitteilung
+   zugeordnet; dazu in jede Mitteilung, der ein Prüfbericht mit ihr von Hand zugeordnet ist. Eine Wahl, deren Mitteilung es nicht gibt, zählt nicht. */
+/** → { aktiv (mindestens eine gültige Wahl), von(b) → Kennung | '', ungueltig: [[Bericht, Kennung]], jeLabel: Map LABEL → [Kennung | ''] } */
+function handLage(erg, mt) {
+  const ids = new Set(mt.l.mitteilungen.filter(x => x.eintrag).map(x => x.id));
+  const berichte = erg && Array.isArray(erg.berichte) ? erg.berichte.filter(b => b && typeof b === 'object') : [];
+  const von = b => { const w = s(b && b.mitteilung); return w && ids.has(w) ? w : ''; };
+  const jeLabel = new Map(), ungueltig = [];
+  for (const b of berichte) {
+    if (s(b.mitteilung) && !von(b)) ungueltig.push([b, s(b.mitteilung)]);
+    for (const p of Array.isArray(b.proben) ? b.proben : []) { const l = gross(p && p.label); if (!l) continue; if (!jeLabel.has(l)) jeLabel.set(l, []); jeLabel.get(l).push(von(b)); }
+  }
+  return { aktiv: berichte.some(b => von(b)), von, ungueltig, jeLabel };
+}
+const handUngueltigText = (b, w) => `Prüfbericht ${s(b.bericht) || s(b.sources && b.sources.pdf) || '?'} ist in ResultKit der Mitteilung „${w}“ zugeordnet, die es nicht (mehr) gibt – zählt wie ohne Wahl; in ResultKit neu zuordnen.`;
+/** Filter einer Mitteilung, wenn mindestens ein Prüfbericht von Hand zugeordnet ist (Regel oben). Gleiche Rückgabe wie filter(). */
+function mitHand({ o, mt, lkL, hand, sperren, hinweise, brandgeruch, ohneBrandgeruch }) {
+  const name = id => { const x = mt.l.mitteilungen.find(y => y.id === id); return x ? `${x.nr}. Mitteilung` : `Mitteilung „${id}“`; };
+  const berName = b => s(b.bericht) || s(b.sources && b.sources.pdf) || '?';
+  const mehrere = !!lkL.mehrere;
+  const lage = mehrere ? lageVon(lkL, o.erg, o.ergStand) : null;
+  const v = mehrere ? M.auftraegeVon(mt.m, lage) : null, ids = v ? v.ids : new Set();
+  const kenn = l => lkL.kennungJe[gross(l)] || '';
+  const vonJe = new Map();
+  for (const k of NUMMERIERT) for (const p of (Array.isArray(o.lk[k]) ? o.lk[k] : [])) { const l = labelVon(p); if (l && !vonJe.has(l)) vonJe.set(l, lkL.von(p) || ''); }
+  const kennAlle = l => kenn(l) || vonJe.get(gross(l)) || '';
+  const basis = l => mehrere ? ids.has(kennAlle(l)) : !!mt.erste;
+  const handHier = l => (hand.jeLabel.get(gross(l)) || []).includes(mt.id);
+  const weg = l => { const w = hand.jeLabel.get(gross(l)) || []; return w.length > 0 && w.every(x => x && x !== mt.id); };
+  const gehoert = l => (basis(l) && !weg(l)) || handHier(l);
+  const eigeneHand = (o.erg.berichte || []).filter(b => b && hand.von(b) === mt.id);
+  for (const [b, w] of hand.ungueltig) hinweise.push(handUngueltigText(b, w));
+  if (mehrere) {
+    for (const id of (v ? v.unbekannt : [])) sperren.push(`${lage.name(id)} ist der ${mt.nr}. Mitteilung zugeordnet, gibt es in LabelKit aber nicht (mehr) – in der Projektzentrale prüfen; bis dahin nur Entwurf.`);
+    if (!ids.size && !eigeneHand.length) sperren.push(`Die ${mt.nr}. Mitteilung ist keinem Laborauftrag zugeordnet – in der Projektzentrale zuordnen; bis dahin nur Entwurf.`);
+    if (!lage.ok && lage.grundArt !== 'keine') sperren.push(`Laboraufträge gerade nicht sicher zuzuordnen: ${lage.grund} – nur Entwurf.`);
+    if (lkL.neu.length) hinweise.push(`Noch keinem Laborauftrag zugeordnet, darum in keiner Mitteilung: ${LA.nrListeText(lkL.neu)} – erst mit dem nächsten Laborauftrag in LabelKit.`);
+    const frei = M.frei(mt.l, lage, o.pj);
+    for (const a of (frei && frei.auftraege) || []) hinweise.push(`Laborauftrag ${a.nr}${a.proben.length ? ` (${LA.nrListeText(a.proben)})` : ''} gehört zu keiner Mitteilung – nicht in diesem Bericht; in der Projektzentrale zuordnen.`);
+  } else if (!mt.erste && !eigeneHand.length) {
+    sperren.push(`In LabelKit gibt es nur einen Laborauftrag – BerichtKit weiß nicht, welche Proben zur ${mt.nr}. Mitteilung gehören; nur Entwurf. In ResultKit die Prüfberichte dieser Mitteilung zuordnen oder in LabelKit einen Nachauftrag anlegen.`);
+  }
+  // Proben aus LabelKit
+  const lk = ohneBrandgeruch(JSON.parse(JSON.stringify(o.lk)));
+  for (const k of NUMMERIERT) if (Array.isArray(lk[k])) lk[k] = lk[k].filter(p => !!p && typeof p === 'object' && !!labelVon(p) && gehoert(labelVon(p)));
+  // Prüfberichte
+  let erg = JSON.parse(JSON.stringify(o.erg));
+  erg.berichte = (erg.berichte || []).filter(b => b && typeof b === 'object').map(b => {
+    const w = hand.von(b), alle = Array.isArray(b.proben) ? b.proben : [];
+    if (w) {
+      if (w !== mt.id) { if (alle.some(p => p && basis(p.label))) hinweise.push(`Prüfbericht ${berName(b)} ist in ResultKit der ${name(w)} zugeordnet – nicht in diesem Bericht.`); return { ...b, proben: [] }; }
+      if (alle.some(p => p && !basis(p.label))) hinweise.push(`Prüfbericht ${berName(b)} ist in ResultKit dieser ${mt.nr}. Mitteilung zugeordnet – mit allen seinen Proben (${listeText([...new Set(alle.map(p => s(p && p.label)).filter(Boolean))])}).`);
+      return b;
+    }
+    const mein = alle.filter(p => p && basis(p.label)), andere = alle.filter(p => p && !basis(p.label));
+    if (mein.length && andere.length && mehrere) hinweise.push(`Prüfbericht ${berName(b)} enthält auch Proben, die nicht zu dieser Mitteilung gehören (${listeText(andere.map(p => s(p.label) || s(p.ref) || '?'))}) – nicht in diesem Bericht.`);
+    return { ...b, proben: mein };
+  }).filter(b => b.proben.length);
+  if (Array.isArray(erg.offen)) erg.offen = erg.offen.filter(l => gehoert(l));
+  if (erg.auftrag && Array.isArray(erg.auftrag.proben)) erg.auftrag = { ...erg.auftrag, proben: erg.auftrag.proben.filter(p => p && gehoert(p.label)) };
+  if (erg.vollstaendig === false) erg.vollstaendig = !(erg.offen || []).length;
+  if (!mehrere && mt.erste) hinweise.push(`In LabelKit gibt es nur einen Laborauftrag – in dieser ${mt.nr}. Mitteilung stehen alle Proben außer den Prüfberichten, die in ResultKit einer anderen Mitteilung zugeordnet sind.`);
+  if (mehrere && lage.ok) {
+    const offen = [...ids].map(id => ({ a: lkL.auftraege.find(x => x.id === id), n: lage.offen(id) })).filter(x => x.a && x.n);
+    if (offen.length) hinweise.push(`Noch nicht alle Ergebnisse da: ${offen.map(x => `Auftrag ${x.a.nr}: ${x.n} von ${x.a.proben.length} offen`).join(' · ')}.`);
+  }
+  return { lk, erg, lkL, lage, ids: mehrere ? ids : null, sperren, hinweise, brandgeruch, hand: true };
 }
 /** B13: zwei (oder mehr) Laboraufträge, aber keine Mitteilungs-Ebene → alle Proben wie bisher und eine gelbe Zeile. '' sonst. */
 function einAuftragHinweis(pj, lk, word) {
