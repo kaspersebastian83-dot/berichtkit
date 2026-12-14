@@ -271,6 +271,12 @@ Hat die Projektzentrale für ein Projekt **weitere Mitteilungen** angelegt (`_Pr
   Ist die Zuordnung gerade nicht sicher (ResultKit-Übernahme veraltet, Kennungen passen nicht zu LabelKit, LabelKit nicht lesbar, Mitteilung ohne oder mit
   unbekanntem Auftrag, LabelKit mit nur einem Auftrag bei einer weiteren Mitteilung): Speichern gesperrt mit Grund. Die 1. Mitteilung mit nur einem Auftrag: alle Proben, gelbe Zeile.
   Berichtsart, „Datum weicht ab“ und Stand bleiben über **alle** Proben des Projekts.
+- **Prüfbericht in ResultKit einer Mitteilung zugeordnet** (ab 1.33.0, ResultKit 2.8.0, `_Ergebnisse.json` → `berichte[].mitteilung`, z. B. `"m2"`):
+  Regel MITTEILUNG-JE-BERICHT v1, gleich in ResultKit `src/mitteilung.ts` und Projektzentrale `mitteilungen.js` (`wahlAus`, `pruefberichteFuer`).
+  Bericht mit Wahl → ganz in diese Mitteilung (alle seine Proben), in keine andere; ohne Wahl wie oben nach dem Laborauftrag. Eine Probe aus LabelKit
+  fällt aus ihrer Mitteilung nur heraus, wenn jeder Prüfbericht, der sie nennt, woanders hin gewählt ist. Gilt auch mit nur einem Auftrag in LabelKit
+  (dann darf eine weitere Mitteilung mit eigenen Prüfberichten speichern). Eine Wahl, deren Mitteilung es nicht gibt, zählt nicht (gelbe Zeile).
+  Ohne jede Wahl alles wie bis 1.32 (`filter`, `handLage`, `mitHand` in `bericht-mitteilung.js`).
 - **Texte:** 3. Ortsbesichtigung mit den Terminen der Mitteilung („mit Probenahme“ je Termin); Brandgeruch nur in der Mitteilung mit Termin 1.
 - **Anlagen je Termin** wie die Projektzentrale (`bilddokuJeMitteilung`, `planJeMitteilung`, `wordJeMitteilung`): über alle Tage zuerst
   „alle Termine“, sonst je Tag; Plan und Anlage Probenahme ohne Termin-Teil = Termin 1, nie für einen anderen Termin

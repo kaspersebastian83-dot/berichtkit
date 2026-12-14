@@ -377,4 +377,56 @@ fall('Codex #41 Runde 5: LabelKit nicht lesbar, Übernahme nur mit Auftrag 1 →
   assert.equal(BM.filter({ pj, lk: null, erg: null, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm2', word: [], aufgaben: [] }) }), null, 'ohne Werte nichts zu vermischen');
 });
 
+// ---------- ab 1.33.0: Prüfbericht in ResultKit von Hand einer Mitteilung zugeordnet (berichte[].mitteilung, ResultKit 2.8.0) ----------
+/** Nachanalyse an Proben der 1. Runde: neuer Prüfbericht AR-26-0004-01 mit P3 und P5 (erfundene Werte) */
+function mitNachanalyse(erg, mitteilung) {
+  const e = JSON.parse(JSON.stringify(erg)), quelle = e.berichte[0];
+  const probe = l => ({ ...JSON.parse(JSON.stringify(quelle.proben.find(p => p.label === l))), reportId: 'b9', werte: [{ p: 'PCB gesamt', r: '0,2', u: 'mg/kg' }] });
+  e.berichte.push({ id: 'b9', bericht: 'AR-26-0004-01', labor: quelle.labor, auftragsreferenz: quelle.auftragsreferenz, sources: { xml: 'AR-26-0004-01.xml', pdf: 'AR-26-0004-01.pdf' },
+    ...(mitteilung ? { mitteilung } : {}), proben: [probe('P3'), probe('P5')] });
+  return e;
+}
+const pb = b => b.m.anlagenListe.filter(x => x.art === 'pruefbericht').map(x => x.dateien[0]);
+fall('Wahl von Hand: Nachanalyse an Proben der 1. Runde ganz in die 2. Mitteilung, P3/P5 dort dazu; in der 1. nur AR-0001', () => {
+  const ohne = mitNachanalyse(D.fix('ergebnisse-2.7.0-A.json'), '');
+  const a1o = bericht('A', { link: 'm1', erg: ohne }), a2o = bericht('A', { link: 'm2', erg: ohne });
+  assert.deepEqual(pb(a1o), ['Laborergebnisse/AR-26-0001-01.pdf', 'Laborergebnisse/AR-26-0004-01.pdf'], 'ohne Wahl: nach Auftrag 1 in die 1.');
+  assert.deepEqual(pb(a2o), ['Laborergebnisse/AR-26-0002-01.pdf']);
+  const erg = mitNachanalyse(D.fix('ergebnisse-2.7.0-A.json'), 'm2');
+  const a1 = bericht('A', { link: 'm1', erg }), a2 = bericht('A', { link: 'm2', erg });
+  assert.deepEqual(pb(a2), ['Laborergebnisse/AR-26-0002-01.pdf', 'Laborergebnisse/AR-26-0004-01.pdf']);
+  assert.deepEqual(pb(a1), ['Laborergebnisse/AR-26-0001-01.pdf']);
+  assert.ok(a2.f.lk.proben.some(p => p._nr === 3) && a2.f.lk.proben.some(p => p._nr === 5), 'P3, P5 in der 2. Mitteilung');
+  assert.ok(a1.f.lk.proben.some(p => p._nr === 3), 'P3 bleibt in der 1. (AR-0001 ohne Wahl)');
+  assert.deepEqual(a1.f.erg.berichte.map(b => b.bericht), ['AR-26-0001-01']);
+  assert.deepEqual(a2.f.sperren, []);
+  assert.ok(a2.f.hinweise.some(h => /^Prüfbericht AR-26-0004-01 ist in ResultKit dieser 2\. Mitteilung zugeordnet – mit allen seinen Proben \(P3 und P5\)/.test(h)));
+  assert.ok(a1.f.hinweise.some(h => /^Prüfbericht AR-26-0004-01 ist in ResultKit der 2\. Mitteilung zugeordnet – nicht in diesem Bericht/.test(h)));
+});
+fall('Wahl von Hand: einziger Bericht der 2. Runde in die 1. Mitteilung → seine Proben wandern mit, die 2. hat sie nicht mehr', () => {
+  const erg = D.fix('ergebnisse-2.7.0-A.json'); erg.berichte[1].mitteilung = 'm1';
+  const a1 = bericht('A', { link: 'm1', erg }), a2 = bericht('A', { link: 'm2', erg });
+  assert.deepEqual(pb(a1), ['Laborergebnisse/AR-26-0001-01.pdf', 'Laborergebnisse/AR-26-0002-01.pdf']);
+  assert.deepEqual(pb(a2).filter(Boolean), []);
+  for (const n of [14, 18, 21]) { assert.ok([...a1.f.lk.proben, ...a1.f.lk.asbestProben].some(p => p._nr === n), `P${n} in der 1.`); assert.ok(![...a2.f.lk.proben, ...a2.f.lk.asbestProben].some(p => p._nr === n), `P${n} nicht in der 2.`); }
+});
+fall('Ein Auftrag (keine Kennung): Wahl von Hand gibt der 2. Mitteilung ihre Prüfberichte – keine Sperre mehr; die 1. ohne sie', () => {
+  const lk = D.lk('E'), pj = D.pj('A'), erg = mitNachanalyse(D.fix('ergebnisse-2.7.0-E.json'), 'm2');
+  const m2 = BM.filter({ pj, lk, erg, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm2', word: [], aufgaben: [] }) });
+  assert.deepEqual(m2.sperren, []); assert.deepEqual(m2.erg.berichte.map(b => b.bericht), ['AR-26-0004-01']);
+  assert.deepEqual(m2.lk.proben.map(p => p._nr).sort((a, b) => a - b), [3, 5]);
+  const m1 = BM.filter({ pj, lk, erg, ergStand: ST, mt: BM.bestimmen({ pj, link: 'm1', word: [], aufgaben: [] }) });
+  assert.deepEqual(m1.sperren, []); assert.deepEqual(m1.erg.berichte.map(b => b.bericht), ['AR-26-0001-01']);
+  assert.ok(m1.lk.proben.some(p => p._nr === 3), 'P3 bleibt (AR-0001 ohne Wahl)');
+  assert.ok(m1.hinweise.some(h => /außer den Prüfberichten, die in ResultKit einer anderen Mitteilung zugeordnet sind/.test(h)));
+});
+fall('Wahl einer Mitteilung, die es nicht gibt: zählt nicht (wie bis 1.32), gelbe Zeile', () => {
+  const erg = D.fix('ergebnisse-2.7.0-A.json'); erg.berichte[1].mitteilung = 'm7';
+  const a2 = bericht('A', { link: 'm2', erg });
+  assert.deepEqual(pb(a2), ['Laborergebnisse/AR-26-0002-01.pdf']);
+  const ohne = bericht('A', { link: 'm2' });
+  assert.deepEqual(a2.f.lk, ohne.f.lk, 'ohne gültige Wahl derselbe Weg wie bis 1.32'); assert.deepEqual(a2.f.sperren, ohne.f.sperren);
+  assert.deepEqual(a2.f.hinweise, [...ohne.f.hinweise.slice(0, 0), 'Prüfbericht AR-26-0002-01 ist in ResultKit der Mitteilung „m7“ zugeordnet, die es nicht (mehr) gibt – zählt wie ohne Wahl; in ResultKit neu zuordnen.', ...ohne.f.hinweise]);
+});
+
 console.log(`${n} Fälle bestanden.`);
