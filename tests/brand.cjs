@@ -560,6 +560,39 @@ fall('5.3 PAK: fester Text, Referenz aus der Nutzung oder gewählt (mit Begründ
   assert.equal(BR.nrText([{ nr: 2 }, { nr: 6 }, { nr: 7 }, { nr: 8 }]), '2 und 6 bis 8'); assert.equal(BR.nrText([{ nr: 1 }, { nr: 2 }, { nr: 5 }]), '1, 2 und 5');
 });
 
+fall('5.3 PAK: Summe „(n.b.)“ (Eurofins „nicht berechenbar“, alle 16 Einzelwerte < BG) zählt als Probe unter der Referenz (Rückmeldung 14.12.2026)', () => {
+  // Werte wie im Prüfbericht der Rückmeldung: P1 alle < 0,50 → Summe „(n.b.)“, P2 = 29, P3 = 0,85 (nur Fluoranthen)
+  const NAMEN = ['Naphthalin', 'Acenaphthylen', 'Acenaphthen', 'Fluoren', 'Phenanthren', 'Anthracen', 'Fluoranthen', 'Pyren', 'Benzo[a]anthracen', 'Chrysen',
+    'Benzo[b]fluoranthen', 'Benzo[k]fluoranthen', 'Indeno[1,2,3-cd]pyren', 'Benzo[a]pyren', 'Dibenzo[a,h]anthracen', 'Benzo[ghi]perylen'];
+  const SUM = 'Summe 16 EPA-PAK exkl. BG';
+  const pak16 = (summe, einzel = {}, bg = '< 0,50') => [...NAMEN.map(p => ({ p, r: einzel[p] || bg, u: 'µg/m²', loq: '0,5' })), { p: SUM, r: summe, u: 'µg/m²' }];
+  const nb = pak16('(n.b.)'), p2 = pak16('29', { Phenanthren: '7,0', Fluoranthen: '2,3' }), p3 = pak16('0,85', { Fluoranthen: '0,85' });
+  // Regel in bericht-bewertung.js: n. b. mit allen 16 Einzelwerten < BG → { bg: Summe der BG in µg/m² }; Einordnung wie „< BG“
+  assert.deepEqual(BW.pakSummeUnterBG({ r: '(n.b.)', u: 'µg/m²' }, nb), { bg: 8 });
+  assert.equal(BW.pakStufe({ r: '(n.b.)', u: 'µg/m²' }, 10, BW.pakSummeUnterBG({ r: '(n.b.)', u: 'µg/m²' }, nb)), 0, '16 × 0,5 = 8 ≤ 10');
+  assert.equal(BW.pakStufe({ r: '(n.b.)', u: 'µg/m²' }, 10), -1, 'ohne Einzelwerte bleibt n. b. nicht einzuordnen');
+  const hoheBG = pak16('(n.b.)', {}, '< 1,0');
+  assert.equal(BW.pakStufe({ r: '(n.b.)', u: 'µg/m²' }, 10, BW.pakSummeUnterBG({ r: '(n.b.)', u: 'µg/m²' }, hoheBG)), -1, 'Σ BG 16 > 10: nichts sicher');
+  assert.equal(BW.pakStufe({ r: '(n.b.)', u: 'µg/m²' }, 100, BW.pakSummeUnterBG({ r: '(n.b.)', u: 'µg/m²' }, hoheBG)), 0, 'Σ BG 16 ≤ 100');
+  for (const [werte, warum] of [[nb.filter(w => w.p !== 'Chrysen'), 'eine Einzelverbindung fehlt'], [pak16('(n.b.)', { Pyren: '0,6' }), 'ein Einzelwert gemessen'],
+    [pak16('n. b.', { Pyren: 'n. b.' }), 'Einzelwert selbst n. b.']])
+    assert.equal(BW.pakSummeUnterBG({ r: 'n. b.', u: 'µg/m²' }, werte), null, warum);
+  assert.equal(BW.pakSummeUnterBG({ r: '29', u: 'µg/m²' }, p2), null, 'nur für n. b.');
+  // Bericht: drei Wischproben im Zähl-Satz, n. b.-Probe „liegt darunter“ und im BG-Satz, Spanne über die gemessenen, kein Hinweis „nicht einzuordnen“
+  const f = { ...F.BR2_nur_PAK_ohne_Versicherung_GB0, lk: D.lk({ pak: [[1, '2026-12-07', 'Flur Wand', 'Wischprobe'], [2, '2026-12-07', 'Großer Raum Wand', 'Wischprobe'], [3, '2026-12-07', 'Toilette Ablage Holz', 'Wischprobe']] }),
+    erg: D.erg([{ nr: 'AR-999-2026-000601-01', proben: [[1, nb, 'PAK'], [2, p2, 'PAK'], [3, p3, 'PAK']] }]) };
+  const m = modell(f), t = utext(m, 'Organische Schadstoffe').split('\n');
+  assert.equal(t[3], 'Die oberhalb der Bestimmungsgrenze ermittelten Summenwerte (16 EPA-PAK) liegen zwischen 0,85 und 29 µg/m². Von den drei PAK-Wischproben erreicht oder überschreitet eine die Hintergrundreferenz von ca. 10 µg/m² (Probe 2); zwei liegen darunter. Der höchste Summenwert wurde mit 29 µg/m² in Probe 2 (Großer Raum Wand) festgestellt. Bei Probe 1 war keine der untersuchten PAK-Einzelverbindungen oberhalb der Bestimmungsgrenze nachweisbar. Die Einzelergebnisse sind dem Prüfbericht zu entnehmen.');
+  assert.ok(!m.hinweise.some(h => /nicht einzuordnen/.test(h)), m.hinweise.join(' | '));
+  // Tabelle: Wert wie im Prüfbericht, Einordnung „unter Referenz“
+  const mt = modell(mitForm(f, { tabellen: true }));
+  assert.deepEqual(tabellen(mt)[0].zeilen.map(z => [z[0], z[3], z[4]]), [['1', '(n.b.)', 'unter Referenz'], ['2', '29', 'Referenz erreicht/​überschritten'], ['3', '0,85', 'unter Referenz']]);
+  // Ohne Einzelwerte (nur die Summe übernommen) bleibt es beim Hinweis – nichts erraten
+  const nurSumme = modell({ ...f, erg: D.erg([{ nr: 'AR-999-2026-000601-01', proben: [[1, [{ p: SUM, r: '(n.b.)', u: 'µg/m²' }], 'PAK'], [2, p2, 'PAK'], [3, p3, 'PAK']] }]) });
+  assert.match(utext(nurSumme, 'Organische Schadstoffe'), /Von den zwei PAK-Wischproben/);
+  assert.ok(nurSumme.hinweise.some(h => /^Probe 1: Σ 16 EPA-PAK „\(n\.b\.\)“ nicht einzuordnen/.test(h)));
+});
+
 fall('Referenzprobe und Freimessung: erkannt wie im Datenarchiv der Projektzentrale („REF“/„Referenz“, „F-“ vorn), mehrere in einem Satz', () => {
   assert.deepEqual(['OG Wohnzimmer REF Wand', 'Referenzfläche Büro', 'F-EG Küche Wand', 'EG Küche F-1 Wand', 'Brandraum Decke', 'Refektorium Wand'].map(z => BW.rolleAuto(z, '')),
     ['referenz', 'referenz', 'frei', '', '', '']);
