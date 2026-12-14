@@ -171,7 +171,9 @@ function ergebnisse(proben, re, karte, liste_, auftrag) {
     const wisch = l ? l.liste === liste_ && l.matrix.toLowerCase() === 'wischprobe' : BW.FLAECHE.test(s(w.u));
     out.push({ label, nr: (l && l.nr) || PNR(p.ref) || PNR(label), ref: p.ref, labNr: p.labNr, bericht: p.bericht,
       w: { r: s(w.r), u: s(w.u) }, wisch, lk: l, roh: (l && l.z2) || p.raum || tidy(p.desc), rolle: BW.rolleAuto(l ? l.z2 : '', p.desc),
-      z2: l ? l.z2 : '', desc: s(p.desc), abgleich: G.abgleichVon(auftrag, label, p) });
+      z2: l ? l.z2 : '', desc: s(p.desc), abgleich: G.abgleichVon(auftrag, label, p),
+      // Σ16 EPA-PAK „n. b.“, alle Einzelwerte unter der BG (Eurofins „nicht berechenbar“) = kein Nachweis, zählt mit (14.12.2026)
+      unterBG: liste_ === 'pak' ? BW.pakSummeUnterBG(w, p.werte) : null });
   }
   return out.sort((a, b) => (a.nr || 0) - (b.nr || 0));
 }
@@ -570,13 +572,15 @@ function bericht(eingabe) {
       Prüfbericht. Gibt es Werte < BG / n. n., heißt es „Die oberhalb der Bestimmungsgrenze ermittelten …“ (der < BG-Satz folgt).
       Ist ein Wert weder vergleichbar noch < BG (z. B. „1.250“), entfällt der Satz – sonst stimmte die Spanne womöglich nicht. */
   const spanne = (xs, nomen, faktor) => {
-    if (xs.some(x => !Number.isFinite(zahl(x, faktor)) && !BW.ohneNachweis(x.w.r))) return '';
+    if (xs.some(x => !Number.isFinite(zahl(x, faktor)) && !ohneNw(x))) return '';
     const g = xs.filter(x => Number.isFinite(zahl(x, faktor))); if (g.length < 2) return '';
     const lo = g.reduce((a, b) => (zahl(b, faktor) < zahl(a, faktor) ? b : a)), hi = g.reduce((a, b) => (zahl(b, faktor) > zahl(a, faktor) ? b : a));
     if (zahl(lo, faktor) === zahl(hi, faktor)) return '';
     const wer = `${g.length < xs.length ? 'Die oberhalb der Bestimmungsgrenze ermittelten' : 'Die ermittelten'} ${nomen}`;
     return lo.w.u === hi.w.u ? `${wer} liegen zwischen ${lo.w.r} und ${hi.w.r}${hi.w.u ? ' ' + hi.w.u : ''}. ` : `${wer} liegen zwischen ${wertText(lo.w)} und ${wertText(hi.w)}. `;
   };
+  /** Kein Nachweis über der BG: „< BG“ / „n. n.“ oder PAK-Summe „n. b.“ mit allen Einzelwerten unter der BG */
+  const ohneNw = x => BW.ohneNachweis(x.w.r) || !!x.unterBG;
   const hoechster = (xs, faktor) => { const g = xs.filter(x => Number.isFinite(zahl(x, faktor))); return g.length ? g.reduce((a, b) => (zahl(b, faktor) > zahl(a, faktor) ? b : a)) : null; };
   /** Material-, Bohrmehl- oder weitere Proben mit Chlorid- bzw. PAK-Wert: je Art ein Satz mit den Werten, Bewertung als Lücke
       (das Doc nennt dafür keine Einordnung). luecken = { material, bohrmehl, probe } → Lückentext je Art */
@@ -684,7 +688,7 @@ function bericht(eingabe) {
       if (!R) hinweise.push(`Hintergrundreferenz PAK fehlt (Nutzung ${P.nutzung ? `„${P.nutzung}“ ohne Zuordnung` : 'in der Projektzentrale nicht eingetragen'}) – unter „Befund & Texte“ 10 oder 100 µg/m² wählen.`);
       const rv = referenzVorgabe(P.nutzung);
       if (R && rv && String(R) !== rv && !s(fb.referenzGrund)) hinweise.push(`Hintergrundreferenz ${R} µg/m² weicht von der Nutzung „${P.nutzung}“ (${rv} µg/m²) ab – Begründung unter „Befund & Texte“ ergänzen?`);
-      pakW.forEach(x => { x.stufe = R ? BW.pakStufe(x.w, R) : -1; });
+      pakW.forEach(x => { x.stufe = R ? BW.pakStufe(x.w, R, x.unterBG) : -1; });
       if (planVds.some(k => SUMME_PAK.test(k))) hinweise.push(`${nr53}: In PlanKit ist für Σ 16 EPA-PAK eine eigene Skala eingestellt – der Bericht ordnet nach der Hintergrundreferenz ein, die Ergebniskarte nach der PlanKit-Skala. Bitte prüfen.`);
       const planR = planUsage === 'residential' ? 10 : planUsage === 'industrial' ? 100 : 0;
       if (R && planR && R !== planR) hinweise.push(`${nr53}: Hintergrundreferenz ${R} µg/m², in PlanKit ist für die Ergebniskarte „${planR === 10 ? 'Wohnen/Büro' : 'Gewerbe/Industrie'}“ (${planR} µg/m²) eingestellt – Bericht und Karte ordnen sonst verschieden ein.`);
@@ -708,7 +712,7 @@ function bericht(eingabe) {
         const hi = hoechster(bew, PF);
         if (hi && bew.length > 1) r.push(`Der höchste Summenwert wurde mit ${wertText(hi.w)} in Probe ${nrText([hi])}${hi.stelle ? ` (${hi.stelle})` : ''} festgestellt.`);
         else if (hi) r.push(`Die PAK-Wischprobe ${ortKlammer(hi)} ergab einen Summenwert von ${wertText(hi.w)}.`);
-        const nn = bew.filter(x => BW.ohneNachweis(x.w.r));
+        const nn = bew.filter(ohneNw);
         // Befunde Nr. 6 (26.0527): „Bei den übrigen Proben (P2, P6 bis P8) waren keine …“ – hier ohne „übrigen“, weil nicht alle anderen vorher genannt sind
         if (bew.length > 1 && nn.length === bew.length) r.push(` In keiner der ${zahlwort(bew.length)} PAK-Wischproben war eine der untersuchten PAK-Einzelverbindungen oberhalb der Bestimmungsgrenze nachweisbar.`);
         else if (bew.length > 1 && nn.length) r.push(` Bei ${nn.length === 1 ? 'Probe' : 'den Proben'} ${nrText(nn)} ${nn.length === 1 ? 'war keine' : 'waren keine'} der untersuchten PAK-Einzelverbindungen oberhalb der Bestimmungsgrenze nachweisbar.`);

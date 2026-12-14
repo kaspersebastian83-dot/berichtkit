@@ -109,8 +109,39 @@ function chloridAnzeige(w) {
   const r = kommaVerschieben(w.r);
   return r == null ? null : { r, u: UG_CM2 };
 }
-/** PAK-Wischprobe (Σ16 EPA-PAK) gegen die Hintergrundreferenz R (10 oder 100 µg/m²): 0 unter Referenz · 1 erreicht/überschritten · -1 */
-function pakStufe(w, R) { const f = w && pakEinheit(w.u); return f && R > 0 ? einordnen(w.r, [R * f]) : -1; }
+/* ---------- Σ16 EPA-PAK „n. b.“ (Rückmeldung 14.12.2026, Prüfbericht AR-777-2026-129386-01) ----------
+   Eurofins schreibt bei „Summe 16 EPA-PAK exkl. BG“ „(n.b.)“ mit der Fußnote „nicht berechenbar“, wenn alle 16 Einzelverbindungen
+   unter der Bestimmungsgrenze liegen. Das ist kein fehlender Wert, sondern kein Nachweis: Die Probe zählt im Bericht mit.
+   Nur BerichtKit (ResultKit zeigt den Wert wie im Prüfbericht). Gelesen wird aus den Einzelwerten derselben Probe im selben Prüfbericht:
+   alle 16 EPA-PAK müssen dastehen und „< BG“ oder „n. n.“ sein. Eingeordnet wird vorsichtig wie bei „< BG“: unter der Referenz nur, wenn
+   auch die Summe der Bestimmungsgrenzen (Obergrenze der Summe inkl. BG) die Referenz nicht übersteigt – sonst bleibt sie nicht einzuordnen. */
+const PAK_16 = [/^naphthal/, /^acenaphthyl/, /^acenaphthen/, /^fluoren/, /^phenanthr/, /^anthrac/, /^fluoranth/, /^pyren/, /^benzo?aanthr/, /^chrys/,
+  /^benzo?b(?:j)?fluoranth/, /^benzo?kfluoranth/, /^benzo?apyr/, /^indeno?123cdpyr/, /^dibenzo?ahanthr/, /^benzo?ghiperyl/];
+const pakName = p => String(p == null ? '' : p).toLowerCase().replace(/[^a-z0-9]/g, '');
+/** BG eines Einzelwerts „< 0,50“ (sonst w.loq, wie ResultKit es aus der XML mitgibt) in µg/m², sonst NaN */
+function bgUgM2(w) {
+  const f = pakEinheit(w.u); if (!f) return NaN;
+  const t = String(w.r == null ? '' : w.r).trim().replace(/^\(|\)$/g, '').trim();
+  const bg = t.startsWith('<') ? labNumber(t.slice(1)) : labNumber(String(w.loq == null ? '' : w.loq).replace(/^\s*<\s*/, ''));
+  return bg >= 0 ? bg / f : NaN;
+}
+/** Σ16 EPA-PAK „n. b.“, weil alle 16 Einzelverbindungen unter der BG liegen? → { bg: Summe der BG in µg/m² (NaN, wenn nicht ablesbar) }, sonst null.
+    summe = { r, u } der Summe, werte = alle Laborwerte der Probe aus demselben Prüfbericht ({ p, r, u, loq }). */
+function pakSummeUnterBG(summe, werte) {
+  if (!summe || labQualifier(summe.r) !== 'notDetermined' || !pakEinheit(summe.u)) return null;
+  const je = PAK_16.map(re => (werte || []).filter(w => w && re.test(pakName(w.p)) && !/summe|σ/i.test(String(w.p))));
+  if (je.some(ws => ws.length !== 1)) return null;
+  const einzel = je.map(ws => ws[0]);
+  if (!einzel.every(w => ['below', 'notDetected'].includes(labQualifier(w.r)) && pakEinheit(w.u))) return null;
+  return { bg: einzel.reduce((a, w) => a + bgUgM2(w), 0) };
+}
+/** PAK-Wischprobe (Σ16 EPA-PAK) gegen die Hintergrundreferenz R (10 oder 100 µg/m²): 0 unter Referenz · 1 erreicht/überschritten · -1.
+    unterBG = pakSummeUnterBG(…) für „n. b.“ mit allen Einzelwerten unter der BG: 0, wenn die Summe der BG ≤ R. */
+function pakStufe(w, R, unterBG) {
+  const f = w && pakEinheit(w.u); if (!f || !(R > 0)) return -1;
+  const s = einordnen(w.r, [R * f]);
+  return s < 0 && unterBG && unterBG.bg <= R ? 0 : s;
+}
 /** Kein Nachweis über der BG (für den Satz „… keine … oberhalb der Bestimmungsgrenze nachweisbar“) */
 const ohneNachweis = r => ['below', 'notDetected'].includes(labQualifier(r));
 
@@ -150,7 +181,7 @@ const MATRIX_ANHANG_B = new Set(['Putze / Spachtelmassen', 'Bituminöse Proben /
 const matrixErwartetAnhangB = m => MATRIX_ANHANG_B.has(String(m == null ? '' : m).normalize('NFC').trim());
 
 const API = { VERSION: 1, labNumber, labQualifier, CHLORID_JE_UG_CM2, chloridEinheit, PAK_JE_UG_M2, pakEinheit, FLAECHE, bevorzugt,
-  einordnen, chloridStufe, kommaVerschieben, chloridAnzeige, pakStufe, ohneNachweis, istFrei, rolleAuto, ASBEST, anhangB, nwgProzent, matrixErwartetAnhangB };
+  einordnen, chloridStufe, kommaVerschieben, chloridAnzeige, pakStufe, pakSummeUnterBG, ohneNachweis, istFrei, rolleAuto, ASBEST, anhangB, nwgProzent, matrixErwartetAnhangB };
 if (typeof module === 'object' && module.exports) module.exports = API;
 root.BerichtBewertung = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
