@@ -68,6 +68,9 @@ const SPALTEN_TAB1 = [950, 2080, 2240, 1850, 1950];
 /** Einordnung wie im Doc; nach „/“ darf die Zeile umbrechen (breitenloses Leerzeichen U+200B) */
 const CL_STUFE = ['unterhalb', 'im Bereich', 'oberhalb'], PAK_STUFE = ['unter Referenz', 'Referenz erreicht/\u200Büberschritten'];
 const CL_GROESSE = 'der korrosionschemisch relevanten Größenordnung';
+/** 5.2 Einleitung (fester Text, Doc) und Platzhalter, solange die Chlorid-Ergebnisse fehlen (ab 1.32.0) */
+const CL_EINLEITUNG = 'Abhängig von Material und Umgebungsbedingungen ist ab Chloridflächenbelastungen in der Größenordnung von 5 bis 10 µg/cm² (korrosionschemisch relevante Größenordnung nach VdS 2357) davon auszugehen, dass beschleunigte Korrosionsvorgänge einsetzen und fortschreiten.';
+const CL_FOLGT = '[Chlorid-Ergebnisse folgen]', CL_ABSCHLUSS_FOLGT = '[Abschluss Chlorid folgt mit den Ergebnissen]', PAK_FOLGT = '[PAK-Ergebnisse folgen]';
 /** Brandgeruch-Bewertung je Prüfperson (LabelKit p1–p5, Legende der Projektzentrale-Anlage) → Wort im Ergebnis-Satz */
 const BG_STUFEN = [['++', 'ein starker'], ['+', 'ein mittelstarker'], ['(+)', 'ein schwacher'], ['-', 'kein']];
 const BG_KEYS = ['p1', 'p2', 'p3', 'p4', 'p5'];
@@ -531,7 +534,7 @@ function bericht(eingabe) {
   if (verweis && nGesamt) pr.push({ t: 'p', runs: [verweis] });
   if (!nGesamt) { pr.push({ t: 'p', runs: [{ gap: '[Probenahme beschreiben]' }] }); hinweise.push('Keine Proben in LabelKit/ResultKit gefunden – 4. Probenahme bleibt eine Lücke.'); }
 
-  /* 5. Befund: 5.1 immer (Freitext, leer bzw. nur die Vorbelegung → Lücke), dann nur, wozu es Ergebnisse gibt, fortlaufend nummeriert:
+  /* 5. Befund: 5.1 immer (Freitext, leer bzw. nur die Vorbelegung → Lücke), dann nur, wozu es Ergebnisse gibt (Chlorid/PAK ab 1.32.0 auch, wozu es Proben gibt – mit Platzhaltern), fortlaufend nummeriert:
      Chlorid, PAK, KMF, Asbest (Reihenfolge wie im Doc), Brandgeruch, weitere Untersuchungen. Laborwerte wie im Prüfbericht
      (Chlorid-Wischproben in µg/cm², s. 5.2); eingeordnet wird mit den Grenzen aus ResultKit (bericht-bewertung.js). Referenzproben und Freimessungen stehen in der
      Tabelle gekennzeichnet und in eigenen Sätzen, im Zähl-Absatz zählen sie nicht. */
@@ -601,15 +604,23 @@ function bericht(eingabe) {
     if (fehlt.length && erg.length) hinweise.push(`${was}: noch kein Ergebnis für ${fehlt.map(p => 'P' + (p._nr != null && p._nr !== '' ? p._nr : p.id)).join(', ')} – in ${wo} nicht berücksichtigt.`);
   };
 
-  /* 5.2 Korrosionsschäden (Chlorid) */
+  /* 5.2 Korrosionsschäden (Chlorid). Ab 1.32.0 (Variante A, Dr. S 14.12.2026): Chlorid-Proben in LabelKit, aber noch kein
+     Ergebnis in ResultKit → der Abschnitt steht trotzdem da – fester Text und gelbe Platzhalter, die sich mit den Ergebnissen
+     selbst füllen. So lassen sich die übrigen Texte vorher fertig machen, und die Nummern 5.x bleiben, wenn der Prüfbericht kommt. */
   const clW = clErg.filter(x => x.wisch), clM = clErg.filter(x => !x.wisch);
-  if (clErg.length) {
+  const clVorab = !clErg.length && nClAlle > 0;
+  if (clErg.length || clVorab) {
     h2('Korrosionsschäden');
     let abschluss = null;   // A/B steht am Ende von 5.2, hinter den Material-/Bohrmehlproben
     const nr52 = `5.${unter}`;
     ohneErgebnis(lk.clWisch, clW, 'Chlorid', nr52);
+    if (clVorab) {
+      if (nCl) befund.push({ t: 'p', runs: [CL_EINLEITUNG] });
+      befund.push({ t: 'p', runs: [{ gap: CL_FOLGT }] });
+      if (nCl) abschluss = { t: 'p', runs: [{ gap: CL_ABSCHLUSS_FOLGT }] };
+    }
     if (clW.length) {
-      befund.push({ t: 'p', runs: ['Abhängig von Material und Umgebungsbedingungen ist ab Chloridflächenbelastungen in der Größenordnung von 5 bis 10 µg/cm² (korrosionschemisch relevante Größenordnung nach VdS 2357) davon auszugehen, dass beschleunigte Korrosionsvorgänge einsetzen und fortschreiten.'] });
+      befund.push({ t: 'p', runs: [CL_EINLEITUNG] });
       clW.forEach(x => { x.stufe = BW.chloridStufe(x.w); });
       /* Anzeige immer in µg/cm² (Entscheidung Basti 26.11.2026, Rückmeldung R-20261117-143433-VD): eingeordnet ist eben mit dem Rohwert
          (x.stufe), danach zeigen Text und Tabelle den Wert mit verschobenem Komma (x.w). x.wPruefbericht = Wert wie im Prüfbericht.
@@ -675,19 +686,24 @@ function bericht(eingabe) {
   /* 5.3 Organische Schadstoffe (PAK) */
   const pakW = pakErg.filter(x => x.wisch), pakM = pakErg.filter(x => !x.wisch);
   const R = fb.referenz === '10' ? 10 : fb.referenz === '100' ? 100 : 0;
-  if (pakErg.length) {
+  // ab 1.32.0 wie 5.2: PAK-Proben in LabelKit, noch kein Ergebnis → fester Text, Hintergrundreferenz und ein gelber Platzhalter
+  const pakVorab = !pakErg.length && nPak + nPakM > 0;
+  if (pakErg.length || pakVorab) {
     h2('Organische Schadstoffe');
     const nr53 = `5.${unter}`;
     ohneErgebnis(lk.pakWisch, pakW, 'PAK', nr53);
     befund.push({ t: 'p', runs: ['Schädliche organische Verbindungen können als Nebenprodukte bei der unvollständigen Verbrennung aller organischen Materialien, wie z. B. Kunststoffe, Textilien, insbesondere Holz oder Papier, gebildet werden. Einige Vertreter dieser Verbindungsklasse sind als gesundheitsgefährdend einzustufen. Erfahrungsgemäß ist die Untersuchung auf polyzyklische aromatische Kohlenwasserstoffe (PAK) geeignet, das gesamte organische Schadstoffpotential abzuschätzen.'] });
-    if (pakW.length) {
+    const refLuecke = { gap: '[Hintergrundreferenz 10 oder 100 µg/m²]' };
+    if (pakW.length || (pakVorab && nPak)) {
       befund.push({ t: 'p', runs: [`Gemäß Richtlinien zur Brandschadensanierung, VdS Schadenverhütung im Gesamtverband der Deutschen Versicherungswirtschaft e. V. (GDV), VdS 2357:2014-06, ist die Größenordnung der Hintergrundbelastung bei brandgasbeaufschlagten Oberflächen als Sanierungszielwert anzustreben bzw. zu unterschreiten.`] });
-      const refLuecke = { gap: '[Hintergrundreferenz 10 oder 100 µg/m²]' };
       befund.push({ t: 'p', runs: ['Erfahrungsgemäß liegt die Hintergrundbelastung in Wohn- und Bürobereichen, die einer turnusgemäßen Reinigung unterzogen werden, in einer Größenordnung von ca. 10 µg/m² für die Summe der 16 PAK nach EPA; in Gewerbe- und Industriebereichen können auch höhere Werte von ca. 100 µg/m² vorliegen. ',
         R ? `Für das vorliegende Objekt wird die Hintergrundreferenz von ca. ${R} µg/m² herangezogen.` : refLuecke, ...(s(fb.referenzGrund) ? [' ' + s(fb.referenzGrund)] : [])] });
       if (!R) hinweise.push(`Hintergrundreferenz PAK fehlt (Nutzung ${P.nutzung ? `„${P.nutzung}“ ohne Zuordnung` : 'in der Projektzentrale nicht eingetragen'}) – unter „Befund & Texte“ 10 oder 100 µg/m² wählen.`);
       const rv = referenzVorgabe(P.nutzung);
       if (R && rv && String(R) !== rv && !s(fb.referenzGrund)) hinweise.push(`Hintergrundreferenz ${R} µg/m² weicht von der Nutzung „${P.nutzung}“ (${rv} µg/m²) ab – Begründung unter „Befund & Texte“ ergänzen?`);
+    }
+    if (pakVorab) befund.push({ t: 'p', runs: [{ gap: PAK_FOLGT }] });
+    if (pakW.length) {
       pakW.forEach(x => { x.stufe = R ? BW.pakStufe(x.w, R, x.unterBG) : -1; });
       if (planVds.some(k => SUMME_PAK.test(k))) hinweise.push(`${nr53}: In PlanKit ist für Σ 16 EPA-PAK eine eigene Skala eingestellt – der Bericht ordnet nach der Hintergrundreferenz ein, die Ergebniskarte nach der PlanKit-Skala. Bitte prüfen.`);
       const planR = planUsage === 'residential' ? 10 : planUsage === 'industrial' ? 100 : 0;
