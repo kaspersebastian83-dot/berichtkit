@@ -60,6 +60,9 @@ const FELDER = {
     { luecke: /^\[Bewertung der .+ ergänzen\]$/, wo: 'in Word ergänzen' },
     { luecke: /^\[Einordnung der (?:Chlorid|PAK)-Wischproben ergänzen\]$/, wo: 'ResultKit › Werte prüfen (Einheit je Fläche), sonst in Word ergänzen' },
     { luecke: '[Abschluss Chlorid ergänzen]', wo: 'in Word ergänzen (Variante A oder B, siehe Hinweise)' },
+    // ab 1.32.0: Chlorid-/PAK-Proben in LabelKit, noch kein Ergebnis – die Platzhalter füllen sich mit den Ergebnissen selbst
+    { luecke: /^\[(?:Chlorid|PAK)-Ergebnisse folgen\]$/, ziel: '#anlagenListe', wo: 'ResultKit › Laborergebnisse übernehmen – füllt sich dann selbst' },
+    { luecke: '[Abschluss Chlorid folgt mit den Ergebnissen]', ziel: '#anlagenListe', wo: 'ResultKit › Laborergebnisse übernehmen – füllt sich dann selbst' },
     { luecke: /^\[Schlussfolgerung für /, wo: 'in Word ergänzen' },   // nicht eindeutiges Asbestergebnis – „[Schlussfolgerungen ergänzen]“ hat ein Feld
     { luecke: '[Projektnummer]', wo: PZ },
     { luecke: '[Schadendatum]', wo: PZ + ' (Schadendatum oder „nicht bekannt“)' },

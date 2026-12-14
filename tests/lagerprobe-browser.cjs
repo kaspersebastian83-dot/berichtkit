@@ -178,8 +178,16 @@ const SATZ = (nr, d = '12.08.2026', l = '29.11.2026') => `Probe ${nr} wurde am $
       auftrag: { quelle: nr + '_Daten.json', proben: labels.map(([l, desc]) => ({ label: l, typ: 'Asbest', ref: 'Probe ' + l.slice(1), desc })) },
       berichte: [{ bericht: 'AR-26-0101-01', datum: '2026-12-02', sources: { pdf: 'AR-26-0101-01.pdf' }, proben: labels.map(([l, desc], i) => ({ label: l, ref: 'Probe ' + l.slice(1), labNr: '999-26-' + (2001 + i), desc, art: 'Material', typ: 'Asbest',
         werte: [{ p: 'Asbestart', r: 'Kein Asbest nachgewiesen', u: '' }] })) }] });
+    /* ab 1.32.0: Chlorid-/PAK-Proben ohne Ergebnis bekommen 5.2/5.3 mit Platzhaltern (1.28.0: Abschnitt fehlt). Damit der Vergleich byte-gleich
+       bleibt, hat Z2 hier Ergebnisse zu seinen PAK-Proben – dann rechnen beide Versionen 5.2 aus den Werten (die 2. Mitteilung von A hat
+       keine Chlorid-/PAK-Proben). Die Platzhalter selbst prüfen tests/brand.cjs und tests/lagerprobe.cjs. */
+    const PAK = r => [{ p: 'Naphthalin', r: '< 0,5', u: 'µg/m²' }, { p: 'Summe 16 EPA-PAK exkl. BG', r, u: 'µg/m²' }];
+    const ergWerte = (nr, proben) => ({ format: 'spektron-ergebnisse', version: 1, projekt: nr, uebernommen: '2026-12-03T10:00:00.000Z', app: { name: 'ResultKit', version: '2.7.0' }, vollstaendig: true,
+      auftrag: { quelle: nr + '_Daten.json', proben: proben.map(([l, typ]) => ({ label: l, typ, ref: 'Probe ' + l.slice(1) })) },
+      berichte: [{ bericht: 'AR-26-0101-01', datum: '2026-12-02', sources: { pdf: 'AR-26-0101-01.pdf' }, proben: proben.map(([l, typ, werte, art], i) => ({ label: l, ref: 'Probe ' + l.slice(1), labNr: '999-26-' + (3001 + i), art, typ, werte })) }] });
     const FAELLE = [
-      { name: 'Brand, ein Termin (Z2 ohne ausLager)', k: 'Z2', art: 'brand', ordner: '26.1002 Teststadt Ka Vergleich', pj: pjBasis('26.1002', { ortstermin: '2026-11-25' }), datei: '1._Mitteilung_26.1002.docx' },
+      { name: 'Brand, ein Termin (Z2 ohne ausLager)', k: 'Z2', art: 'brand', ordner: '26.1002 Teststadt Ka Vergleich', pj: pjBasis('26.1002', { ortstermin: '2026-11-25' }), datei: '1._Mitteilung_26.1002.docx',
+        erg: ergWerte('26.1002', [['P1', 'PAK', [{ p: 'Summe 16 EPA-PAK exkl. BG', r: '3,4', u: 'mg/kg' }], 'Material'], ['P2', 'PAK', PAK('16'), 'Wischprobe']]) },
       { name: 'Asbest (S2 ohne ausLager)', k: 'S2', art: 'asbest', ordner: '26.1004 Teststadt Ka Vergleich', pj: pjBasis('26.1004', { ortstermin: '2026-11-25' }), datei: '1._Mitteilung_26.1004.docx',
         erg: erg('26.1004', [['P1', 'KG Flur, Putz, Wand'], ['P2', 'KG Heizraum, Fliesenkleber']]) },
       { name: 'Brand mit Mitteilungs-Ebene, 2. Mitteilung (A ohne ausLager)', k: 'A', art: 'brand', mt: 'm2', ordner: '26.0999 Teststadt Ka Vergleich', pj: pjBasis('26.0999', { ortstermin: '2026-08-12', ...T2, ...MT }), datei: '2._Mitteilung_26.0999.docx', aus: 'P14' },   // P14 ohne Ergebnis: abgewählt

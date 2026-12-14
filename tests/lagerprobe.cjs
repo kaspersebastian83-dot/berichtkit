@@ -248,7 +248,19 @@ fall('Review: Mitteilung ohne Termin, nur Lager, aber Anwesende eingetragen → 
     NAMEN.forEach(k => { globalThis[k] = neu[k]; });
     // ab 1.31.0 gewollt anders: Anlagenverzeichnis ohne Nummern (anlagenVerzeichnis), kein „(Anlage n)“ im Text, keine Hinweise zur Anlagen-Nr.
     const ohne131 = m => { const x = { ...m, hinweise: (m.hinweise || []).filter(h => !/Anlagen-Nr\.|im Bericht ist sie Anlage/.test(h)) }; delete x.anlagenVerzeichnis;
-      return JSON.stringify(x).replace(/ \(Anlagen? \d[^)]*\)/g, ''); };
+      return JSON.stringify(ohne132(x)).replace(/ \(Anlagen? \d[^)]*\)/g, ''); };
+    // ab 1.32.0 gewollt anders: Chlorid-/PAK-Proben ohne Ergebnis → 5.2/5.3 mit Platzhaltern (1.28.0: Abschnitt fehlt) – herausnehmen, 5.x neu zählen
+    const FOLGT = /^\[(?:Chlorid|PAK)-Ergebnisse folgen\]$|^\[Abschluss Chlorid folgt mit den Ergebnissen\]$/;
+    const ohne132 = m => {
+      const x = JSON.parse(JSON.stringify(m)), b = (x.abschnitte || []).find(a => a.titel === '5. Befund');
+      if (!b) return x;
+      const teile = []; for (const blk of b.inhalt) { if (blk.t === 'h2' && !blk.stufe) teile.push([]); (teile[teile.length - 1] || (teile[0] = [])).push(blk); }
+      const vorab = tl => tl.some(blk => (blk.runs || []).some(r => r && r.gap && FOLGT.test(r.gap)));
+      let n = 0;
+      b.inhalt = teile.filter(tl => !vorab(tl)).flatMap(tl => { if (tl[0].t === 'h2' && !tl[0].stufe) tl[0] = { ...tl[0], runs: [tl[0].runs[0].replace(/^5\.\d+/, `5.${++n}`), ...tl[0].runs.slice(1)] }; return tl; });
+      x.luecken = (x.luecken || []).filter(g => !FOLGT.test(g));
+      return x;
+    };
     const D = require('./daten/mitteilungen.cjs');
     const ohne = lk => { for (const k of ['proben', 'chloridProben', 'asbestProben', 'sonstigeProben']) for (const p of lk[k] || []) delete p.ausLager; return lk; };
     const vergleiche = (k, o) => {
