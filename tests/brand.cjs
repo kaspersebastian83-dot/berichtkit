@@ -449,13 +449,37 @@ fall('5. Befund: 5.1 immer, dann nur, wozu es Ergebnisse gibt – Chlorid, PAK, 
   assert.deepEqual(h2s(modell(F.BR1_voll_Versicherung)), ['5.1 Brandlast und Schadenbild', '5.2 Korrosionsschäden', '5.3 Organische Schadstoffe', '5.4 Künstliche Mineralfaserwolle', '5.5 Asbest', '5.6 Sensorische Prüfung auf Brandgeruch']);
   assert.deepEqual(h2s(modell(F.BR2_nur_PAK_ohne_Versicherung_GB0)), ['5.1 Brandlast und Schadenbild', '5.2 Organische Schadstoffe']);
   assert.deepEqual(h2s(modell(F.BR4_Gewerbe_Teilnehmerliste_ENTWURF)), ['5.1 Brandlast und Schadenbild', '5.2 Korrosionsschäden', '5.3 Organische Schadstoffe', '5.4 Sensorische Prüfung auf Brandgeruch', '5.5 Weitere Untersuchungen']);
-  // Proben ohne Ergebnis: kein 5.2/5.3 (nur Hinweis „noch kein Prüfbericht“)
-  assert.deepEqual(h2s(modell({ ...F.BR1_voll_Versicherung, erg: D.erg([]), lk: D.lk({ chlorid: [[1, '2026-10-14', 'EG', 'Wischprobe']], pak: [[2, '2026-10-14', 'EG', 'Wischprobe']] }) })), ['5.1 Brandlast und Schadenbild']);
+  // Proben ohne Ergebnis: ab 1.32.0 stehen 5.2/5.3 schon da (fester Text + gelbe Platzhalter), die Nummern bleiben, wenn die Ergebnisse kommen
+  assert.deepEqual(h2s(modell({ ...F.BR1_voll_Versicherung, erg: D.erg([]), lk: D.lk({ chlorid: [[1, '2026-10-14', 'EG', 'Wischprobe']], pak: [[2, '2026-10-14', 'EG', 'Wischprobe']] }) })), ['5.1 Brandlast und Schadenbild', '5.2 Korrosionsschäden', '5.3 Organische Schadstoffe']);
   // Tabellennummern laufen über 5. (Chlorid 1, PAK 2, Asbest 3, ab 1.23.0 Brandgeruch 4); ohne Haken Asbest 1, Brandgeruch 2
   const BG_TAB = 'Sensorische Prüfung auf Brandgeruch – Einzelbewertungen der Prüfpersonen';
   assert.deepEqual(tabellen(modell(F.BR1_voll_Versicherung)).map(t => t.caption), ['Tabelle 1: Chlorid-Wischproben', 'Tabelle 2: PAK-Wischproben', 'Tabelle 3: Materialproben und Ergebnisse (Asbest)', 'Tabelle 4: ' + BG_TAB]);
   assert.deepEqual(tabellen(modell(mitForm(F.BR1_voll_Versicherung, { tabellen: false }))).map(t => t.caption), ['Tabelle 1: Materialproben und Ergebnisse (Asbest)', 'Tabelle 2: ' + BG_TAB]);
   assert.equal(BR.vorgabe({}).tabellen, false, 'Haken „Ergebnistabellen“: Vorbelegung aus');
+});
+
+fall('1.32.0: Chlorid-/PAK-Proben ohne Ergebnis – 5.2/5.3 mit festem Text und Platzhaltern, die sich mit den Ergebnissen füllen', () => {
+  const lkBeide = D.lk({ chlorid: [[1, '2026-10-14', 'EG', 'Wischprobe'], [2, '2026-10-14', 'EG', 'Wischprobe']], pak: [[3, '2026-10-14', 'EG', 'Wischprobe']] });
+  const m = modell({ ...F.BR1_voll_Versicherung, erg: D.erg([]), lk: lkBeide });
+  const cl = utext(m, 'Korrosionsschäden').split('\n');
+  assert.match(cl[0], /^Abhängig von Material und Umgebungsbedingungen ist ab Chloridflächenbelastungen/);
+  assert.deepEqual(cl.slice(1), ['[Chlorid-Ergebnisse folgen]', '[Abschluss Chlorid folgt mit den Ergebnissen]']);
+  const pak = utext(m, 'Organische Schadstoffe').split('\n');
+  assert.match(pak[0], /^Schädliche organische Verbindungen/);
+  assert.match(pak[1], /^Gemäß Richtlinien zur Brandschadensanierung/);
+  assert.match(pak[2], /^Erfahrungsgemäß liegt die Hintergrundbelastung/);
+  assert.equal(pak[3], '[PAK-Ergebnisse folgen]');
+  assert.match(pak[4], /^Die beim Brand gebildeten organischen Schadstoffe sind adsorptiv/);
+  assert.equal(tabellen(m).filter(t => /Chlorid|PAK/.test(t.caption)).length, 0, 'keine leere Ergebnistabelle');
+  ['[Chlorid-Ergebnisse folgen]', '[Abschluss Chlorid folgt mit den Ergebnissen]', '[PAK-Ergebnisse folgen]'].forEach(g => assert.ok(m.luecken.includes(g), g + ' zählt bei „Stellen noch offen“'));
+  // Hinweis „noch kein Prüfbericht“ bleibt
+  assert.ok(m.hinweise.some(h => /^Chlorid: noch kein Prüfbericht/.test(h)) && m.hinweise.some(h => /^PAK: noch kein Prüfbericht/.test(h)));
+  // nur Chlorid-Material/Bohrmehl ohne Wischprobe: kein Einleitungssatz zu Flächenbelastungen, nur der Platzhalter, kein Abschluss
+  const nurMat = modell({ ...F.BR1_voll_Versicherung, erg: D.erg([]), lk: D.lk({ chlorid: [[1, '2026-10-14', 'EG', 'Putz']] }) });
+  assert.equal(utext(nurMat, 'Korrosionsschäden'), '[Chlorid-Ergebnisse folgen]');
+  // mit Ergebnissen wie bisher – keine Platzhalter
+  const voll = modell(F.BR1_voll_Versicherung);
+  assert.ok(!voll.luecken.some(g => /folgen|folgt mit/.test(g)));
 });
 
 fall('5.2 Chlorid: fester Text, Spanne, Zähl-Absatz Form B, höchster Wert, Referenzprobe eigener Satz, Tabelle oder Verweis, Abschluss A/B', () => {
