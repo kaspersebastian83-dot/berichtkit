@@ -470,6 +470,11 @@ fall('Nächste Mitteilung aus den Dateinamen in „Mitteilungen“', () => {
   assert.equal(V.naechsteNr(['1._Mitteilung_26.0512.docx', '1._Mitteilung_26.0512 (2).docx', '26.0512_Raumbuch_2026-10-30.docx', 'Anlage 1.pdf']), 2);
   assert.equal(V.naechsteNr(['1. Mitteilung 26.0512.docx', '2__Mitteilung.docx', '3._Mitteilungen.docx']), 3, '„Mitteilungen“ ist keine Mitteilung');
   assert.equal(V.mitteilungNr('12._Mitteilung_26.0512.docx'), 12);
+  // Rückmeldung 14.12.2026: ein heruntergeladener Entwurf im Ordner „Mitteilungen“ ist noch keine Mitteilung
+  assert.equal(V.naechsteNr(['1._Mitteilung_26.0613_ENTWURF.docx']), 1, 'nur Entwurf → weiter die 1. Mitteilung');
+  assert.equal(V.naechsteNr(['1._Mitteilung_26.0613_ENTWURF (1).docx', '1._Mitteilung_26.0613 Vorlage.docx', '1. Mitteilung Vorbereitung.docx']), 1);
+  assert.equal(V.naechsteNr(['1._Mitteilung_26.0613.docx', '2._Mitteilung_26.0613_ENTWURF.docx']), 2, 'fertige 1., Entwurf der 2. → 2');
+  assert.equal(String(V.NEBEN), String(require('../mitteilungen.js').NEBEN), 'Entwurf-Erkennung wie die Projektzentrale (mitteilungen.js)');
 });
 
 fall('Datum und Nummer werden nicht eingefroren: neue Datei enthält nur eigene Angaben', () => {
