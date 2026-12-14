@@ -24,8 +24,14 @@ function mitteilungNr(name) {
   const m = /^(\d+)[._\s]*Mitteilung(?![a-zäöüß])/i.exec(String(name == null ? '' : name).normalize('NFC'));
   return m ? +m[1] : 0;
 }
-/** Nächste freie Mitteilung zu den Dateinamen in „Mitteilungen“ */
-function naechsteNr(namen) { return (namen || []).reduce((max, n) => Math.max(max, mitteilungNr(n)), 0) + 1; }
+/** Entwurf, Vorlage, Vorbereitung im Dateinamen – wörtlich wie Mitteilungen.NEBEN (mitteilungen.js, Projektzentrale; tests/text.cjs vergleicht) */
+const NEBEN = /entwurf|vorlage|vorbereitung/i;
+/** Nächste freie Mitteilung zu den Dateinamen in „Mitteilungen“. Ein heruntergeladener Entwurf („1._Mitteilung_…_ENTWURF.docx“), der im
+    Ordner gelandet ist, ist keine fertige Mitteilung und zählt nicht mit (Rückmeldung 14.12.2026: nach dem Entwurf sprang BerichtKit
+    beim Neuladen auf die 2. Mitteilung). */
+function naechsteNr(namen) {
+  return (namen || []).filter(n => !NEBEN.test(String(n == null ? '' : n).split(/[\\/]/).pop())).reduce((max, n) => Math.max(max, mitteilungNr(n)), 0) + 1;
+}
 
 /** JSON mit sortierten Schlüsseln – Vergleich unabhängig von der Reihenfolge der Felder */
 function stabil(v) {
@@ -129,7 +135,7 @@ function artWaehlen({ adresse, datei, lk } = {}) {
   return { art: 'asbest', quelle: 'standard', merken: false, grund: '' };
 }
 
-const API = { VERSION: 1, mitteilungNr, naechsteNr, formBereinigen, beimBuero, stabil, gleich, artGemerkt, artAusProben, artWaehlen };
+const API = { VERSION: 1, mitteilungNr, naechsteNr, NEBEN, formBereinigen, beimBuero, stabil, gleich, artGemerkt, artAusProben, artWaehlen };
 if (typeof module === 'object' && module.exports) module.exports = API;
 root.BerichtVorgaben = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
