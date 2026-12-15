@@ -103,7 +103,7 @@ const einOderMehr = (n, eins, mehr) => (n === 1 ? eins : `${zahlwort(n)} ${mehr}
 function stornierteLabels(lk) {
   const out = new Set();
   for (const k of ['proben', 'chloridProben', 'asbestProben', 'sonstigeProben'])
-    for (const p of (lk && Array.isArray(lk[k]) ? lk[k] : [])) if (p && istStorniert(p) && p._nr != null) out.add('P' + p._nr);
+    for (const p of (lk && Array.isArray(lk[k]) ? lk[k] : [])) if (p && istStorniert(p) && p._nr != null) out.add(G.lkVorsilbe(lk, k) + p._nr);   // „A5“ ab LabelKit 5.12.0
   return out;
 }
 /** Sonstige Probe = Chlorid-Bohrmehl? LabelKit schaltet die ganze Liste „Sonstige“ mit dem Haken „Chlorid-Bohrmehl“ um
@@ -139,7 +139,7 @@ function lkKarte(lk) {
     for (const p of (lk && Array.isArray(lk[k]) ? lk[k] : [])) {
       if (!p || istStorniert(p)) continue;
       const nr = p._nr != null && p._nr !== '' ? +p._nr : +p.id; if (!nr) continue;
-      out.set('P' + nr, { liste: liste_, nr, matrix: s(p.matrix), z2: s(p.z2), notiz: s(p.notiz).replace(/\s*\n\s*/g, ', '), tiefe: s(p.tiefe),
+      out.set(G.lkVorsilbe(lk, k) + nr, { liste: liste_, nr, matrix: s(p.matrix), z2: s(p.z2), notiz: s(p.notiz).replace(/\s*\n\s*/g, ', '), tiefe: s(p.tiefe),
         bohrmehl: liste_ === 'sonstige' && istBohrmehl(lk, p) });
     }
   return out;
@@ -149,7 +149,7 @@ function laborProben(erg, weg) {
   const out = [];
   for (const b of (erg && Array.isArray(erg.berichte) ? erg.berichte : [])) for (const p of (b && b.proben) || []) {
     if (!p) continue;
-    const label = s(p.label) || (PNR(p.ref) ? 'P' + PNR(p.ref) : s(p.ref));
+    const label = s(p.label) || G.refLabel(p.ref) || s(p.ref);
     if (!label || weg.has(label)) continue;
     out.push({ label, ref: s(p.ref), labNr: s(p.labNr), bericht: s(b.bericht || p.bericht), desc: s(p.desc), raum: s(p.raum), art: s(p.art), werte: p.werte || [] });
   }
@@ -183,7 +183,7 @@ function ergebnisse(proben, re, karte, liste_, auftrag) {
 /** Laborwerte einer Asbest-/KMF-Probe aus probenSammeln() (dort ohne werte) – für die Nachweisgrenze (Anhang B) */
 function werteVon(erg, p) {
   for (const b of (erg && Array.isArray(erg.berichte) ? erg.berichte : [])) if (s(b && b.bericht) === p.bericht)
-    for (const x of (b.proben || [])) if (x && (s(x.label) || (PNR(x.ref) ? 'P' + PNR(x.ref) : s(x.ref))) === p.label) return x.werte || [];
+    for (const x of (b.proben || [])) if (x && (s(x.label) || G.refLabel(x.ref) || s(x.ref)) === p.label) return x.werte || [];
   return [];
 }
 /** Warum rolleAuto (bericht-bewertung.js, Regel der Projektzentrale – dort nichts ändern) eine Rolle annimmt – nur zum Anzeigen.

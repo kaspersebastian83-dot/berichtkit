@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.33.0';
-const APP_DATE = '14.12.2026';
+const APP_VERSION = '1.34.0';
+const APP_DATE = '15.12.2026';
 const CHANGELOG = [
+  ['1.34.0', '15.12.2026', 'Eigene Asbest-Nummern: Führt LabelKit (ab 5.12.0) die Asbestproben eines Projekts als A1, A2 …, heißen sie auch im Bericht so – in der Probentabelle, in den Sätzen („In Probe A1 …“), bei Lagerproben und im Abgleich mit dem Laborauftrag. Laborreferenzen „Probe A5“ werden erkannt, Fotos „A5“ zugeordnet. PAK-, Chlorid- und sonstige Proben behalten ihre Nummern. Ohne A-Nummern in LabelKit alles wie bisher.'],
   ['1.33.0', '14.12.2026', 'Mehrere Mitteilungen: Ist ein Prüfbericht in ResultKit (ab 2.8.0) von Hand einer Mitteilung zugeordnet, kommt er mit allen seinen Proben nur in deren Bericht – auch eine Nachanalyse an Proben einer früheren Runde und Projekte, in denen LabelKit nur einen Laborauftrag kennt. Die anderen Berichte sagen in einer gelben Zeile, wohin er gegangen ist. Ohne Zuordnung in ResultKit alles wie bisher (nach dem Laborauftrag).'],
   ['1.32.0', '14.12.2026', 'Brandbericht: Texte schon fertig machen, bevor die Laborergebnisse da sind. Gibt es in LabelKit Chlorid- bzw. PAK-Proben, aber noch kein Ergebnis in ResultKit, stehen 5.2 Korrosionsschäden und 5.3 Organische Schadstoffe jetzt trotzdem im Bericht – mit dem festen Text (VdS 2357, Hintergrundreferenz PAK) und gelben Platzhaltern „[Chlorid-Ergebnisse folgen]“, „[Abschluss Chlorid folgt mit den Ergebnissen]“ und „[PAK-Ergebnisse folgen]“. Sie zählen bei „Stellen noch offen“ mit (ResultKit › Laborergebnisse übernehmen) und füllen sich von selbst, sobald der Prüfbericht übernommen ist. Die Nummern 5.x bleiben dabei gleich. Mit Ergebnissen unverändert.'],
   ['1.31.2', '14.12.2026', 'Ein heruntergeladener Entwurf zählt nicht mehr als Mitteilung: Landet „Entwurf herunterladen“ im Ordner „Mitteilungen“ (z. B. „1._Mitteilung_99.9002_ENTWURF.docx“), schlug BerichtKit beim nächsten Öffnen die 2. Mitteilung vor – auf Deckblatt, im Dateinamen und unter „Bericht & Auftrag“. Dateien mit „Entwurf“, „Vorlage“ oder „Vorbereitung“ im Namen zählen jetzt nicht mehr mit (wie in der Projektzentrale, „nur Entwurf (nicht versenden)“). Eine fertig gespeicherte Mitteilung zählt wie bisher.'],
@@ -572,8 +573,9 @@ function fotoListeBauen() {
   for (const datei of reihe) {
     const v = b[datei]; if (!v || v.aussortiert || !v.probe) continue;
     for (const teil of String(v.probe).split(/[,;/+]/)) {
-      const m = /^\s*(?:P|Probe)\s*0*(\d+)\s*$/i.exec(teil); if (!m) continue;
-      (S.fotoListe['P' + m[1]] = S.fotoListe['P' + m[1]] || []).push({ datei, beschreibung: v.beschreibung || '', drehung: +v.drehung || 0 });
+      const m = /^\s*(?:P|Probe)\s*(A)?\s*0*(\d+)\s*$/i.exec(teil) || /^\s*(A)\s*0*(\d+)\s*$/i.exec(teil); if (!m) continue;   // „A5“: eigene Asbest-Nummer (LabelKit 5.12.0)
+      const l = (m[1] ? 'A' : 'P') + +m[2];
+      (S.fotoListe[l] = S.fotoListe[l] || []).push({ datei, beschreibung: v.beschreibung || '', drehung: +v.drehung || 0 });
     }
   }
 }

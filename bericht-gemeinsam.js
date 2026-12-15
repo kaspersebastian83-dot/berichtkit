@@ -36,6 +36,11 @@ function zeilen(v) { return s(v).split(/\s*[\n;]\s*|,\s+/).map(x => x.trim()).fi
 /** Erste Zeile (Name) */
 const nameVon = v => zeilen(v)[0] || '';
 const PNR = v => { const m = /(\d+)\s*$/.exec(s(v)); return m ? +m[1] : null; };
+/* Ab LabelKit 5.12.0 (Vertrag asbest-nummern/plan.md): steht oben in der LabelKit-Datei asbestNummern "A", haben Asbestproben einen
+   eigenen Nummernkreis – Label „A5“ statt „P5“ (_nr bleibt eine Zahl). Ohne das Feld alles wie bisher. */
+const lkVorsilbe = (lk, liste) => (liste === 'asbestProben' && lk && lk.asbestNummern === 'A' ? 'A' : 'P');
+/** Label aus der Probenreferenz eines Prüfberichts: „Probe A5“ → 'A5', „Probe 5“ / „P5“ → 'P5', sonst '' */
+const refLabel = v => { const t = s(v), a = /(?:^|[^A-Za-z])A0*(\d+)\s*$/.exec(t); if (a) return 'A' + +a[1]; const n = PNR(t); return n ? 'P' + n : ''; };
 const gleicherName = (a, b) => !!a && a.toLowerCase().replace(/\s+/g, ' ') === s(b).toLowerCase().replace(/\s+/g, ' ');
 
 /* ---------- Entnahmestelle: LabelKit ↔ Prüfbericht (Regel wie ResultKit src/ergebnisse.ts) ---------- */
@@ -208,7 +213,8 @@ function labelkitAsbest(lk) {
   for (const p of (lk && Array.isArray(lk.asbestProben) ? lk.asbestProben : [])) {
     if (!p) continue;
     const n = p._nr != null && p._nr !== '' ? +p._nr : +p.id; if (!n) continue;
-    (istStorniert(p) ? storniert : aktiv).set('P' + n, { nr: n, datum: s(p.datum), stelle: s(p.z2), material: s(p.z3), matrix: s(p.matrix) });
+    const label = lkVorsilbe(lk, 'asbestProben') + n;   // ab LabelKit 5.12.0 ggf. „A5“
+    (istStorniert(p) ? storniert : aktiv).set(label, { nr: n, label, datum: s(p.datum), stelle: s(p.z2), material: s(p.z3), matrix: s(p.matrix) });
   }
   for (const k of aktiv.keys()) storniert.delete(k);
   return { aktiv, storniert };
@@ -236,11 +242,13 @@ function probenSammeln(erg, lk) {
     const werte = p.werte || [];
     const befund = asbestBefund(werte), kmf = kmfWerte(werte);
     if (!(p.typ === 'Asbest' || befund || kmf.ki || kmf.who)) continue;
-    const label = s(p.label) || (PNR(p.ref) ? 'P' + PNR(p.ref) : s(p.ref));
+    const label = s(p.label) || refLabel(p.ref) || s(p.ref);
     if (gesehen.has(label + '|' + b.bericht)) continue; gesehen.add(label + '|' + b.bericht);
     if (lks.has(label)) { storniert.push({ label, nr: lks.get(label).nr, ref: s(p.ref), labNr: s(p.labNr), bericht: s(b.bericht || p.bericht) }); continue; }
     const l = lkm.get(label) || {}, abgleich = abgleichVon(auftrag, label, p);
-    out.push({ label, nr: l.nr || PNR(p.ref) || PNR(label), ref: s(p.ref), labNr: s(p.labNr), bericht: s(b.bericht || p.bericht),
+    const nr = l.nr || PNR(p.ref) || PNR(label);
+    // nrText nur bei eigenen Asbest-Nummern: „A5“ (sonst gilt nr)
+    out.push({ label, nr, ...(/^A\d+$/.test(label) ? { nrText: label } : {}), ref: s(p.ref), labNr: s(p.labNr), bericht: s(b.bericht || p.bericht),
       stelle: l.stelle || s(p.raum) || '', material: l.material || matrixMaterial(l.matrix), materialAusMatrix: !l.material && !!matrixMaterial(l.matrix),
       matrix: l.matrix || s(p.art),
       datum: l.datum || s(p.datum), befund, kmf, vorlaeufig: !!b.vorlaeufig, abgleich });
@@ -249,7 +257,7 @@ function probenSammeln(erg, lk) {
   const offen = [...lkm].filter(([k]) => !out.some(p => p.label === k)).map(([label, l]) => ({ label, nr: l.nr, stelle: l.stelle, material: l.material }));
   storniert.sort((a, b) => (a.nr || 0) - (b.nr || 0));
   // nurStorniert: LabelKit hat Asbestproben, aber alle sind storniert (dann gibt es keinen Bericht – siehe bericht())
-  const nurStorniert = !lkm.size && lks.size ? [...lks.values()].map(l => 'P' + l.nr).sort((a, b) => a.slice(1) - b.slice(1)) : [];
+  const nurStorniert = !lkm.size && lks.size ? [...lks.values()].map(l => l.label).sort((a, b) => a.slice(1) - b.slice(1)) : [];
   return { proben: out, offen, storniert, nurStorniert };
 }
 
@@ -332,7 +340,7 @@ function lagerKandidaten(lk, mitStorno) {
   for (const [k, art] of LAGER_LISTEN) for (const p of (lk && Array.isArray(lk[k]) ? lk[k] : [])) {
     if (!p || (istStorniert(p) && !mitStorno)) continue;
     const lager = ausLager(p), nr = lkNummer(p);
-    if (lager && nr) out.push({ p, liste: k, art, nr, label: 'P' + nr, lager, storniert: istStorniert(p) });
+    if (lager && nr) out.push({ p, liste: k, art, nr, label: lkVorsilbe(lk, k) + nr, lager, storniert: istStorniert(p) });
   }
   return out;
 }
@@ -396,7 +404,7 @@ function uebergabeTage(namen, projektNr) {
     Nachauftrag (Kennung a2, a3 … in LabelKit): Tag des Auftrags. Auftrag 1 oder kein Merkmal: genau ein Tag der Laborübergabe-Dateien dieser Art
     (nur Dateien von dem Tag an, an dem die Nummer der Probe fest wurde – eine ältere Datei kann sie nicht enthalten). Sonst nie raten: Grund. */
 function lagerLabordatum(x, lkL, tage) {
-  const k = lkL ? lkL.von(x.p) : null, n = LA.auftragNr(k);
+  const k = lkL ? lkL.von(x.p, x.liste) : null, n = LA.auftragNr(k);
   if (n >= 2) {
     const a = lkL.auftraege.find(y => y.id === k);
     // nur ein echtes Kalenderdatum (Codex #42: „2026-02-31“ hat die Form, ist aber kein Tag)
@@ -418,7 +426,7 @@ function lagerLabordatum(x, lkL, tage) {
 function lagerSaetze(eintraege, o = {}) {
   if (!eintraege.length) return { runs: [], hinweise: [] };
   const lkL = o.lkAlle ? LA.lesen(o.lkAlle) : null, hinweise = [];
-  const brauchtTage = eintraege.some(x => LA.auftragNr(lkL ? lkL.von(x.p) : null) < 2);
+  const brauchtTage = eintraege.some(x => LA.auftragNr(lkL ? lkL.von(x.p, x.liste) : null) < 2);
   const tage = brauchtTage && Array.isArray(o.laboruebergaben) ? uebergabeTage(o.laboruebergaben, o.projektNr) : null;
   const mit = eintraege.map(x => ({ ...x, labor: lagerLabordatum(x, lkL, tage) }));
   const ohneDatum = mit.filter(x => !x.datum);
@@ -725,7 +733,7 @@ const API = { VERSION: 1, ABGLEICH_SPERRT, mitteilungUebernehmen,
   s, L, datumDE, liste, zahlwort, zeilen, nameVon, PNR, gleicherName, text, luecken, alsEntwurf, freitext, textRuns,
   // Proben und Befund
   tidy, beschreibungKey, beschreibungWeichtAb, asbestBefund, kmfWerte, IST_KMF, matrixMaterial, RAUM_KUERZEL, KERN_ID_RE, raumAusschreiben,
-  istStorniert, labelkitAsbest, probenSammeln,
+  istStorniert, labelkitAsbest, probenSammeln, lkVorsilbe, refLabel,
   // Proben aus dem Lager (ab 1.29.0)
   ausLager, lagerProben, lagerSaetze, lagerLabordatum, uebergabeTage, nummernText, LAGER_SATZ,
   // Personen
