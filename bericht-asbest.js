@@ -176,24 +176,24 @@ function bericht(eingabe) {
     kopf: ['Probe', 'Labor-Nr.', 'Entnahmestelle', 'Material', 'Ergebnis'],
     ausrichtung: ['center', 'center', 'left', 'left', 'left'],   // gilt auch für den Spaltenkopf
     spalten: SPALTEN_TAB1, ohneUmbruch: [1],   // Labor-Nr. nicht am Bindestrich umbrechen
-    zeilen: proben.map(p => [p.nr ? String(p.nr) : (p.ref || p.label), p.labNr, p.stelleBericht, p.material, p.befund ? p.befund.text : '–']) };
+    zeilen: proben.map(p => [p.nrText || (p.nr ? String(p.nr) : (p.ref || p.label)), p.labNr, p.stelleBericht, p.material, p.befund ? p.befund.text : '–']) };
   const bf = [tab];
   if (pos.length === 0 && unklar.length === 0 && n) {
     bf.push({ t: 'p', runs: [eine ? 'In der Probe wurde kein Asbest nachgewiesen (Tabelle 1).' : `In keiner der ${zahlwort(n)} Proben wurde Asbest nachgewiesen (Tabelle 1).`] });
   } else {
-    pos.forEach(p => bf.push({ t: 'p', runs: [`In ${p.ref || 'Probe ' + p.nr} (Material: `, L(p.material, 'Material'), `) wurde Asbest nachgewiesen: ${p.befund.text}.`] }));
-    unklar.forEach(p => bf.push({ t: 'p', runs: [`Für ${p.ref || 'Probe ' + p.nr} (Material: `, L(p.material, 'Material'), `) weist der Prüfbericht aus: ${p.befund ? p.befund.text : '–'}.`] }));
+    pos.forEach(p => bf.push({ t: 'p', runs: [`In ${p.ref || 'Probe ' + (p.nrText || p.nr)} (Material: `, L(p.material, 'Material'), `) wurde Asbest nachgewiesen: ${p.befund.text}.`] }));
+    unklar.forEach(p => bf.push({ t: 'p', runs: [`Für ${p.ref || 'Probe ' + (p.nrText || p.nr)} (Material: `, L(p.material, 'Material'), `) weist der Prüfbericht aus: ${p.befund ? p.befund.text : '–'}.`] }));
     if (neg.length) bf.push({ t: 'p', runs: [neg.length === 1 ? 'In der übrigen Probe wurde kein Asbest nachgewiesen.' : 'In den übrigen Proben wurde kein Asbest nachgewiesen.'] });
   }
   kmfProben.forEach(p => {
-    const txt = [p.whoNachgewiesen ? `In der Dämmstoffprobe (${p.ref || 'Probe ' + p.nr}) wurden WHO-Fasern nachgewiesen.`
-      : `In der Dämmstoffprobe (${p.ref || 'Probe ' + p.nr}) wurden keine WHO-Fasern nachgewiesen.`];
+    const txt = [p.whoNachgewiesen ? `In der Dämmstoffprobe (${p.ref || 'Probe ' + (p.nrText || p.nr)}) wurden WHO-Fasern nachgewiesen.`
+      : `In der Dämmstoffprobe (${p.ref || 'Probe ' + (p.nrText || p.nr)}) wurden keine WHO-Fasern nachgewiesen.`];
     bf.push({ t: 'p', runs: [...txt, ' Der Prüfbericht weist einen Kanzerogenitätsindex von KI = ', L(p.ki, 'KI-Wert'), ' aus.'] });
   });
 
   /* 4. Schlussfolgerungen */
   const sf = [];
-  const mat = p => ['„', L(p.material, 'Material'), `“ (${p.ref || 'Probe ' + p.nr})`];
+  const mat = p => ['„', L(p.material, 'Material'), `“ (${p.ref || 'Probe ' + (p.nrText || p.nr)})`];
   if (pos.length === 0 && n) {
     if (!unklar.length) sf.push({ t: 'p', runs: ['Bei ', eine ? 'dem untersuchten Material handelt es sich nicht um ein asbesthaltiges Material.' : 'den untersuchten Materialien handelt es sich nicht um asbesthaltige Materialien.'] });
   } else if (pos.length) {

@@ -66,6 +66,8 @@ jobs:
         run: node tests/berichtsart.cjs
       - name: Asbestbericht wie festgeschrieben (Beispielberichte)
         run: node tests/asbest-golden.cjs
+      - name: Eigene Asbest-Nummern A1, A2 … (LabelKit 5.12.0, asbestNummern "A")
+        run: node tests/asbest-nummern.cjs
       - name: Kennzeile „ÜBUNG – kein echtes Gutachten“ (uebung true; ohne Übung Word byte-gleich mit 1.29.1)
         run: node tests/uebung.cjs
       - name: ResultKit daneben holen (Bewertung KORROSION-CHLORID in brand.cjs, Leiste v3 und Spektron-Look byte-gleich)

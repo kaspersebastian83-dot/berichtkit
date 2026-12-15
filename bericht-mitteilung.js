@@ -146,7 +146,8 @@ function bezugText(mt, pj, lkL) {
 
 /* ---------- Proben und Prüfberichte der Mitteilung (4.3; B2–B4, B8, B13) ---------- */
 const NUMMERIERT = ['proben', 'chloridProben', 'asbestProben', 'sonstigeProben'];
-const labelVon = p => { for (const v of [p && p._nr, p && p.chloridNr, p && p.id]) { const n = Number(v); if (Number.isSafeInteger(n) && n > 0) return 'P' + n; } return ''; };
+/** Label „P5“ – ab LabelKit 5.12.0 mit eigenen Asbest-Nummern „A5“ (k = Liste, lk = LabelKit-Datei) */
+const labelVon = (p, k, lk) => { for (const v of [p && p._nr, p && p.chloridNr, p && p.id]) { const n = Number(v); if (Number.isSafeInteger(n) && n > 0) return (k === 'asbestProben' && lk && lk.asbestNummern === 'A' ? 'A' : 'P') + n; } return ''; };
 /** Lage der Laboraufträge wie in der Projektzentrale (lageVon): lkL = Laborauftraege.lesen(LabelKit), erg = _Ergebnisse.json, ergStand
     (bericht-gemeinsam.js ergebnisStand: geänderte Prüfberichte oder LabelKit-Datei seit der Übernahme = veraltet). */
 function lageVon(lkL, erg, ergStand) {
@@ -212,10 +213,10 @@ function filter(o) {
   // B4: Zuordnung nicht sicher (Übernahme veraltet, Kennungen ≠, Ergebnisdatei nicht lesbar) → nur Entwurf. Ohne Übernahme gibt es keine
   // Werte, die falsch zugeordnet werden könnten – dann nur LabelKit (Entscheidung im Bau).
   if (!lage.ok && lage.grundArt !== 'keine') sperren.push(`Laboraufträge gerade nicht sicher zuzuordnen: ${lage.grund} – nur Entwurf.`);
-  const eigen = p => ids.has(lkL.von(p));
+  const eigen = (p, k) => ids.has(lkL.von(p, k));   // k: Liste (Kopie der Datei, eigene Asbest-Nummern)
   const lk = ohneBrandgeruch(JSON.parse(JSON.stringify(o.lk)));
   const weg = [];
-  for (const k of NUMMERIERT) if (Array.isArray(lk[k])) lk[k] = lk[k].filter(p => { const ja = !!p && typeof p === 'object' && eigen(p); if (!ja && p && !p.storniert) weg.push(p); return ja; });
+  for (const k of NUMMERIERT) if (Array.isArray(lk[k])) lk[k] = lk[k].filter(p => { const ja = !!p && typeof p === 'object' && eigen(p, k); if (!ja && p && !p.storniert) weg.push(p); return ja; });
   // B3: neue Proben (noch in keinem Laborauftrag) stehen in keiner Mitteilung – sagen, nie still weglassen
   if (lkL.neu.length) hinweise.push(`Noch keinem Laborauftrag zugeordnet, darum in keiner Mitteilung: ${LA.nrListeText(lkL.neu)} – erst mit dem nächsten Laborauftrag in LabelKit.`);
   // Aufträge, die zu keiner Mitteilung gehören, nennen (in der Projektzentrale „zuordnen …“)
@@ -229,7 +230,7 @@ function filter(o) {
     // Kennung je Probe nach LabelKits Regel für alle Proben der Datei – auch stornierte und Rückstellproben (die zählt kennungJe nicht;
     // sonst stünden sie in der Zeile als „ohne Laborauftrag“, Review Befund 6)
     const vonJe = new Map();
-    for (const k of NUMMERIERT) for (const p of (Array.isArray(o.lk[k]) ? o.lk[k] : [])) { const l = labelVon(p); if (l && !vonJe.has(l)) vonJe.set(l, lkL.von(p) || ''); }
+    for (const k of NUMMERIERT) for (const p of (Array.isArray(o.lk[k]) ? o.lk[k] : [])) { const l = labelVon(p, k, o.lk); if (l && !vonJe.has(l)) vonJe.set(l, lkL.von(p, k) || ''); }
     const kenn = l => lkL.kennungJe[gross(l)] || vonJe.get(gross(l)) || '';
     erg.berichte = (erg.berichte || []).filter(b => b && typeof b === 'object').map(b => {
       const alle = Array.isArray(b.proben) ? b.proben : [], mein = alle.filter(p => p && ids.has(kenn(p.label)));
@@ -282,7 +283,7 @@ function mitHand({ o, mt, lkL, hand, sperren, hinweise, brandgeruch, ohneBrandge
   const v = mehrere ? M.auftraegeVon(mt.m, lage) : null, ids = v ? v.ids : new Set();
   const kenn = l => lkL.kennungJe[gross(l)] || '';
   const vonJe = new Map();
-  for (const k of NUMMERIERT) for (const p of (Array.isArray(o.lk[k]) ? o.lk[k] : [])) { const l = labelVon(p); if (l && !vonJe.has(l)) vonJe.set(l, lkL.von(p) || ''); }
+  for (const k of NUMMERIERT) for (const p of (Array.isArray(o.lk[k]) ? o.lk[k] : [])) { const l = labelVon(p, k, o.lk); if (l && !vonJe.has(l)) vonJe.set(l, lkL.von(p, k) || ''); }
   const kennAlle = l => kenn(l) || vonJe.get(gross(l)) || '';
   const basis = l => mehrere ? ids.has(kennAlle(l)) : !!mt.erste;
   const handHier = l => (hand.jeLabel.get(gross(l)) || []).includes(mt.id);
@@ -302,7 +303,7 @@ function mitHand({ o, mt, lkL, hand, sperren, hinweise, brandgeruch, ohneBrandge
   }
   // Proben aus LabelKit
   const lk = ohneBrandgeruch(JSON.parse(JSON.stringify(o.lk)));
-  for (const k of NUMMERIERT) if (Array.isArray(lk[k])) lk[k] = lk[k].filter(p => !!p && typeof p === 'object' && !!labelVon(p) && gehoert(labelVon(p)));
+  for (const k of NUMMERIERT) if (Array.isArray(lk[k])) lk[k] = lk[k].filter(p => !!p && typeof p === 'object' && !!labelVon(p, k, lk) && gehoert(labelVon(p, k, lk)));
   // Prüfberichte
   let erg = JSON.parse(JSON.stringify(o.erg));
   erg.berichte = (erg.berichte || []).filter(b => b && typeof b === 'object').map(b => {

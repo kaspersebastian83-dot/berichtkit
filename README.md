@@ -294,6 +294,14 @@ Hat die Projektzentrale für ein Projekt **weitere Mitteilungen** angelegt (`_Pr
 - **`_BerichtKit.json`:** Einträge in `berichte` zusätzlich mit `mitteilungId` und `titel`; oben nichts Neues, Version bleibt 1 (1.27.0 liest und schreibt weiter).
 - Links „Übergabe“ und LektorKit tragen `&mitteilung=`. Regeln: `bericht-mitteilung.js`, Tests `tests/mitteilung.cjs`, `tests/mitteilungen-browser.cjs`.
 
+## Eigene Asbest-Nummern (ab 1.34.0)
+
+LabelKit (ab 5.12.0) kann die Asbestproben eines Projekts in einem eigenen Kreis führen: Feld `asbestNummern: "A"` oben in der Datei,
+`_nr` bleibt eine Zahl, die Kennung ist dann `A<_nr>` (A1, A2 …); PAK, Chlorid und Sonstige bleiben `P<n>`. Laboraufträge tragen die
+A-Nummern in `asbest: [1, 2]` neben `proben` (`laborauftraege.js`). BerichtKit nimmt die Kennung über `lkVorsilbe(lk, liste)`; ResultKit-Labels
+und Laborreferenzen „Probe A5“ werden über `refLabel` erkannt (`probenSammeln` gibt dann `nrText: "A5"` mit). Ohne das Feld alles wie bisher
+(Golden-Tests unverändert).
+
 ## Proben aus dem Lager (ab 1.29.0)
 
 Eine Rückstellprobe, die LabelKit (ab 5.6.0) aus LagerKit übernommen hat, trägt `ausLager: { id, probe, projekt }`. Erkannt wird **nur** an diesem
@@ -321,6 +329,7 @@ node tests/text.cjs              # alle Berichtsvarianten (Textbausteine); mit .
 node tests/anlagen.cjs           # Anlagen: erkennen, Hausreihenfolge, veraltet, mehrteilig
 node tests/berichtsart.cjs       # Berichtsart wählen, Bausteine, Word: Spaltenbreiten je Tabelle, Unterüberschrift
 node tests/asbest-golden.cjs     # Asbestbericht festgeschrieben (Beispielberichte); gewollte Änderung: --neu, Diff ansehen
+node tests/asbest-nummern.cjs    # ab 1.34.0: eigene Asbest-Nummern A1, A2 … (LabelKit 5.12.0, asbestNummern "A")
 node tests/brand.cjs             # Brandbericht: Regeln aus den Textbausteinen (erfundene Daten tests/daten/brand.cjs); mit ../resultkit: Einordnung gleich, mit ../projektzentrale: Rolle gleich
 node tests/brand-golden.cjs      # Brandbericht festgeschrieben (fünf Beispiele); gewollte Änderung: --neu, Diff ansehen
 node tests/uebung.cjs            # Kennzeile „ÜBUNG“ (uebung: true), ohne Übung Word byte-gleich mit 1.29.1 (braucht Git-Historie; mit soffice auch Seitenzahl)
