@@ -369,14 +369,20 @@ function lagerProben(lk, lkAlle) {
 }
 /** Probennummern im Satz wie nrText im Brandbericht: „14“, „14 und 15“, „14 bis 16“ (Test: gleich wie BerichtBrand.nrText) */
 function nummernText(nrs) {
-  const n = [...new Set(nrs)].sort((a, b) => a - b), teile = [];
-  for (let i = 0; i < n.length;) {
-    let j = i; while (j + 1 < n.length && n[j + 1] === n[j] + 1) j++;
-    if (j - i >= 2) teile.push(`${n[i]} bis ${n[j]}`); else for (let k = i; k <= j; k++) teile.push(String(n[k]));
-    i = j + 1;
+  // 1.34.0: eigene Asbest-Nummern „A5“ (LabelKit 5.12.0) stehen getrennt hinter den Zahlen: „4, 5 und A1 bis A3“
+  const istA = k => typeof k === 'string' && /^A\d+$/.test(k), teile = [];
+  for (const a of [false, true]) {
+    const n = [...new Set(nrs.filter(k => istA(k) === a).map(k => a ? +k.slice(1) : k))].sort((x, y) => x - y), v = a ? 'A' : '';
+    for (let i = 0; i < n.length;) {
+      let j = i; while (j + 1 < n.length && n[j + 1] === n[j] + 1) j++;
+      if (j - i >= 2) teile.push(`${v}${n[i]} bis ${v}${n[j]}`); else for (let k = i; k <= j; k++) teile.push(v + String(n[k]));
+      i = j + 1;
+    }
   }
   return liste(teile);
 }
+/** Kennung einer Lagerprobe im Satz: Zahl, bei eigenen Asbest-Nummern „A5“ */
+const lagerKennung = x => /^A\d+$/.test(x.label || '') ? x.label : x.nr;
 /** Der Satz – ein Baustein an einer Stelle (Basti, 29.11.2026: ein Satz mit Labordatum; die Zwei-Satz-Fassung wäre nur hier zu ändern).
     datum / labordatum: Text oder Lücke */
 const LAGER_SATZ = (n, nummern, datum, labordatum) => [`${n === 1 ? 'Probe' : 'Proben'} ${nummern} ${n === 1 ? 'wurde' : 'wurden'} am `, datum,
@@ -431,10 +437,10 @@ function lagerSaetze(eintraege, o = {}) {
   const mit = eintraege.map(x => ({ ...x, labor: lagerLabordatum(x, lkL, tage) }));
   const ohneDatum = mit.filter(x => !x.datum);
   if (ohneDatum.length) hinweise.push(ohneDatum.length === 1
-    ? `Probe ${ohneDatum[0].nr} kommt aus dem Lager, hat in LabelKit aber kein Probenahmedatum – in LabelKit eintragen.`
-    : `Proben ${nummernText(ohneDatum.map(x => x.nr))} kommen aus dem Lager, haben in LabelKit aber kein Probenahmedatum – in LabelKit eintragen.`);
+    ? `Probe ${lagerKennung(ohneDatum[0])} kommt aus dem Lager, hat in LabelKit aber kein Probenahmedatum – in LabelKit eintragen.`
+    : `Proben ${nummernText(ohneDatum.map(lagerKennung))} kommen aus dem Lager, haben in LabelKit aber kein Probenahmedatum – in LabelKit eintragen.`);
   const gruende = new Map();
-  for (const x of mit.filter(y => !y.labor.datum)) { if (!gruende.has(x.labor.grund)) gruende.set(x.labor.grund, []); gruende.get(x.labor.grund).push(x.nr); }
+  for (const x of mit.filter(y => !y.labor.datum)) { if (!gruende.has(x.labor.grund)) gruende.set(x.labor.grund, []); gruende.get(x.labor.grund).push(lagerKennung(x)); }
   for (const [grund, nrs] of gruende) hinweise.push(`${nrs.length === 1 ? `Probe ${nrs[0]} kommt` : `Proben ${nummernText(nrs)} kommen`} aus dem Lager – der Tag, an dem sie ans Labor ${nrs.length === 1 ? 'ging' : 'gingen'}, ist nicht sicher (${grund}); im Satz steht „[Datum Laborauftrag]“.`);
   const iso = d => d ? d.split('.').reverse().join('-') : '9999';
   const gruppen = new Map();
@@ -443,7 +449,7 @@ function lagerSaetze(eintraege, o = {}) {
   [...gruppen.values()].sort((a, b) => iso(a[0].datum).localeCompare(iso(b[0].datum)) || iso(a[0].labor.datum).localeCompare(iso(b[0].labor.datum)) || a[0].nr - b[0].nr)
     .forEach((xs, i) => {
       if (i) runs.push(' ');
-      runs.push(...LAGER_SATZ(xs.length, nummernText(xs.map(x => x.nr)), xs[0].datum || { gap: '[Probenahmedatum]' }, xs[0].labor.datum || { gap: '[Datum Laborauftrag]' }));
+      runs.push(...LAGER_SATZ(xs.length, nummernText(xs.map(lagerKennung)), xs[0].datum || { gap: '[Probenahmedatum]' }, xs[0].labor.datum || { gap: '[Datum Laborauftrag]' }));
     });
   return { runs, hinweise };
 }

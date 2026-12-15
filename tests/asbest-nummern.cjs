@@ -55,4 +55,27 @@ fall('Mitteilungen: labelVon gibt A-Labels nur für Asbestproben', () => {
   assert.equal(BM.labelVon(lk.proben[0], 'proben', lk), 'P1');
   assert.equal(BM.labelVon(lk.asbestProben[0], 'asbestProben', { ...lk, asbestNummern: '' }), 'P1');
 });
+fall('Brandbericht: Asbest-Tabelle, Befunde und Fotoverweis nennen A9 … A11 (Codex #55)', () => {
+  const { faelle } = require('./daten/brand.cjs'), f = JSON.parse(JSON.stringify(faelle.BR1_voll_Versicherung));
+  f.lk.asbestNummern = 'A';
+  for (const b of f.erg.berichte) for (const p of b.proben) if (+p.label.slice(1) >= 9) { p.label = 'A' + p.label.slice(1); p.ref = 'Probe ' + p.label; }
+  f.fotos = { A9: f.fotos.P9 };
+  const m = T.bericht({ cfg: B.cfg, mitarbeiter: B.mitarbeiter, ...f }), alles = JSON.stringify(m);
+  const tab = []; JSON.parse(alles, (k, v) => { if (k === 'zeilen' && Array.isArray(v)) tab.push(...v); return v; });
+  const erste = tab.map(z => tx(z[0]));
+  assert.ok(['A9', 'A10', 'A11'].every(k => erste.includes(k)), 'Asbest-Tabelle: ' + erste.join(' '));
+  assert.ok(!erste.some(k => /^(9|10|11)$/.test(k)), 'keine nackten Zahlen 9–11 in den Tabellen');
+  assert.match(alles, /Probe A9/);
+  assert.match(alles, /Dämmstoffprobe A11/);
+});
+fall('Proben aus dem Lager: Sätze und Hinweise mit „A1“, Nummern getrennt „4, 5 und A1 bis A3“', () => {
+  assert.equal(G.nummernText([5, 'A2', 4, 'A1', 'A3']), '4, 5 und A1 bis A3');
+  assert.equal(G.nummernText([1, 2, 3]), '1 bis 3');
+  const lk = lkA();
+  const ein = (nr, label) => ({ p: lk.asbestProben[0], liste: 'asbestProben', art: 'Asbest', nr, label, datum: '', lager: { id: 'x' + nr } });
+  const r = G.lagerSaetze([ein(1, 'A1'), ein(2, 'A2')], {});
+  const t = tx(r.runs) + ' ' + r.hinweise.join(' ');
+  assert.match(t, /Proben A1 und A2/);
+  assert.doesNotMatch(t, /Proben 1 und 2/);
+});
 console.log(`${n} Fälle bestanden.`);

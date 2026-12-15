@@ -204,13 +204,17 @@ function rolleGrund(z2, desc) {
 const ROLLE_NAME = { frei: 'Freimessung', referenz: 'Referenzprobe' };
 /** Probennummern im Satz: „1“, „1 und 4“, „1 bis 3 und 5“ (ab drei aufeinanderfolgenden Nummern „bis“) */
 function nrText(xs) {
-  const nrs = [...new Set(xs.map(x => x.nr).filter(n => n != null))].sort((a, b) => a - b), teile = [];
-  for (let i = 0; i < nrs.length;) {
-    let j = i; while (j + 1 < nrs.length && nrs[j + 1] === nrs[j] + 1) j++;
-    if (j - i >= 2) teile.push(`${nrs[i]} bis ${nrs[j]}`); else for (let k = i; k <= j; k++) teile.push(String(nrs[k]));
-    i = j + 1;
+  // 1.34.0: eigene Asbest-Nummern (nrText „A5“, LabelKit 5.12.0) getrennt hinter den Zahlen: „4, 5 und A1 bis A3“
+  const teile = [];
+  for (const a of [false, true]) {
+    const nrs = [...new Set(xs.filter(x => !!x.nrText === a).map(x => a ? +String(x.nrText).slice(1) : x.nr).filter(n => n != null))].sort((p, q) => p - q), v = a ? 'A' : '';
+    for (let i = 0; i < nrs.length;) {
+      let j = i; while (j + 1 < nrs.length && nrs[j + 1] === nrs[j] + 1) j++;
+      if (j - i >= 2) teile.push(`${v}${nrs[i]} bis ${v}${nrs[j]}`); else for (let k = i; k <= j; k++) teile.push(v + String(nrs[k]));
+      i = j + 1;
+    }
   }
-  xs.filter(x => x.nr == null).forEach(x => teile.push(x.ref || x.label));
+  xs.filter(x => !x.nrText && x.nr == null).forEach(x => teile.push(x.ref || x.label));
   return liste(teile);
 }
 /** „Beide“ / „Alle drei“ / „Alle 13“ */
@@ -503,7 +507,7 @@ function bericht(eingabe) {
   const fotoSatz = !mitFoto.length ? '' : (() => {
     const a0 = mitFoto[0].abb, a1 = mitFoto[mitFoto.length - 1].abb;
     const wo = mitFoto.length === 1 ? `Abbildung ${a0}` : `den Abbildungen ${a0} ${mitFoto.length === 2 ? 'und' : 'bis'} ${a1}`;
-    return `${mitFoto.length === 1 ? '' : 'Die '}${probe(mitFoto.map(p => ({ nr: p.nr, ref: p.ref, label: p.label })))} ${mitFoto.length === 1 ? 'ist' : 'sind'} in ${wo} dargestellt.`;
+    return `${mitFoto.length === 1 ? '' : 'Die '}${probe(mitFoto.map(p => ({ nr: p.nr, nrText: p.nrText, ref: p.ref, label: p.label })))} ${mitFoto.length === 1 ? 'ist' : 'sind'} in ${wo} dargestellt.`;
   })();
   /* Brandgeruch: ab 1.25.0 Verweis auf den Unterabschnitt in 5. (statt auf die frühere Anlage der Projektzentrale). Die Nummer
      (5.4, 5.6 …) steht erst fest, wenn 5. gebaut ist – darum setzt 5.6 sie unten in bgVerweis ein. */
@@ -750,7 +754,7 @@ function bericht(eingabe) {
   /* 5.4 Künstliche Mineralfaserwolle – Texte wie im Asbestbericht (TRGS 905, Fassung 2026) */
   if (kmf.length) {
     h2('Künstliche Mineralfaserwolle');
-    kmf.forEach(p => befund.push({ t: 'p', runs: [`In der Dämmstoffprobe ${p.nr || PNR(p.ref) || p.ref || p.label}${p.stelleBericht ? ` (${p.stelleBericht})` : ''} wurden ${p.whoNachgewiesen ? '' : 'keine '}WHO-Fasern${p.whoNachgewiesen ? ' (lungengängige Fasern)' : ''} nachgewiesen. `,
+    kmf.forEach(p => befund.push({ t: 'p', runs: [`In der Dämmstoffprobe ${p.nrText || p.nr || PNR(p.ref) || p.ref || p.label}${p.stelleBericht ? ` (${p.stelleBericht})` : ''} wurden ${p.whoNachgewiesen ? '' : 'keine '}WHO-Fasern${p.whoNachgewiesen ? ' (lungengängige Fasern)' : ''} nachgewiesen. `,
       'Der Prüfbericht weist einen Kanzerogenitätsindex von KI = ', L(p.ki, 'KI-Wert'), ' aus.'] }));
     if (kmf.some(p => p.whoNachgewiesen)) befund.push({ t: 'p', runs: ['Nach der seit 05.06.2026 geltenden Fassung der TRGS 905 werden WHO-Fasern nicht mehr über den Kanzerogenitätsindex, ',
       'sondern nach den Kategorien für krebserzeugende Stoffe in Anhang I der CLP-Verordnung bewertet. Der KI-Wert wird daher nur ergänzend angegeben.'] });
@@ -770,20 +774,20 @@ function bericht(eingabe) {
     const eine = asb.length === 1, rPos = asb.filter(p => p.befund.gefunden), rNeg = asb.filter(p => !p.befund.gefunden && p.befund.eindeutig), rUnklar = asb.filter(p => !p.befund.eindeutig);
     const methode = eine ? `Die Materialprobe wurde gemäß VDI 3866 Blatt 5${anB.length ? ' unter Anwendung des Verfahrens nach Anhang B' : ''} auf Asbest untersucht.`
       : anB.length === asb.length ? 'Die Materialproben wurden gemäß VDI 3866 Blatt 5 unter Anwendung des Verfahrens nach Anhang B auf Asbest untersucht.'
-      : `Die Materialproben wurden gemäß VDI 3866 Blatt 5 auf Asbest untersucht${anB.length ? `, bei ${probe(anB.map(p => ({ nr: p.nr, ref: p.ref, label: p.label })))} unter Anwendung des Verfahrens nach Anhang B` : ''}.`;
+      : `Die Materialproben wurden gemäß VDI 3866 Blatt 5 auf Asbest untersucht${anB.length ? `, bei ${probe(anB.map(p => ({ nr: p.nr, nrText: p.nrText, ref: p.ref, label: p.label })))} unter Anwendung des Verfahrens nach Anhang B` : ''}.`;
     tabNr++;
     befund.push({ t: 'p', runs: [methode, ` ${eine ? 'Das Ergebnis ist' : 'Die Ergebnisse sind'} in Tabelle ${tabNr} zusammengefasst.`] });
     const mat = p => ['„', L(p.material, 'Material'), '“'];
     if (!rPos.length && !rUnklar.length) befund.push({ t: 'p', runs: [eine ? 'In der Materialprobe wurde kein Asbest nachgewiesen.' : `In keiner der ${zahlwort(asb.length)} Materialproben wurde Asbest nachgewiesen.`] });
     else {
-      rPos.forEach(p => befund.push({ t: 'p', runs: [`In ${p.ref || 'Probe ' + p.nr} (Material: `, ...mat(p), `) wurde Asbest nachgewiesen: ${p.befund.text}.`] }));
-      rUnklar.forEach(p => befund.push({ t: 'p', runs: [`Für ${p.ref || 'Probe ' + p.nr} (Material: `, ...mat(p), `) weist der Prüfbericht aus: ${p.befund.text}. `, { gap: '[Schlussfolgerung für nicht eindeutige Ergebnisse ergänzen]' }] }));
+      rPos.forEach(p => befund.push({ t: 'p', runs: [`In ${p.ref || 'Probe ' + (p.nrText || p.nr)} (Material: `, ...mat(p), `) wurde Asbest nachgewiesen: ${p.befund.text}.`] }));
+      rUnklar.forEach(p => befund.push({ t: 'p', runs: [`Für ${p.ref || 'Probe ' + (p.nrText || p.nr)} (Material: `, ...mat(p), `) weist der Prüfbericht aus: ${p.befund.text}. `, { gap: '[Schlussfolgerung für nicht eindeutige Ergebnisse ergänzen]' }] }));
       if (rNeg.length) befund.push({ t: 'p', runs: [rNeg.length === 1 ? 'In der übrigen Probe wurde kein Asbest nachgewiesen.' : 'In den übrigen Proben wurde kein Asbest nachgewiesen.'] });
     }
     befund.push({ t: 'tab', caption: `Tabelle ${tabNr}: ${eine ? 'Materialprobe und Ergebnis' : 'Materialproben und Ergebnisse'} (Asbest)`,
       kopf: ['Probe', 'Labor-Nr.', 'Entnahmestelle', 'Material', 'Ergebnis'], ausrichtung: ['center', 'center', 'left', 'left', 'left'],
       spalten: SPALTEN_TAB1, ohneUmbruch: [1],
-      zeilen: asb.map(p => [p.nr ? String(p.nr) : (p.ref || p.label), p.labNr, p.stelleBericht, p.material, p.befund.text]) });
+      zeilen: asb.map(p => [p.nrText || (p.nr ? String(p.nr) : (p.ref || p.label)), p.labNr, p.stelleBericht, p.material, p.befund.text]) });
   }
 
   /* 5.6 Sensorische Prüfung auf Brandgeruch – Ergebnis-Satz je Probe aus den Bewertungen p1–p5 (Nr. = Reihenfolge der
@@ -883,7 +887,7 @@ function bericht(eingabe) {
       'ist er wie alte Mineralwolle im Sinne der TRGS 521 „Tätigkeiten mit alter Mineralwolle“ zu behandeln. Bei Ausbau, Demontage und Instandhaltung sind die Schutzmaßnahmen der TRGS 521 einzuhalten.'] });
   }
   if (pos.length) {
-    const mat = p => ['„', L(p.material, 'Material'), `“ (${p.ref || 'Probe ' + p.nr})`];
+    const mat = p => ['„', L(p.material, 'Material'), `“ (${p.ref || 'Probe ' + (p.nrText || p.nr)})`];
     const r = pos.length === 1 ? ['Bei dem Material ', ...mat(pos[0]), ' handelt es sich um ein asbesthaltiges Material. ']
       : ['Bei den Materialien ', ...pos.flatMap((p, i) => [...(i ? [i === pos.length - 1 ? ' und ' : ', '] : []), ...mat(p)]), ' handelt es sich um asbesthaltige Materialien. '];
     r.push(`Bei allen Tätigkeiten, bei denen ${pos.length === 1 ? 'dieses Material' : 'diese Materialien'} bearbeitet, beschädigt oder entfernt ${pos.length === 1 ? 'wird' : 'werden'}, `,
