@@ -175,14 +175,14 @@ const daten = {
     assert.match(await anl(), /Weitere gefundene Anlagen[\s\S]*–\s*Raumbuch/);
     assert.ok(!(await page.isChecked('input[data-anl="raumbuch"]')));
     v = await page.textContent('#vorschau');
-    assert.match(v, /Die Entnahmestellen sind zusätzlich in der Bilddokumentation und im Probenplan dargestellt\. Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen\. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln\./);
+    assert.match(v, /Die Entnahmestellen sind zusätzlich in der Bilddokumentation und im Probenplan dargestellt\. Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen und -flächen\. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln\./);
     // ab 1.31.0 Verzeichnis ohne Nummern: „Benennung:“ und Dateiname, in der Reihenfolge der Anlagen
     assert.match(v, /Anlagen\s*Prüfbericht, Nr\.:\s*AR-[\s\S]*Bilddokumentation:\s*Bilddokumentation_[^\s]*\s*Probenplan:/);
     assert.ok(!/Anlage \d/.test(v), 'keine Anlagen-Nummer in der Vorschau');
     // Bilddoku abwählen → Probenplan wird Anlage 2; Raumbuch anhaken → Anlage 3
     await page.uncheck('input[data-anl="bilddoku"]'); await page.check('input[data-anl="raumbuch"]');
     v = await page.textContent('#vorschau');
-    assert.match(v, /Die Lage der Entnahmestellen ist im Probenplan dargestellt\. Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen\. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln\./);
+    assert.match(v, /Die Lage der Entnahmestellen ist im Probenplan dargestellt\. Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen und -flächen\. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln\./);
     assert.match(v, /Prüfbericht, Nr\.:[^:]*Probenplan:[\s\S]*Raumbuch:/); assert.ok(!/Bilddokumentation:/.test(v));
     await page.check('input[data-anl="bilddoku"]'); await page.uncheck('input[data-anl="raumbuch"]');
     // In FotoKit nach dem Erstellen geändert → beim Zurückkommen veraltet und abgewählt
