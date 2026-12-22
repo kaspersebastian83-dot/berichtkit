@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.36.0';
+const APP_VERSION = '1.37.0';
 const APP_DATE = '22.12.2026';
 const CHANGELOG = [
+  ['1.37.0', '22.12.2026', 'Ergebnistabellen Chlorid und PAK (5.2/5.3) stehen jetzt immer im Bericht, sobald es Ergebnisse von Wischproben gibt. Der Haken „Ergebnistabellen Chlorid/PAK in 5.“ ist vorbelegt und lässt sich im Einzelfall abwählen – dann steht wie bisher der Verweis auf den Prüfbericht da. Auch angefangene Berichte bekommen die Tabellen, wenn der Haken dort nie angefasst wurde. Wer ihn selbst abgewählt hat, behält den Bericht ohne Tabellen. Bei nur einer Wischprobe heißt es „Das Ergebnis ist in Tabelle 1 aufgeführt.“'],
   ['1.36.0', '22.12.2026', 'Zweck des Probenplans im Bericht: Ist ein Probenplan als Anlage dabei, steht hinter dem Verweis auf ihn jetzt „Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen und -flächen. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln.“ – im Brandbericht in „4. Probenahme“, im Asbestbericht in „2. Probenahme und Untersuchung“. Berichte ohne Probenplan bleiben wie bisher.'],
   ['1.35.0', '22.12.2026', 'Ergebnistabellen Chlorid und PAK (5.2/5.3) ohne die Spalte „Einordnung“: Überschreitungen stehen in der Ergebnisspalte fett auf grauem Grund – Chlorid über 10 µg/cm², PAK ab der gewählten Hintergrundreferenz. Eine Zeile unter der Tabelle nennt den Vergleichswert, erklärt „(n.b.)“ und nennt Proben, die sich nicht einordnen lassen. Die Spalte „Entnahmestelle“ ist dafür breiter. Sätze im Text und Berichte ohne Ergebnistabellen wie bisher.'],
   ['1.34.0', '15.12.2026', 'Eigene Asbest-Nummern: Führt LabelKit (ab 5.12.0) die Asbestproben eines Projekts als A1, A2 …, heißen sie auch im Bericht so – in der Probentabelle, in den Sätzen („In Probe A1 …“), bei Lagerproben und im Abgleich mit dem Laborauftrag. Laborreferenzen „Probe A5“ werden erkannt, Fotos „A5“ zugeordnet. PAK-, Chlorid- und sonstige Proben behalten ihre Nummern. Ohne A-Nummern in LabelKit alles wie bisher.'],

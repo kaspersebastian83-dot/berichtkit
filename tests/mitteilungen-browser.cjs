@@ -292,10 +292,11 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
 
     // ---------- 8: Projekt E wie 1.27.0 (Word und _BerichtKit.json) ----------
     const OE = D.ORDNER.E, BK_E = `${OE}/_Spektron/BerichtKit/_BerichtKit.json`, WE = `${OE}/Mitteilungen/1._Mitteilung_${D.NR.E}.docx`;
+    // Ergebnistabellen abgewählt: ab 1.37.0 vorbelegt an, 1.27.0 kannte sie nur auf Wunsch und mit „Einordnung“
     const lauf = async basis => {
       await page.evaluate(() => localStorage.clear()); await loesche(BK_E); await loesche(WE);
       await oeffne(page, `projekt=${encodeURIComponent(OE)}&art=brand`, basis);
-      await page.evaluate(() => { S.form.brand = { ...S.form.brand, schadenbild: 'Der Brand ereignete sich im Keller.', gb: '1' }; formMerken(['brand', 'schadenbild'], ['brand', 'gb']); render(); });
+      await page.evaluate(() => { S.form.brand = { ...S.form.brand, schadenbild: 'Der Brand ereignete sich im Keller.', gb: '1', tabellen: false }; formMerken(['brand', 'schadenbild'], ['brand', 'gb'], ['brand', 'tabellen']); render(); });
       await page.click('#btnErstellen');
       await page.waitForFunction(() => /Gespeichert/.test(document.getElementById('status').textContent));
       await page.waitForTimeout(3000);

@@ -18,7 +18,7 @@
        Chlorid, sonst weitere Untersuchungen mit notiz = Untersuchungsparameter), brandgeruchProben[], brandgeruchDatum, bgBlind (LabelKit),
      form.brand: eigene Angaben der Brand-Seite (vorgabe() = Vorgaben): { titel, umfang:{gebaeude,technik,waren}, anwesende,
        nurBuero, teilnehmerliste, person2 (Kürzel, zweite Person vor Ort), brandort (ersetzt „in dem Wohngebäude“ …),
-       gb ('0'–'3'), uebrige (Satz zu den übrigen Bereichen in 7.), tabellen (Ergebnistabellen Chlorid/PAK in 5., Vorbelegung aus),
+       gb ('0'–'3'), uebrige (Satz zu den übrigen Bereichen in 7.), tabellen (Ergebnistabellen Chlorid/PAK in 5., Vorbelegung an – bis 1.36.0 aus),
        referenz ('10' | '100' µg/m², Vorbelegung aus der Nutzung), referenzGrund (optionaler Begründungssatz in 5.3),
        Freitext (ab 1.14.0): schadenbild (5.1, vorbelegt „Der Brand ereignete sich “), sanGebaeude / sanTechnik / sanWaren (6.1–6.3),
        schlussfolgerungen (6. beim Untersuchungsbericht), zusammenfassung (8.), bereich / bereich2 / gb2 (7., zweiter Bereich mit
@@ -88,7 +88,7 @@ const bgZelle = v => { const t = bgWert(v); return t === '-' ? '–' : t; };
 function vorgabe(pj) {
   return { titel: 'Sanierungsvorschlag', umfang: { gebaeude: true, technik: false, waren: false }, anwesende: '', nurBuero: false,
     teilnehmerliste: false, person2: '', brandort: '', gb: '', uebrige: s(pj && pj.nutzung) === 'Wohnen',
-    tabellen: false, referenz: referenzVorgabe(pj && pj.nutzung), referenzGrund: '',
+    tabellen: true, referenz: referenzVorgabe(pj && pj.nutzung), referenzGrund: '',
     schadenbild: SCHADENBILD_START, sanGebaeude: '', sanTechnik: '', sanWaren: '', schlussfolgerungen: '', zusammenfassung: '',
     bereich: '', bereich2: '', gb2: '', zusatz: '' };
 }
@@ -567,7 +567,7 @@ function bericht(eingabe) {
   const rolleZusatz = x => (x.rolle === 'referenz' ? ' (Referenz)' : x.rolle === 'frei' ? ' (Freimessung)' : '');
   /** Einzelergebnisse: Tabelle (Haken) oder Verweis auf den Prüfbericht */
   const tabelleOderVerweis = (xs, runs, tab) => {
-    if (mitTabellen) { tab.caption = `Tabelle ${++tabNr}: ${tab.caption}`; runs.push(` Die Ergebnisse sind in Tabelle ${tabNr} zusammengefasst.`); return tab; }
+    if (mitTabellen) { tab.caption = `Tabelle ${++tabNr}: ${tab.caption}`; runs.push(xs.length === 1 ? ` Das Ergebnis ist in Tabelle ${tabNr} aufgeführt.` : ` Die Ergebnisse sind in Tabelle ${tabNr} zusammengefasst.`); return tab; }
     const nrs = [...new Set(xs.map(x => x.bericht).filter(Boolean))];
     runs.push(` Die Einzelergebnisse sind ${nrs.length > 1 ? 'den Prüfberichten' : 'dem Prüfbericht'} zu entnehmen.`);
     return null;

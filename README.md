@@ -294,7 +294,11 @@ Hat die Projektzentrale für ein Projekt **weitere Mitteilungen** angelegt (`_Pr
 - **`_BerichtKit.json`:** Einträge in `berichte` zusätzlich mit `mitteilungId` und `titel`; oben nichts Neues, Version bleibt 1 (1.27.0 liest und schreibt weiter).
 - Links „Übergabe“ und LektorKit tragen `&mitteilung=`. Regeln: `bericht-mitteilung.js`, Tests `tests/mitteilung.cjs`, `tests/mitteilungen-browser.cjs`.
 
-## Ergebnistabellen Chlorid/PAK (Haken „Ergebnistabellen“, ab 1.35.0 ohne „Einordnung“)
+## Ergebnistabellen Chlorid/PAK (ab 1.37.0 immer im Bericht, ab 1.35.0 ohne „Einordnung“)
+
+Der Haken „Ergebnistabellen Chlorid/PAK in 5.“ ist ab 1.37.0 vorbelegt an (bis 1.36.0 aus) und im Einzelfall abwählbar; die Tabellen gibt es,
+sobald Ergebnisse von Wischproben vorliegen. Gespeichert wird nur, was jemand selbst geändert hat (`nurEigene`): Angefangene Berichte, in denen
+der Haken nie angefasst wurde, bekommen die Tabellen beim nächsten Öffnen. Ein gespeichertes `brand.tabellen: false` ist immer eine eigene Wahl und bleibt.
 
 Spalten in 5.2 und 5.3: Probe, Labor-Nr., Entnahmestelle, Wert (Einheit im Kopf). Die Einordnung steht nicht mehr als eigene Spalte da:
 Überschreitungen sind in der Wert-Spalte fett auf grauem Grund (`hervor: [[Zeile, Spalte]]` im Tabellenblock), die Zeile unter der Tabelle

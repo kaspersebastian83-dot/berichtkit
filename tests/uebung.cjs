@@ -112,9 +112,8 @@ const ohneKenn = m => JSON.stringify({ ...m, kennzeilen: null });
   assert.match(fs.readFileSync(path.join(ALT, 'app.js'), 'utf8'), /APP_VERSION = '1\.29\.1'/, 'BerichtKit 1.29.1 aus der Git-Historie');
   const Talt = require(path.join(ALT, 'bericht-text.js')), Walt = require(path.join(ALT, 'bericht-docx.js'));
   let z = 0;
-  // ab 1.35.0 gewollt anders: Ergebnistabellen Chlorid/PAK ohne „Einordnung“ (brand-golden, brand.cjs) – hier beide ohne sie verglichen
-  const ohneTab = f => (f.form.brand && f.form.brand.tabellen ? { ...f, form: { ...f.form, brand: { ...f.form.brand, tabellen: false } } } : f);
-  const mitTab = FAELLE.filter(([, f]) => ohneTab(f) !== f).length; assert.ok(mitTab > 0, 'Beispielberichte mit Ergebnistabellen');
+  // ab 1.35.0 gewollt anders: Ergebnistabellen Chlorid/PAK ohne „Einordnung“ (brand-golden, brand.cjs) – ab 1.37.0 vorbelegt an – hier alle ohne sie verglichen
+  const ohneTab = f => (f.form.brand ? { ...f, form: { ...f.form, brand: { ...f.form.brand, tabellen: false } } } : f);
   for (const [name, f] of FAELLE.map(([k, x]) => [k, ohneTab(x)])) for (const extra of [{}, { uebung: false }, { uebung: 'true' }]) {
     // ab 1.31.0 setzt BerichtKit die Schreibweise nach DIN 5008 (tests/din5008.cjs) – hier ohne sie verglichen (optionen.din = false)
     const alt = await word(Walt, modell(Talt, f, {})), neu = await word(W, modell(T, f, extra), { din: false });
@@ -124,7 +123,7 @@ const ohneKenn = m => JSON.stringify({ ...m, kennzeilen: null });
     assert.equal(wortlaut(neuE.tt), wortlaut(altE.tt), `${name} ${JSON.stringify(extra)}: Entwurf wie 1.29.1`);
     z += 2;
   }
-  ok(`Ohne Übung: ${z} Word-Dateien (${FAELLE.length} Beispielberichte × fehlt/false/'true' × normal/Entwurf) byte-gleich mit BerichtKit 1.29.1 (ohne Zeitstempel; ${mitTab} ohne ihre Ergebnistabellen)`);
+  ok(`Ohne Übung: ${z} Word-Dateien (${FAELLE.length} Beispielberichte × fehlt/false/'true' × normal/Entwurf) byte-gleich mit BerichtKit 1.29.1 (ohne Zeitstempel; Brandberichte ohne Ergebnistabellen)`);
 
   /* Vorschau: Kennzeile rot wie „ENTWURF“ */
   assert.match(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), /\.blatt \.kenn \.entwurf,\.blatt \.kenn \.uebung\{color:#c00000\}/);

@@ -1405,8 +1405,54 @@
      {
       "t": "p",
       "runs": [
-       "Die ermittelten Summenwerte (16 EPA-PAK) liegen zwischen 8 und 16 µg/m². Von den zwei PAK-Wischproben erreicht oder überschreitet eine die Hintergrundreferenz von ca. 10 µg/m² (Probe 1); eine liegt darunter. Der höchste Summenwert wurde mit 16 µg/m² in Probe 1 (EG Büro Decke) festgestellt. Die Einzelergebnisse sind dem Prüfbericht zu entnehmen."
+       "Die ermittelten Summenwerte (16 EPA-PAK) liegen zwischen 8 und 16 µg/m². Von den zwei PAK-Wischproben erreicht oder überschreitet eine die Hintergrundreferenz von ca. 10 µg/m² (Probe 1); eine liegt darunter. Der höchste Summenwert wurde mit 16 µg/m² in Probe 1 (EG Büro Decke) festgestellt. Die Ergebnisse sind in Tabelle 1 zusammengefasst."
       ]
+     },
+     {
+      "t": "tab",
+      "caption": "Tabelle 1: PAK-Wischproben",
+      "kopf": [
+       "Probe",
+       "Labor-Nr.",
+       "Entnahmestelle",
+       "Σ 16 EPA-PAK [µg/m²]"
+      ],
+      "ausrichtung": [
+       "center",
+       "center",
+       "left",
+       "center"
+      ],
+      "spalten": [
+       1600,
+       2080,
+       3390,
+       2000
+      ],
+      "ohneUmbruch": [
+       1
+      ],
+      "zeilen": [
+       [
+        "1",
+        "999-2026-0001101",
+        "EG Büro Decke",
+        "16"
+       ],
+       [
+        "2",
+        "999-2026-0001102",
+        "EG Büro Wand",
+        "8"
+       ]
+      ],
+      "hervor": [
+       [
+        0,
+        3
+       ]
+      ],
+      "legende": "Hintergrundreferenz: ca. 10 µg/m²; Werte ab dieser Größenordnung sind fett und grau hinterlegt."
      },
      {
       "t": "p",
@@ -1913,8 +1959,42 @@
      {
       "t": "p",
       "runs": [
-       "Die Chlorid-Wischprobe (Probe 1, EG Küche Decke) ergab 6,2 µg/cm² und liegt damit im Bereich der korrosionschemisch relevanten Größenordnung. Die Einzelergebnisse sind dem Prüfbericht zu entnehmen."
+       "Die Chlorid-Wischprobe (Probe 1, EG Küche Decke) ergab 6,2 µg/cm² und liegt damit im Bereich der korrosionschemisch relevanten Größenordnung. Das Ergebnis ist in Tabelle 1 aufgeführt."
       ]
+     },
+     {
+      "t": "tab",
+      "caption": "Tabelle 1: Chlorid-Wischprobe",
+      "kopf": [
+       "Probe",
+       "Labor-Nr.",
+       "Entnahmestelle",
+       "Chlorid [µg/cm²]"
+      ],
+      "ausrichtung": [
+       "center",
+       "center",
+       "left",
+       "center"
+      ],
+      "spalten": [
+       1600,
+       2080,
+       3390,
+       2000
+      ],
+      "ohneUmbruch": [
+       1
+      ],
+      "zeilen": [
+       [
+        "1",
+        "999-2026-0001101",
+        "EG Küche Decke",
+        "6,2"
+       ]
+      ],
+      "legende": "Korrosionschemisch relevante Größenordnung: 5 bis 10 µg/cm²."
      },
      {
       "t": "p",
@@ -1956,7 +2036,52 @@
        {
         "gap": "[Hintergrundreferenz 10 oder 100 µg/m²]"
        },
-       " Der höchste Summenwert wurde mit 140 µg/m² in Probe 2 (EG Küche Decke) festgestellt. Die Einzelergebnisse sind den Prüfberichten zu entnehmen."
+       " Der höchste Summenwert wurde mit 140 µg/m² in Probe 2 (EG Küche Decke) festgestellt. Die Ergebnisse sind in Tabelle 2 zusammengefasst."
+      ]
+     },
+     {
+      "t": "tab",
+      "caption": "Tabelle 2: PAK-Wischproben",
+      "kopf": [
+       "Probe",
+       "Labor-Nr.",
+       "Entnahmestelle",
+       "Σ 16 EPA-PAK [µg/m²]"
+      ],
+      "ausrichtung": [
+       "center",
+       "center",
+       "left",
+       "center"
+      ],
+      "spalten": [
+       1600,
+       2080,
+       3390,
+       2000
+      ],
+      "ohneUmbruch": [
+       1
+      ],
+      "zeilen": [
+       [
+        "2",
+        "999-2026-0001102",
+        "EG Küche Decke",
+        "140"
+       ],
+       [
+        "3",
+        "999-2026-0001103",
+        "EG Flur Wand",
+        "35"
+       ],
+       [
+        "4",
+        "999-2026-0001104",
+        "OG Bad Wand",
+        "12"
+       ]
       ]
      },
      {
@@ -2617,8 +2742,48 @@
      {
       "t": "p",
       "runs": [
-       "Die Chlorid-Wischprobe (Probe 1, Halle Regal 3) ergab 22 µg/cm² und liegt damit oberhalb der korrosionschemisch relevanten Größenordnung. Die Einzelergebnisse sind dem Prüfbericht zu entnehmen."
+       "Die Chlorid-Wischprobe (Probe 1, Halle Regal 3) ergab 22 µg/cm² und liegt damit oberhalb der korrosionschemisch relevanten Größenordnung. Das Ergebnis ist in Tabelle 1 aufgeführt."
       ]
+     },
+     {
+      "t": "tab",
+      "caption": "Tabelle 1: Chlorid-Wischprobe",
+      "kopf": [
+       "Probe",
+       "Labor-Nr.",
+       "Entnahmestelle",
+       "Chlorid [µg/cm²]"
+      ],
+      "ausrichtung": [
+       "center",
+       "center",
+       "left",
+       "center"
+      ],
+      "spalten": [
+       1600,
+       2080,
+       3390,
+       2000
+      ],
+      "ohneUmbruch": [
+       1
+      ],
+      "zeilen": [
+       [
+        "1",
+        "999-2026-0001101",
+        "Halle Regal 3",
+        "22"
+       ]
+      ],
+      "hervor": [
+       [
+        0,
+        3
+       ]
+      ],
+      "legende": "Korrosionschemisch relevante Größenordnung: 5 bis 10 µg/cm²; Werte darüber sind fett und grau hinterlegt."
      },
      {
       "t": "p",
@@ -2654,8 +2819,48 @@
      {
       "t": "p",
       "runs": [
-       "Die PAK-Wischprobe (Probe 2, Halle Regal 3) ergab einen Summenwert von 410 µg/m² und erreicht oder überschreitet damit die Hintergrundreferenz von ca. 100 µg/m². Die Einzelergebnisse sind dem Prüfbericht zu entnehmen."
+       "Die PAK-Wischprobe (Probe 2, Halle Regal 3) ergab einen Summenwert von 410 µg/m² und erreicht oder überschreitet damit die Hintergrundreferenz von ca. 100 µg/m². Das Ergebnis ist in Tabelle 2 aufgeführt."
       ]
+     },
+     {
+      "t": "tab",
+      "caption": "Tabelle 2: PAK-Wischprobe",
+      "kopf": [
+       "Probe",
+       "Labor-Nr.",
+       "Entnahmestelle",
+       "Σ 16 EPA-PAK [µg/m²]"
+      ],
+      "ausrichtung": [
+       "center",
+       "center",
+       "left",
+       "center"
+      ],
+      "spalten": [
+       1600,
+       2080,
+       3390,
+       2000
+      ],
+      "ohneUmbruch": [
+       1
+      ],
+      "zeilen": [
+       [
+        "2",
+        "999-2026-0001102",
+        "Halle Regal 3",
+        "410"
+       ]
+      ],
+      "hervor": [
+       [
+        0,
+        3
+       ]
+      ],
+      "legende": "Hintergrundreferenz: ca. 100 µg/m²; Werte ab dieser Größenordnung sind fett und grau hinterlegt."
      },
      {
       "t": "p",
@@ -2683,7 +2888,7 @@
      },
      {
       "t": "tab",
-      "caption": "Tabelle 1: Sensorische Prüfung auf Brandgeruch – Einzelbewertungen der Prüfpersonen",
+      "caption": "Tabelle 3: Sensorische Prüfung auf Brandgeruch – Einzelbewertungen der Prüfpersonen",
       "kopf": [
        "Nr.",
        "Probe",

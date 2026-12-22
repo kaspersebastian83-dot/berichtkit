@@ -194,11 +194,12 @@ const SATZ = (nr, d = '12.08.2026', l = '29.11.2026') => `Probe ${nr} wurde am $
     ];
     for (const F of FAELLE) {
       const O = await anlegen(F.k, F.pj, { ordner: F.ordner, lk: ohneLager, erg: F.erg }), BK = `${O}/_Spektron/BerichtKit/_BerichtKit.json`, W = `${O}/Mitteilungen/${F.datei}`;
+      // Ergebnistabellen abgewählt: ab 1.37.0 vorbelegt an, 1.28.0 kannte sie nur auf Wunsch und mit „Einordnung“
       const lauf = async basis => {
         await page.evaluate(() => localStorage.clear()); await loesche(BK); await loesche(W);
         await oeffne(`projekt=${encodeURIComponent(O)}&art=${F.art}${F.mt ? '&mitteilung=' + F.mt : ''}`, basis);
         const gelesen = await page.evaluate(() => S.laboruebergaben === undefined ? 'fehlt' : S.laboruebergaben);
-        await page.evaluate(([art, aus]) => { if (art === 'brand') { S.form.brand = { ...S.form.brand, schadenbild: 'Der Brand ereignete sich im Keller.', gb: '1' }; formMerken(['brand', 'schadenbild'], ['brand', 'gb']); }
+        await page.evaluate(([art, aus]) => { if (art === 'brand') { S.form.brand = { ...S.form.brand, schadenbild: 'Der Brand ereignete sich im Keller.', gb: '1', tabellen: false }; formMerken(['brand', 'schadenbild'], ['brand', 'gb'], ['brand', 'tabellen']); }
           if (aus) { S.form.aus = { ...(S.form.aus || {}), [aus]: false }; formMerken('aus'); } render(); }, [F.art, F.aus || '']);
         await page.click('#btnErstellen');
         await page.waitForFunction(() => /Gespeichert|Entwurf/.test(document.getElementById('status').textContent));
