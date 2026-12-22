@@ -53,7 +53,7 @@ const ohneAnlagen = (k, t) => {
   if (k !== 'word/document.xml') return t;
   const a = t.lastIndexOf('</w:tbl>') + 8, e = t.lastIndexOf('<w:sectPr');
   return (e > a ? t.slice(0, a) + t.slice(e) : t).replace(/ ?\(Anlage \d+\)/g, '')
-    .replace(/ Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen?\. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln\./g, '');
+    .replace(/ Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen? und ?-flächen?\. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln\./g, '');
 };
 const pdf = '%PDF-1.4\n% erfunden\n';
 let n = 0; const ok = name => { n++; console.log('ok –', name); };
