@@ -441,6 +441,10 @@ const BW = require('../bericht-bewertung.js');
 const h2s = m => abschnitt(m, 5).inhalt.filter(x => x.t === 'h2' && !x.stufe).map(x => x.runs[0]);
 const absaetze = m => abschnitt(m, 5).inhalt.filter(x => x.t === 'p').map(x => T.text(x.runs));
 const tabellen = m => abschnitt(m, 5).inhalt.filter(x => x.t === 'tab');
+/** Ergebnistabelle Chlorid/PAK (ab 1.35.0 ohne Spalte „Einordnung“): je Zeile die Spalten sp, dazu 'fett', wenn der Wert hervorgehoben ist */
+const erg4 = (tab, sp = [3]) => { assert.equal(tab.kopf.length, 4); (tab.hervor || []).forEach(h => assert.equal(h[1], 3));
+  return tab.zeilen.map((z, i) => [...sp.map(k => z[k]), ...((tab.hervor || []).some(h => h[0] === i) ? ['fett'] : [])]); };
+const LEG_CL = 'Korrosionschemisch relevante Größenordnung: 5 bis 10 µg/cm²', LEG_FETT = '; Werte darüber sind fett und grau hinterlegt.';
 const unterabschnitt = (m, titel) => { const i = abschnitt(m, 5).inhalt; const a = i.findIndex(x => x.t === 'h2' && x.runs[0].endsWith(titel)); if (a < 0) return null;
   const b = i.findIndex((x, j) => j > a && x.t === 'h2' && !x.stufe); return i.slice(a + 1, b < 0 ? undefined : b); };
 const utext = (m, titel) => (unterabschnitt(m, titel) || []).filter(x => x.t === 'p').map(x => T.text(x.runs)).join('\n');
@@ -488,15 +492,15 @@ fall('5.2 Chlorid: fester Text, Spanne, Zähl-Absatz Form B, höchster Wert, Ref
   assert.equal(t[1], 'Die ermittelten Chloridflächenbelastungen liegen zwischen 4,1 und 12,3 µg/cm². Von den zwei Chlorid-Wischproben liegt eine oberhalb der korrosionschemisch relevanten Größenordnung (Probe 1) und eine darunter. Die höchste Belastung wurde mit 12,3 µg/cm² in Probe 1 (EG Küche Brandraum Decke) festgestellt. Die Referenzprobe (Probe 3) ergab < 0,5 µg/cm². Die Ergebnisse sind in Tabelle 1 zusammengefasst.');
   assert.equal(t[2], 'Nach fachgerechter Durchführung der unter 6. angegebenen Sanierungsmaßnahmen ist davon auszugehen, dass die nachgewiesenen Chloridflächenbelastungen unter die korrosionschemisch relevante Größenordnung reduziert werden.');
   const tab = tabellen(m)[0];
-  assert.deepEqual(tab.kopf, ['Probe', 'Labor-Nr.', 'Entnahmestelle', 'Chlorid [µg/cm²]', 'Einordnung']);
-  assert.deepEqual(tab.zeilen.map(z => [z[0], z[3], z[4]]), [['1', '12,3', 'oberhalb'], ['2', '4,1', 'unterhalb'], ['3 (Referenz)', '< 0,5', 'unterhalb']]);
+  assert.deepEqual(tab.kopf, ['Probe', 'Labor-Nr.', 'Entnahmestelle', 'Chlorid [µg/cm²]']);
+  assert.deepEqual(erg4(tab, [0, 3]), [['1', '12,3', 'fett'], ['2', '4,1'], ['3 (Referenz)', '< 0,5']]); assert.equal(tab.legende, LEG_CL + LEG_FETT);
   assert.equal(tab.spalten.reduce((a, b) => a + b), 9070); assert.deepEqual(tab.ohneUmbruch, [1]);
   // ohne Haken: Verweis auf den Prüfbericht mit Anlage
   assert.match(utext(modell(mitForm(F.BR1_voll_Versicherung, { tabellen: false })), 'Korrosionsschäden'), /Die Referenzprobe \(Probe 3\) ergab < 0,5 µg\/cm²\. Die Einzelergebnisse sind dem Prüfbericht zu entnehmen\.\n/);
   // mg/m² (älterer Bericht): im Bericht in µg/cm² (Komma verschoben, ab 1.22.0), Einordnung mit dem Rohwert; drei Gruppen, „in diesem Bereich“, < BG-Satz, ab 1.24.0 ohne Vermerk
   const g = modell(F.BR5_Gewerbe_Bohrmehl_Tabellen), gt = utext(g, 'Korrosionsschäden').split('\n');
   assert.equal(gt[1], 'Die oberhalb der Bestimmungsgrenze ermittelten Chloridflächenbelastungen liegen zwischen 2 und 15 µg/cm². Von den fünf Chlorid-Wischproben liegt eine oberhalb der korrosionschemisch relevanten Größenordnung (Probe 1), zwei in diesem Bereich (Proben 2 und 3) und zwei darunter. Die höchste Belastung wurde mit 15 µg/cm² in Probe 1 (Verkaufsraum Regal 1) festgestellt. Bei Probe 5 lag der Chloridgehalt unterhalb der Bestimmungsgrenze. Die Ergebnisse sind in Tabelle 1 zusammengefasst.');
-  assert.deepEqual(tabellen(g)[0].zeilen.map(z => [z[3], z[4]]), [['15', 'oberhalb'], ['7', 'im Bereich'], ['6', 'im Bereich'], ['2', 'unterhalb'], ['< 0,5', 'unterhalb']]);
+  assert.deepEqual(erg4(tabellen(g)[0]), [['15', 'fett'], ['7'], ['6'], ['2'], ['< 0,5']], '„im Bereich“ (5–10) ist nicht hervorgehoben');
   assert.equal(tabellen(g)[0].kopf[3], 'Chlorid [µg/cm²]');
   // Untersuchungsbericht: Abschluss B ohne „unter 6. angegebenen Sanierungsmaßnahmen“ (vorläufig wie 7.)
   assert.equal(gt[gt.length - 1], 'Nach fachgerechter Durchführung von Sanierungsarbeiten ist davon auszugehen, dass die nachgewiesenen Chloridflächenbelastungen unter die korrosionschemisch relevante Größenordnung reduziert werden.');
@@ -518,7 +522,8 @@ fall('5.2 Chlorid: fester Text, Spanne, Zähl-Absatz Form B, höchster Wert, Ref
   const x = modell({ ...F.BR2_nur_PAK_ohne_Versicherung_GB0, form: { ...F.BR2_nur_PAK_ohne_Versicherung_GB0.form, brand: { ...F.BR2_nur_PAK_ohne_Versicherung_GB0.form.brand, tabellen: true } },
     lk: D.lk({ chlorid: [[1, '', 'A', 'Wischprobe'], [2, '', 'B', 'Wischprobe'], [3, '', 'C', 'Wischprobe']] }),
     erg: D.erg([{ nr: 'CL-1', proben: [[1, D.W.cl('12', 'µg/Probe'), 'Chlorid'], [2, D.W.cl('< 12'), 'Chlorid'], [3, D.W.cl('22'), 'Chlorid']] }]) });
-  assert.deepEqual(tabellen(x)[0].zeilen.map(z => [z[3], z[4]]), [['12 µg/Probe', '–'], ['< 12 µg/cm²', '–'], ['22 µg/cm²', 'oberhalb']]);
+  assert.deepEqual(erg4(tabellen(x)[0]), [['12 µg/Probe'], ['< 12 µg/cm²'], ['22 µg/cm²', 'fett']]);
+  assert.equal(tabellen(x)[0].legende, LEG_CL + LEG_FETT + ' Nicht eingeordnet: Proben 1 und 2.', 'nicht einzuordnen: sonst sähen die Werte unauffällig aus');
   assert.equal(tabellen(x)[0].kopf[3], 'Chlorid', 'gemischte Einheiten: Einheit je Zelle');
   assert.match(utext(x, 'Korrosionsschäden'), /Die Chlorid-Wischprobe \(Probe 3, C\) ergab 22 µg\/cm²/);
   assert.equal(x.hinweise.filter(h => /nicht einzuordnen/.test(h)).length, 2);
@@ -560,7 +565,12 @@ fall('5.3 PAK: fester Text, Referenz aus der Nutzung oder gewählt (mit Begründ
   assert.equal(t[3], 'Die ermittelten Summenwerte (16 EPA-PAK) liegen zwischen 85 und 2300 µg/m². Beide PAK-Wischproben erreichen oder überschreiten die Hintergrundreferenz von ca. 10 µg/m². Der höchste Summenwert wurde mit 2300 µg/m² in Probe 4 (EG Küche Brandraum Decke) festgestellt. Die Referenzprobe (Probe 6) ergab 9 µg/m². Die Freimessung (Probe 7) ergab 7 µg/m². Die Ergebnisse sind in Tabelle 2 zusammengefasst.');
   assert.equal(t[4], 'Zusätzlich wurde an der Materialprobe (Probe 8, EG Küche Dämmung) ein Summenwert (16 EPA-PAK) von 14 mg/kg ermittelt. [Bewertung der PAK-Materialproben ergänzen]');
   assert.match(t[5], /^Die beim Brand gebildeten organischen Schadstoffe sind adsorptiv sehr stark an den Ruß gebunden\. .* nach ordnungsgemäßer Durchführung der angegebenen Sanierungsmaßnahmen keine Gesundheitsgefährdung durch Brandkondensate gegeben ist\.$/);
-  assert.deepEqual(tabellen(m)[1].zeilen.map(z => [z[0], z[4]]), [['4', 'Referenz erreicht/\u200Büberschritten'], ['5', 'Referenz erreicht/\u200Büberschritten'], ['6 (Referenz)', 'unter Referenz'], ['7 (Freimessung)', 'unter Referenz']]);
+  assert.deepEqual(erg4(tabellen(m)[1], [0, 3]), [['4', '2300', 'fett'], ['5', '85', 'fett'], ['6 (Referenz)', '9'], ['7 (Freimessung)', '7']]);
+  assert.equal(tabellen(m)[1].legende, 'Hintergrundreferenz: ca. 10 µg/m²; Werte ab dieser Größenordnung sind fett und grau hinterlegt.');
+  // ohne gewählte Referenz wird nichts eingeordnet – nichts fett, kein Vergleichswert; keine Überschreitung → nur der Vergleichswert
+  const ohneR = tabellen(modell(mitForm(F.BR1_voll_Versicherung, { referenz: '' })))[1]; assert.equal(ohneR.hervor, undefined); assert.equal(ohneR.legende, undefined);
+  const r100 = tabellen(modell(mitForm(F.BR2_nur_PAK_ohne_Versicherung_GB0, { tabellen: true, referenz: '100' })))[0];
+  assert.equal(r100.hervor, undefined); assert.equal(r100.legende, 'Hintergrundreferenz: ca. 100 µg/m².');
   // Gewerbe mit 10 µg/m² und Begründung (Befunde Nr. 5); n. n.-Satz; Proben-Liste mit „und“
   const g = utext(modell(F.BR5_Gewerbe_Bohrmehl_Tabellen), 'Organische Schadstoffe').split('\n');
   assert.match(g[2], /Für das vorliegende Objekt wird die Hintergrundreferenz von ca\. 10 µg\/m² herangezogen\. Aufgrund der Nutzung als Lebensmittelverkaufsstätte wird die für Wohn- und Bürobereiche übliche Hintergrundbelastung herangezogen\.$/);
@@ -608,9 +618,10 @@ fall('5.3 PAK: Summe „(n.b.)“ (Eurofins „nicht berechenbar“, alle 16 Ein
   const m = modell(f), t = utext(m, 'Organische Schadstoffe').split('\n');
   assert.equal(t[3], 'Die oberhalb der Bestimmungsgrenze ermittelten Summenwerte (16 EPA-PAK) liegen zwischen 0,62 und 18 µg/m². Von den drei PAK-Wischproben erreicht oder überschreitet eine die Hintergrundreferenz von ca. 10 µg/m² (Probe 2); zwei liegen darunter. Der höchste Summenwert wurde mit 18 µg/m² in Probe 2 (EG Küche Decke) festgestellt. Bei Probe 1 war keine der untersuchten PAK-Einzelverbindungen oberhalb der Bestimmungsgrenze nachweisbar. Die Einzelergebnisse sind dem Prüfbericht zu entnehmen.');
   assert.ok(!m.hinweise.some(h => /nicht einzuordnen/.test(h)), m.hinweise.join(' | '));
-  // Tabelle: Wert wie im Prüfbericht, Einordnung „unter Referenz“
+  // Tabelle: Wert wie im Prüfbericht, nicht hervorgehoben, Legende erklärt „(n.b.)“
   const mt = modell(mitForm(f, { tabellen: true }));
-  assert.deepEqual(tabellen(mt)[0].zeilen.map(z => [z[0], z[3], z[4]]), [['1', '(n.b.)', 'unter Referenz'], ['2', '18', 'Referenz erreicht/​überschritten'], ['3', '0,62', 'unter Referenz']]);
+  assert.deepEqual(erg4(tabellen(mt)[0], [0, 3]), [['1', '(n.b.)'], ['2', '18', 'fett'], ['3', '0,62']]);
+  assert.match(tabellen(mt)[0].legende, / \(n\.b\.\): Summe nicht berechenbar, alle 16 Einzelverbindungen unterhalb der Bestimmungsgrenze\.$/);
   // Ohne Einzelwerte (nur die Summe übernommen) bleibt es beim Hinweis – nichts erraten
   const nurSumme = modell({ ...f, erg: D.erg([{ nr: 'AR-999-2026-000601-01', proben: [[1, [{ p: SUM, r: '(n.b.)', u: 'µg/m²' }], 'PAK'], [2, p2, 'PAK'], [3, p3, 'PAK']] }]) });
   assert.match(utext(nurSumme, 'Organische Schadstoffe'), /Von den zwei PAK-Wischproben/);
@@ -825,7 +836,7 @@ fall('Review: eine Probe in mehreren Prüfberichten – Werte zusammen, Wert je 
   const m = modell({ ...mitForm(B2, { tabellen: true }), lk: D.lk({ chlorid: [[1, '', 'A', 'Wischprobe'], [2, '', 'B', 'Wischprobe']] }),
     erg: D.erg([{ nr: 'CL-1', proben: [[1, D.W.cl('7200', 'µg/Probe'), 'Chlorid'], [2, D.W.cl('1800', 'µg/Probe'), 'Chlorid']] },
       { nr: 'CL-2', proben: [[1, D.W.cl('12'), 'Chlorid'], [2, D.W.cl('3'), 'Chlorid']] }]) });
-  assert.deepEqual(tabellen(m)[0].zeilen.map(z => [z[3], z[4]]), [['12', 'oberhalb'], ['3', 'unterhalb']]);
+  assert.deepEqual(erg4(tabellen(m)[0]), [['12', 'fett'], ['3']]);
   assert.equal(tabellen(m)[0].kopf[3], 'Chlorid [µg/cm²]');
   assert.ok(!m.hinweise.some(h => /nicht einzuordnen/.test(h)));
   assert.equal(tabellen(m)[0].zeilen[0][1], '999-2026-0001101', 'Labor-Nr. aus dem Bericht des gewählten Werts');
@@ -1003,7 +1014,7 @@ fall('Chlorid µg/cm²: 47 / 100 / 100,1 / „< 5“ mg/m² – Spanne, höchste
   assert.equal(t[1], 'Die oberhalb der Bestimmungsgrenze ermittelten Chloridflächenbelastungen liegen zwischen 4,7 und 10,01 µg/cm². Von den vier Chlorid-Wischproben liegt eine oberhalb der korrosionschemisch relevanten Größenordnung (Probe 3), eine in diesem Bereich (Probe 2) und zwei darunter. Die höchste Belastung wurde mit 10,01 µg/cm² in Probe 3 (Raum 3) festgestellt. Bei Probe 4 lag der Chloridgehalt unterhalb der Bestimmungsgrenze. Die Ergebnisse sind in Tabelle 1 zusammengefasst.');
   ohneVermerk(m, 'mit Tabelle');
   assert.equal(tabellen(m)[0].kopf[3], 'Chlorid [µg/cm²]');
-  assert.deepEqual(tabellen(m)[0].zeilen.map(z => [z[3], z[4]]), [['4,7', 'unterhalb'], ['10', 'im Bereich'], ['10,01', 'oberhalb'], ['< 0,5', 'unterhalb']]);
+  assert.deepEqual(erg4(tabellen(m)[0]), [['4,7'], ['10'], ['10,01', 'fett'], ['< 0,5']], 'genau 10 µg/cm² ist nicht hervorgehoben');
   assert.ok(m.hinweise.includes(HINWEIS_UMGERECHNET)); assert.deepEqual(m.sperren, [], 'Hinweis ohne Sperre');
   assert.ok(!t[1].includes('mg/m²'), 'kein mg/m² im Text');
   // ohne „Ergebnistabellen“: der Absatz endet mit dem Verweis auf den Prüfbericht, kein Vermerk dahinter
@@ -1033,7 +1044,7 @@ fall('Chlorid µg/cm²: gemischte Einheiten, mehrere Prüfberichte, ohne Anlagen
   assert.ok(zwei.hinweise.includes(HINWEIS_UMGERECHNET));
   const zweiTab = modell({ ...zweiE, form: { ...B2.form, brand: { ...B2.form.brand, tabellen: true } } });
   assert.equal(tabellen(zweiTab)[0].kopf[3], 'Chlorid [µg/cm²]'); ohneVermerk(zweiTab, 'zwei Prüfberichte, mit Tabelle');
-  assert.deepEqual(tabellen(zweiTab)[0].zeilen.map(z => [z[0], z[3], z[4]]), [['1', '12', 'oberhalb'], ['2', '6', 'im Bereich'], ['3', '3', 'unterhalb']]);
+  assert.deepEqual(erg4(tabellen(zweiTab)[0], [0, 3]), [['1', '12', 'fett'], ['2', '6'], ['3', '3']]);
   // ein Prüfbericht, beide Einheiten
   const ein = clTab(['12', mgm2('60'), '3']);
   assert.equal(tabellen(ein)[0].kopf[3], 'Chlorid [µg/cm²]'); ohneVermerk(ein, 'ein Prüfbericht, beide Einheiten');
@@ -1052,7 +1063,8 @@ fall('Chlorid µg/cm²: gemischte Einheiten, mehrere Prüfberichte, ohne Anlagen
 fall('Chlorid µg/cm²: nicht einzuordnende Werte bleiben wie im Prüfbericht („–“ + Hinweis); Material und Bohrmehl unverändert', () => {
   const m = clTab([mgm2('1.250'), mgm2('47'), D.W.cl('12', 'µg/Probe'), mgm2('n. b.')]);
   assert.equal(tabellen(m)[0].kopf[3], 'Chlorid', 'eine Zelle bleibt in mg/m² → Einheit je Zelle');
-  assert.deepEqual(tabellen(m)[0].zeilen.map(z => [z[3], z[4]]), [['1.250 mg/m²', '–'], ['4,7 µg/cm²', 'unterhalb'], ['12 µg/Probe', '–'], ['n. b.', '–']]);
+  assert.deepEqual(erg4(tabellen(m)[0]), [['1.250 mg/m²'], ['4,7 µg/cm²'], ['12 µg/Probe'], ['n. b.']]);
+  assert.equal(tabellen(m)[0].legende, LEG_CL + '. Nicht eingeordnet: Proben 1, 3 und 4.');
   for (const w of ['„1.250 mg/m²“', '„12 µg/Probe“', '„n. b.“']) assert.ok(m.hinweise.some(h => h.includes(`Chlorid ${w} nicht einzuordnen`)), w);
   // Codex PR #33 (bis 1.23.1): „Probe n bleibt in mg/m² – Vermerk in 5.2 in Word anpassen.“ – ab 1.24.0 ohne Vermerk entfallen;
   // die Werte haben weiter ihren „nicht einzuordnen“-Hinweis

@@ -300,22 +300,19 @@
        "Probe",
        "Labor-Nr.",
        "Entnahmestelle",
-       "Chlorid [µg/cm²]",
-       "Einordnung"
+       "Chlorid [µg/cm²]"
       ],
       "ausrichtung": [
        "center",
        "center",
        "left",
-       "center",
-       "left"
+       "center"
       ],
       "spalten": [
        1600,
        2080,
-       2040,
-       1700,
-       1650
+       3390,
+       2000
       ],
       "ohneUmbruch": [
        1
@@ -325,24 +322,28 @@
         "1",
         "999-2026-0001101",
         "EG Küche Brandraum Decke",
-        "12,3",
-        "oberhalb"
+        "12,3"
        ],
        [
         "2",
         "999-2026-0001102",
         "EG Flur Wand",
-        "4,1",
-        "unterhalb"
+        "4,1"
        ],
        [
         "3 (Referenz)",
         "999-2026-0001103",
         "OG Wohnzimmer REF Wand",
-        "< 0,5",
-        "unterhalb"
+        "< 0,5"
        ]
-      ]
+      ],
+      "hervor": [
+       [
+        0,
+        3
+       ]
+      ],
+      "legende": "Korrosionschemisch relevante Größenordnung: 5 bis 10 µg/cm²; Werte darüber sind fett und grau hinterlegt."
      },
      {
       "t": "p",
@@ -388,22 +389,19 @@
        "Probe",
        "Labor-Nr.",
        "Entnahmestelle",
-       "Σ 16 EPA-PAK [µg/m²]",
-       "Einordnung"
+       "Σ 16 EPA-PAK [µg/m²]"
       ],
       "ausrichtung": [
        "center",
        "center",
        "left",
-       "center",
-       "left"
+       "center"
       ],
       "spalten": [
        1600,
        2080,
-       2040,
-       1700,
-       1650
+       3390,
+       2000
       ],
       "ohneUmbruch": [
        1
@@ -413,31 +411,38 @@
         "4",
         "999-2026-0001104",
         "EG Küche Brandraum Decke",
-        "2300",
-        "Referenz erreicht/​überschritten"
+        "2300"
        ],
        [
         "5",
         "999-2026-0001105",
         "EG Flur Wand",
-        "85",
-        "Referenz erreicht/​überschritten"
+        "85"
        ],
        [
         "6 (Referenz)",
         "999-2026-0001106",
         "OG Wohnzimmer REF Wand",
-        "9",
-        "unter Referenz"
+        "9"
        ],
        [
         "7 (Freimessung)",
         "999-2026-0001107",
         "F-EG Küche Wand",
-        "7",
-        "unter Referenz"
+        "7"
        ]
-      ]
+      ],
+      "hervor": [
+       [
+        0,
+        3
+       ],
+       [
+        1,
+        3
+       ]
+      ],
+      "legende": "Hintergrundreferenz: ca. 10 µg/m²; Werte ab dieser Größenordnung sind fett und grau hinterlegt."
      },
      {
       "t": "p",
@@ -3341,22 +3346,19 @@
        "Probe",
        "Labor-Nr.",
        "Entnahmestelle",
-       "Chlorid [µg/cm²]",
-       "Einordnung"
+       "Chlorid [µg/cm²]"
       ],
       "ausrichtung": [
        "center",
        "center",
        "left",
-       "center",
-       "left"
+       "center"
       ],
       "spalten": [
        1600,
        2080,
-       2040,
-       1700,
-       1650
+       3390,
+       2000
       ],
       "ohneUmbruch": [
        1
@@ -3366,38 +3368,40 @@
         "1",
         "999-2026-0001101",
         "Verkaufsraum Regal 1",
-        "15",
-        "oberhalb"
+        "15"
        ],
        [
         "2",
         "999-2026-0001102",
         "Verkaufsraum Regal 2",
-        "7",
-        "im Bereich"
+        "7"
        ],
        [
         "3",
         "999-2026-0001103",
         "Verkaufsraum Regal 3",
-        "6",
-        "im Bereich"
+        "6"
        ],
        [
         "4",
         "999-2026-0001104",
         "Lager Wand",
-        "2",
-        "unterhalb"
+        "2"
        ],
        [
         "5",
         "999-2026-0001105",
         "Büro Wand",
-        "< 0,5",
-        "unterhalb"
+        "< 0,5"
        ]
-      ]
+      ],
+      "hervor": [
+       [
+        0,
+        3
+       ]
+      ],
+      "legende": "Korrosionschemisch relevante Größenordnung: 5 bis 10 µg/cm²; Werte darüber sind fett und grau hinterlegt."
      },
      {
       "t": "p",
@@ -3464,22 +3468,19 @@
        "Probe",
        "Labor-Nr.",
        "Entnahmestelle",
-       "Σ 16 EPA-PAK [µg/m²]",
-       "Einordnung"
+       "Σ 16 EPA-PAK [µg/m²]"
       ],
       "ausrichtung": [
        "center",
        "center",
        "left",
-       "center",
-       "left"
+       "center"
       ],
       "spalten": [
        1600,
        2080,
-       2040,
-       1700,
-       1650
+       3390,
+       2000
       ],
       "ohneUmbruch": [
        1
@@ -3489,38 +3490,44 @@
         "7",
         "999-2026-0001107",
         "Verkaufsraum Regal 1",
-        "25",
-        "Referenz erreicht/​überschritten"
+        "25"
        ],
        [
         "8",
         "999-2026-0001108",
         "Verkaufsraum Regal 2",
-        "n. n.",
-        "unter Referenz"
+        "n. n."
        ],
        [
         "9",
         "999-2026-0001109",
         "Verkaufsraum Regal 3",
-        "4",
-        "unter Referenz"
+        "4"
        ],
        [
         "10",
         "999-2026-0001110",
         "Lager Wand",
-        "31",
-        "Referenz erreicht/​überschritten"
+        "31"
        ],
        [
         "11 (Referenz)",
         "999-2026-0001111",
         "Büro REF Wand",
-        "3",
-        "unter Referenz"
+        "3"
        ]
-      ]
+      ],
+      "hervor": [
+       [
+        0,
+        3
+       ],
+       [
+        3,
+        3
+       ]
+      ],
+      "legende": "Hintergrundreferenz: ca. 10 µg/m²; Werte ab dieser Größenordnung sind fett und grau hinterlegt."
      },
      {
       "t": "p",

@@ -51,6 +51,20 @@ const wordXml = async m => zipDatei(await D.Packer.toBuffer(W.erstellen(D, m, bi
     assert.ok(!T.BERICHTSARTEN.find(a => a.art === 'asbest').form, 'Asbestbericht ohne zweite Stufe');
   });
 
+  await fall('Word: hervorgehobene Zellen fett auf grauem Grund, Legende direkt unter der Tabelle (ab 1.35.0)', async () => {
+    const m = T.bericht(eingabe(form()));
+    const mit = tab => { const x = JSON.parse(JSON.stringify(m)); x.abschnitte = [{ titel: '5. Befund', inhalt: [{ t: 'tab', caption: 'PAK', kopf: ['Probe', 'Wert'], zeilen: [['1', '8,0'], ['2', '200']], ...tab }] }]; return x; };
+    const x = await wordXml(mit({ hervor: [[1, 1]], legende: 'Vergleichswert steht hier.' }));
+    const zellen = x.match(/<w:tc>.*?<\/w:tc>/gs).filter(z => /<w:t[ >]/.test(z)), z = wert => zellen.find(c => c.includes(`>${wert}</w:t>`));
+    assert.match(z('200'), /w:fill="D9D9D9"/); assert.match(z('200'), /<w:b\/>/);
+    for (const w of ['8,0', '1', '2']) { assert.doesNotMatch(z(w), /w:fill/, w); assert.doesNotMatch(z(w), /<w:b\/>/, w); }
+    assert.match(z('200'), /<w:keepNext\/>/, 'letzte Zeile bleibt bei der Legende'); assert.doesNotMatch(z('8,0'), /<w:keepNext\/>/);
+    assert.match(x, /<\/w:tbl><w:p>(?:(?!<\/w:p>).)*Vergleichswert steht hier\./s, 'Legende direkt nach der Tabelle');
+    assert.match(x.match(/<w:r>(?:(?!<\/w:r>).)*Vergleichswert steht hier\./s)[0], /<w:sz w:val="18"\/>/);
+    const ohne = await wordXml(mit({}));
+    assert.doesNotMatch(ohne, /D9D9D9/); assert.match(ohne, /<\/w:tbl><w:p><w:pPr>(?:(?!<w:t>).)*?<\/w:p>/s, 'ohne Legende Leerabsatz wie bisher');
+  });
+
   await fall('bericht(): ohne art = art „asbest“ = Asbestmodul direkt', () => {
     const ohne = T.bericht(eingabe(form())), mit = T.bericht(eingabe(form({ art: 'asbest' }))), direkt = A.bericht(eingabe(form()));
     assert.deepEqual(mit, ohne); assert.deepEqual(direkt, ohne);
