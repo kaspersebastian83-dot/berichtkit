@@ -262,13 +262,14 @@ fall('Review: Mitteilung ohne Termin, nur Lager, aber Anwesende eingetragen → 
       return x;
     };
     const D = require('./daten/mitteilungen.cjs');
+    const ohneTab = pj => ({ ...T.brandVorgabe(pj), tabellen: false });   // ab 1.37.0 vorbelegt an; 1.28.0 hatte sie nur auf Wunsch und mit „Einordnung“
     const ohne = lk => { for (const k of ['proben', 'chloridProben', 'asbestProben', 'sonstigeProben']) for (const p of lk[k] || []) delete p.ausLager; return lk; };
     const vergleiche = (k, o) => {
       const v = vorlage(k), lk = ohne(kopie(v.lk)), art = o.art || 'brand', pj = o.pj, mt = BM.bestimmen({ pj, link: o.link || '', word: [], aufgaben: [], berichte: [] });
       const f = mt ? BM.filter({ pj, lk, erg: o.erg || null, ergStand: ST, mt }) : null;
       const e = () => ({ pj, ordner: { name: v.ordner, nr: v.nr }, lk: f ? kopie(f.lk) : kopie(lk), erg: o.erg || null, ...(f ? { lkAlle: kopie(lk) } : {}),
         ...(mt ? { mitteilung: { id: mt.id, nr: mt.nr, termine: BM.termineDaten(mt, pj), sperren: [], hinweise: [] } } : {}),
-        laboruebergaben: v.namen, ergStand: ST, cfg: CFG, mitarbeiter: MA, fotos: {}, anlagen: {}, form: { art, mitteilung: mt ? mt.nr : 1, datum: '2026-12-03', ...(art === 'brand' ? { brand: T.brandVorgabe(pj) } : {}) } });
+        laboruebergaben: v.namen, ergStand: ST, cfg: CFG, mitarbeiter: MA, fotos: {}, anlagen: {}, form: { art, mitteilung: mt ? mt.nr : 1, datum: '2026-12-03', ...(art === 'brand' ? { brand: ohneTab(pj) } : {}) } });
       assert.equal(ohne131(T.bericht(e())), ohne131(TA.bericht(e())), `${k} ${o.link || ''} ${art}`);
     };
     vergleiche('A', { pj: pjBasis('26.0999', { ortstermin: '2026-08-12', ...T2 }) });
@@ -279,7 +280,7 @@ fall('Review: Mitteilung ohne Termin, nur Lager, aber Anwesende eingetragen → 
     for (const link of ['m1', 'm2']) {
       const pj = D.pj('A'), lk = D.lk('A'), erg = D.fix('ergebnisse-2.7.0-A.json'), mt = BM.bestimmen({ pj, link, word: [], aufgaben: [], berichte: [] }), f = BM.filter({ pj, lk, erg, ergStand: ST, mt });
       const e = () => ({ pj, ordner: { name: D.ORDNER.A, nr: D.NR.A }, lk: kopie(f.lk), erg: kopie(f.erg), lkAlle: kopie(lk), ergAlle: erg, mitteilung: { id: mt.id, nr: mt.nr, termine: BM.termineDaten(mt, pj), sperren: [], hinweise: [] },
-        ergStand: ST, cfg: CFG, mitarbeiter: MA, fotos: {}, anlagen: {}, form: { art: 'brand', mitteilung: mt.nr, datum: '2026-12-03', brand: T.brandVorgabe(pj) } });
+        ergStand: ST, cfg: CFG, mitarbeiter: MA, fotos: {}, anlagen: {}, form: { art: 'brand', mitteilung: mt.nr, datum: '2026-12-03', brand: ohneTab(pj) } });
       assert.equal(ohne131(T.bericht(e())), ohne131(TA.bericht(e())), 'Mitteilungsdaten ' + link);
     }
   });

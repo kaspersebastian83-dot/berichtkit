@@ -425,7 +425,7 @@ const daten = {
     // „Mehr …“: eigene Einträge, darunter Handbuch (AidKit-Kapitel), Rückmeldung, Alle Projekte
     await page.click('#btnMehr'); await page.waitForSelector('#mosaikMehrPop');
     assert.deepEqual(await page.$$eval('#mosaikMehrPop [role=menuitem]', a => a.map(x => x.textContent)), ['Word nur herunterladen',
-      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.36.0', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
+      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.37.0', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
     assert.equal(await page.getAttribute('#mosaikMehrPop a[target=aidkit]', 'href'), '../aidkit/#app-berichtkit');
     await page.keyboard.press('Escape'); await page.waitForSelector('#mosaikMehrPop', { state: 'detached' });
     assert.equal(await page.evaluate(() => document.activeElement.id), 'btnMehr', 'Esc: Fokus zurück auf „Mehr …“');
@@ -792,11 +792,8 @@ const daten = {
     assert.ok(hw5.includes('Chlorid: Der Prüfbericht gibt mg/m² an – im Bericht in µg/cm² umgerechnet.'), 'Hinweis in der Seitenleiste:\n' + hw5);
     assert.ok(!(await page.evaluate(() => modell().sperren)).some(x => /Chlorid|mg\/m²/.test(x)), 'keine Sperre');
     assert.ok(await page.isVisible('#btnErstellen'), 'Speichern bleibt frei');
-    const vor5 = await page.textContent('#vorschau');
-    assert.match(vor5, /Die oberhalb der Bestimmungsgrenze ermittelten Chloridflächenbelastungen liegen zwischen 2 und 15 µg\/cm²\./);
-    assert.ok(vor5.includes('Bei Probe 5 lag der Chloridgehalt unterhalb der Bestimmungsgrenze. Die Einzelergebnisse sind dem Prüfbericht zu entnehmen.'), 'Verweis ohne Tabelle');
-    assert.doesNotMatch(vor5, /umgerechnet|10 mg\/m² = 1 µg\/cm²|weist die Chloridgehalte/, 'kein Vermerk ohne Tabelle');
-    await alleAuf(); await page.check('#fbTabellen');
+    // ab 1.37.0: Haken vorbelegt an, die Tabellen stehen ohne Klick im Bericht
+    await alleAuf(); assert.ok(await page.isChecked('#fbTabellen'), 'vorbelegt an');
     await page.waitForFunction(() => /Chlorid \[µg\/cm²\]/.test(document.getElementById('vorschau').textContent));
     assert.doesNotMatch(await page.textContent('#vorschau'), /umgerechnet|10 mg\/m² = 1 µg\/cm²|weist die Chloridgehalte/, 'kein Vermerk mit Tabelle');
     assert.ok((await page.textContent('#hinweise')).includes('Chlorid: Der Prüfbericht gibt mg/m² an – im Bericht in µg/cm² umgerechnet.'), 'Hinweis bleibt mit Tabelle');
@@ -808,7 +805,16 @@ const daten = {
     assert.deepEqual(cl5.kopf, ['Probe', 'Labor-Nr.', 'Entnahmestelle', 'Chlorid [µg/cm²]']);
     assert.deepEqual(cl5.hervor, cl5.werte.filter(w => !/</.test(w) && parseFloat(w.replace(',', '.')) > 10)); assert.ok(cl5.hervor.length && cl5.fett, JSON.stringify(cl5));
     assert.equal(cl5.legende, 'Korrosionschemisch relevante Größenordnung: 5 bis 10 µg/cm²; Werte darüber sind fett und grau hinterlegt.');
+    // abgewählt: Verweis auf den Prüfbericht, bleibt nach dem nächsten Öffnen abgewählt (eigene Wahl in _BerichtKit.json)
     await page.uncheck('#fbTabellen');
+    await page.waitForFunction(() => /Die Einzelergebnisse sind dem Prüfbericht zu entnehmen\./.test(document.getElementById('vorschau').textContent));
+    const vor5 = await page.textContent('#vorschau');
+    assert.match(vor5, /Die oberhalb der Bestimmungsgrenze ermittelten Chloridflächenbelastungen liegen zwischen 2 und 15 µg\/cm²\./);
+    assert.ok(vor5.includes('Bei Probe 5 lag der Chloridgehalt unterhalb der Bestimmungsgrenze. Die Einzelergebnisse sind dem Prüfbericht zu entnehmen.'), 'Verweis ohne Tabelle');
+    assert.doesNotMatch(vor5, /umgerechnet|10 mg\/m² = 1 µg\/cm²|weist die Chloridgehalte/, 'kein Vermerk ohne Tabelle');
+    await warteBis(async () => ((JSON.parse(await dateiIn(P2, bk2)).form || {}).brand || {}).tabellen === false, 'Abwahl gespeichert');
+    await oeffne(encodeURIComponent(P2) + '&art=brand'); await alleAuf();
+    assert.ok(!(await page.isChecked('#fbTabellen')), 'selbst abgewählt bleibt abgewählt'); assert.doesNotMatch(await page.textContent('#vorschau'), /Tabelle \d+: Chlorid-Wischproben/);
     await dateiIn(P2, '_Spektron/_Projekt.json', JSON.stringify(br.pj)); await dateiIn(P2, lkP2, JSON.stringify(br.lk)); await dateiIn(P2, ergP2, JSON.stringify(br.erg));
     await oeffne(encodeURIComponent(P2) + '&art=brand');
     assert.ok(!(await page.textContent('#hinweise')).includes('im Bericht in µg/cm² umgerechnet'), 'nur µg/cm² (BR1): kein Hinweis');
