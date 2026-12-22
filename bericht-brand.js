@@ -538,7 +538,7 @@ function bericht(eingabe) {
     if ([...gruppen.keys()].some(k => !k)) hinweise.push('Weitere Proben (LabelKit „Sonstige“): Untersuchungsparameter fehlt – in LabelKit eintragen.');
   }
   const nGesamt = nClAlle + nPak + nPakM + nBg + lk.sonstige.length + new Set([...asb, ...kmf]).size;
-  const verweis = verweisSatz(A.nr, nGesamt === 1);
+  const verweis = G.mitPlanZweck(verweisSatz(A.nr, nGesamt === 1), A.nr, nGesamt === 1);
   if (verweis && nGesamt) pr.push({ t: 'p', runs: [verweis] });
   if (!nGesamt) { pr.push({ t: 'p', runs: [{ gap: '[Probenahme beschreiben]' }] }); hinweise.push('Keine Proben in LabelKit/ResultKit gefunden – 4. Probenahme bleibt eine Lücke.'); }
 

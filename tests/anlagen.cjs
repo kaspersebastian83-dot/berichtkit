@@ -188,7 +188,7 @@ fall('Im Bericht: Verweis-Satz, Anlagenverzeichnis, Dateien für die Übergabe',
     probenplan: { art: 'probenplan', dateien: ['Pläne/P.pdf'], key: 'p', veraltet: false, details: '' } };
   let m = T.bericht({ ...basis, anlagen });
   const text = m.abschnitte[1].inhalt.filter(x => x.t === 'p').map(x => T.text(x.runs)).join('\n');
-  assert.match(text, /Die Entnahmestellen sind in Tabelle 1 aufgeführt\.\nDie Entnahmestellen sind zusätzlich in der Bilddokumentation und im Probenplan dargestellt\.\nDie Proben wurden der/);
+  assert.match(text, /Die Entnahmestellen sind in Tabelle 1 aufgeführt\.\nDie Entnahmestellen sind zusätzlich in der Bilddokumentation und im Probenplan dargestellt\. Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen\. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln\.\nDie Proben wurden der/);
   assert.match(text, /dokumentiert\./);
   assert.deepEqual(m.anlagen.map(T.text), ['Anlage 1: Prüfbericht Nr. AR-999-2026-000001-01 (Eurofins Beispiel-Labor GmbH)', 'Anlage 2: Bilddokumentation', 'Anlage 3: Probenplan']);
   assert.deepEqual(m.anlagenDateien, ['Laborergebnisse/AR-999-2026-000001-01.pdf', 'Fotos/B.pdf', 'Pläne/P.pdf']);
@@ -196,7 +196,7 @@ fall('Im Bericht: Verweis-Satz, Anlagenverzeichnis, Dateien für die Übergabe',
   assert.deepEqual(m.luecken, []);
   // nur Probenplan, eine Probe
   m = T.bericht({ ...basis, lk: D.lk([[1, '2026-10-16', 'Keller', 'Putz', 'Putze / Spachtelmassen']]), erg: D.erg([[1, 'kein']]), anlagen: { probenplan: anlagen.probenplan } });
-  assert.ok(m.abschnitte[1].inhalt.some(x => x.t === 'p' && T.text(x.runs) === 'Die Lage der Entnahmestelle ist im Probenplan dargestellt.'));
+  assert.ok(m.abschnitte[1].inhalt.some(x => x.t === 'p' && T.text(x.runs) === 'Die Lage der Entnahmestelle ist im Probenplan dargestellt. Der Probenplan dient ausschließlich der Dokumentation der Entnahmestelle. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln.'));
   // ohne gefundene Anlagen: wie bisher, kein Verweis-Satz
   m = T.bericht(basis);
   assert.ok(!m.abschnitte[1].inhalt.some(x => x.t === 'p' && /zusätzlich|Probenplan/.test(T.text(x.runs))));

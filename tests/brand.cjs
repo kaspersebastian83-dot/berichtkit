@@ -143,7 +143,7 @@ fall('4. Probenahme: Absätze je Gruppe, Zahlwort bis zwölf, Einzahl, gemeinsam
   assert.equal(t[2], 'Zusätzlich wurden drei Materialproben (Fliesenkleber, Putz, Dämmstoff Mineralwolle) entnommen und der Eurofins Beispiel-Labor GmbH zur Untersuchung auf Asbest übergeben. Die Ergebnisse sind im Prüfbericht Nr. AR-999-2026-000102-01 dokumentiert.');
   assert.equal(t[3], 'An einer Materialprobe künstlicher Mineralfaserdämmung wurde zusätzlich untersucht, ob es sich um WHO-Fasern handelt, und der Kanzerogenitätsindex (KI) bestimmt.');
   assert.equal(t[4], 'Zusätzlich wurden zwei Materialproben entnommen und am 20.10.2026 sensorisch auf Brandgeruch geprüft. Das Ergebnis ist in Abschnitt 5.6 dargestellt.', 'ab 1.25.0 Verweis auf 5.x statt auf die Anlage');
-  assert.equal(t[5], 'Die Entnahmestellen sind in der Bilddokumentation und im Probenplan dargestellt.');
+  assert.equal(t[5], 'Die Entnahmestellen sind in der Bilddokumentation und im Probenplan dargestellt. Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln.');
   assert.equal(t[6], 'Probe 9 ist in Abbildung 1 dargestellt.', 'Fotos ab 1.14.0: eigener Satz mit Probennummer vor den Abbildungen');
   const l = text(modell(F.BR3_Luecken), 4).split('\n');
   assert.equal(l[0], 'Zur Messung der Chloridbelastung wurde eine Wischprobe entnommen. Die Probe wurde der [Labor] zur Untersuchung auf Chlorid übergeben. Die Analysenergebnisse sind dem Prüfbericht Nr. AR-999-2026-000301-01 zu entnehmen.');
@@ -424,7 +424,7 @@ fall('Ohne Laborproben (nur Brandgeruch / gar keine Proben): keine Platzhalter-A
   const nurBg = modell({ ...f, lk: D.lk({ brandgeruch: [[1, 'Sofa', 'Stoff', '+', '+', '+', '+', '+']], bgDatum: '2026-10-20', bgBlind: false }), erg: D.erg([]) });
   assert.deepEqual(nurBg.anlagenListe.map(a => [a.nr, a.art]), [[1, 'bilddoku'], [2, 'probenplan']]);
   assert.ok(!nurBg.luecken.includes('[Prüfbericht-Nr.]')); assert.ok(!nurBg.luecken.includes('[Labor]'));
-  assert.equal(text(nurBg, 4), 'Es wurde eine Materialprobe entnommen und am 20.10.2026 sensorisch auf Brandgeruch geprüft. Das Ergebnis ist in Abschnitt 5.2 dargestellt.\nDie Entnahmestelle ist in der Bilddokumentation und im Probenplan dargestellt.');
+  assert.equal(text(nurBg, 4), 'Es wurde eine Materialprobe entnommen und am 20.10.2026 sensorisch auf Brandgeruch geprüft. Das Ergebnis ist in Abschnitt 5.2 dargestellt.\nDie Entnahmestelle ist in der Bilddokumentation und im Probenplan dargestellt. Der Probenplan dient ausschließlich der Dokumentation der Entnahmestelle. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln.');
   const keine = modell({ ...f, lk: D.lk({}), erg: D.erg([]) });
   assert.deepEqual(keine.anlagenListe.map(a => a.art), ['bilddoku', 'probenplan']);
   // Laborproben ohne Prüfbericht: Platzhalter bleibt (Prüfbericht folgt), wie im Asbestbericht

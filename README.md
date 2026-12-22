@@ -191,7 +191,7 @@ Einzelbewertungen stehen als Tabelle in 5.6.
   veraltet, unvollständig), bekommt zusätzlich einen Hinweis mit Sprung in die App – nichts fällt still heraus. Ergebniskarte, Raumbuch, Wandansichten und Anlage Probenahme
   sind optional: angeboten, nie vorgehakt, angehakt hinter dem Probenplan. „+ Weitere Datei …“ für eigene Anlagen aus dem Projektordner.
 - Die eigene Wahl gilt nur für denselben Stand (`form.anlagen[art].key`): eine neu erstellte oder inzwischen veraltete Anlage wird wieder nach der Regel vorgehakt.
-- Text: In „2. Probenahme und Untersuchung“ ein Satz „Die Entnahmestellen sind zusätzlich in der Bilddokumentation und im Probenplan dargestellt.“ – je nach Auswahl gekürzt (bis 1.30 mit „(Anlage 2)“ usw.).
+- Text: In „2. Probenahme und Untersuchung“ ein Satz „Die Entnahmestellen sind zusätzlich in der Bilddokumentation und im Probenplan dargestellt.“ – je nach Auswahl gekürzt (bis 1.30 mit „(Anlage 2)“ usw.). Ab 1.36.0 folgt in beiden Berichtsarten, nur mit Probenplan als Anlage: „Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln.“ (`bericht-gemeinsam.js` `mitPlanZweck`; nicht in `anlagen.js`, die byte-gleich in der Projektzentrale liegt).
 - Bis 1.30: Trug die Bilddokumentation eine andere Anlagen-Nr. als im Bericht (FotoKit „Anlagen-Nr.“), erschien ein Hinweis. Ab 1.31.0 entfällt er (Verzeichnis ohne Nummern).
 - Neu gelesen beim Öffnen, wenn das Fenster wieder nach vorn kommt (z. B. aus FotoKit) und vor dem Speichern.
 - Beim Speichern: `berichte[].anlagen` = Pfade **aller** Anlage-Dateien (die Übergabe in der Projektzentrale hakt sie vor), `anlagenListe` = `{ nr, art, titel, dateien }`.

@@ -47,11 +47,13 @@ const ohneZeit = t => t.replace(/<dcterms:(created|modified)[^>]*>[^<]*<\/dcterm
 const ohneDin = t => t.replace('Tel: 02405 41848-0', 'Tel: 02405-418 480').replace(/<w:lang w:val="de-DE"\/>|<w:autoHyphenation\/>|<w:consecutiveHyphenLimit w:val="2"\/>/g, '')
   .replace(/<w:outlineLvl w:val="2"\/>/g, '').replace(/\u00A0/g, ' ').replace(/ ?[–-] ?/g, '-').replace(/[„“”]|&quot;/g, '"');
 /* ab 1.31.0: Anlagen-Verzeichnis ohne Nummern (hinter der Unterschrift bis zum Seitenende) und Verweise „(Anlage n)“ im Text –
-   für den Vergleich mit 1.27.0 auf beiden Seiten weggelassen; das neue Verzeichnis prüfen tests/browser.cjs, tests/din5008.cjs und die Golden-Dateien */
+   für den Vergleich mit 1.27.0 auf beiden Seiten weggelassen; das neue Verzeichnis prüfen tests/browser.cjs, tests/din5008.cjs und die Golden-Dateien.
+   Ab 1.36.0 ebenso der Satz zum Zweck des Probenplans (tests/anlagen.cjs, tests/brand.cjs). */
 const ohneAnlagen = (k, t) => {
   if (k !== 'word/document.xml') return t;
   const a = t.lastIndexOf('</w:tbl>') + 8, e = t.lastIndexOf('<w:sectPr');
-  return (e > a ? t.slice(0, a) + t.slice(e) : t).replace(/ ?\(Anlage \d+\)/g, '');
+  return (e > a ? t.slice(0, a) + t.slice(e) : t).replace(/ ?\(Anlage \d+\)/g, '')
+    .replace(/ Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen?\. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln\./g, '');
 };
 const pdf = '%PDF-1.4\n% erfunden\n';
 let n = 0; const ok = name => { n++; console.log('ok –', name); };

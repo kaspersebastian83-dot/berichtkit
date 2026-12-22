@@ -734,7 +734,13 @@ function freitext(roh, o = {}) {
   return out;
 }
 
-const API = { VERSION: 1, ABGLEICH_SPERRT, mitteilungUebernehmen,
+/** Ab 1.36.0 (Entscheidung Dr. S 22.12.2026): Zweck des Probenplans im Bericht – direkt hinter dem Verweis auf den Probenplan, nur wenn
+    er als Anlage dabei ist; in beiden Berichtsarten gleich. Auf dem Plan selbst steht der Hinweis ab PlanKit 2.14.0 (PLAN_HINWEIS).
+    Steht hier und nicht in anlagen.js: die muss byte-gleich in der Projektzentrale liegen. */
+const planZweck = eine => `Der Probenplan dient ausschließlich der Dokumentation der ${eine ? 'Entnahmestelle' : 'Entnahmestellen'}. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln.`;
+const mitPlanZweck = (verweis, nr, eine) => (verweis && nr && nr.probenplan ? `${verweis} ${planZweck(eine)}` : verweis);
+
+const API = { VERSION: 1, ABGLEICH_SPERRT, mitPlanZweck, mitteilungUebernehmen,
   // Helfer
   s, L, datumDE, liste, zahlwort, zeilen, nameVon, PNR, gleicherName, text, luecken, alsEntwurf, freitext, textRuns,
   // Proben und Befund

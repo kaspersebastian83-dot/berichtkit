@@ -175,14 +175,14 @@ const daten = {
     assert.match(await anl(), /Weitere gefundene Anlagen[\s\S]*–\s*Raumbuch/);
     assert.ok(!(await page.isChecked('input[data-anl="raumbuch"]')));
     v = await page.textContent('#vorschau');
-    assert.match(v, /Die Entnahmestellen sind zusätzlich in der Bilddokumentation und im Probenplan dargestellt\./);
+    assert.match(v, /Die Entnahmestellen sind zusätzlich in der Bilddokumentation und im Probenplan dargestellt\. Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen\. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln\./);
     // ab 1.31.0 Verzeichnis ohne Nummern: „Benennung:“ und Dateiname, in der Reihenfolge der Anlagen
     assert.match(v, /Anlagen\s*Prüfbericht, Nr\.:\s*AR-[\s\S]*Bilddokumentation:\s*Bilddokumentation_[^\s]*\s*Probenplan:/);
     assert.ok(!/Anlage \d/.test(v), 'keine Anlagen-Nummer in der Vorschau');
     // Bilddoku abwählen → Probenplan wird Anlage 2; Raumbuch anhaken → Anlage 3
     await page.uncheck('input[data-anl="bilddoku"]'); await page.check('input[data-anl="raumbuch"]');
     v = await page.textContent('#vorschau');
-    assert.match(v, /Die Lage der Entnahmestellen ist im Probenplan dargestellt\./);
+    assert.match(v, /Die Lage der Entnahmestellen ist im Probenplan dargestellt\. Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen\. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln\./);
     assert.match(v, /Prüfbericht, Nr\.:[^:]*Probenplan:[\s\S]*Raumbuch:/); assert.ok(!/Bilddokumentation:/.test(v));
     await page.check('input[data-anl="bilddoku"]'); await page.uncheck('input[data-anl="raumbuch"]');
     // In FotoKit nach dem Erstellen geändert → beim Zurückkommen veraltet und abgewählt
@@ -425,7 +425,7 @@ const daten = {
     // „Mehr …“: eigene Einträge, darunter Handbuch (AidKit-Kapitel), Rückmeldung, Alle Projekte
     await page.click('#btnMehr'); await page.waitForSelector('#mosaikMehrPop');
     assert.deepEqual(await page.$$eval('#mosaikMehrPop [role=menuitem]', a => a.map(x => x.textContent)), ['Word nur herunterladen',
-      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.35.0', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
+      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.36.0', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
     assert.equal(await page.getAttribute('#mosaikMehrPop a[target=aidkit]', 'href'), '../aidkit/#app-berichtkit');
     await page.keyboard.press('Escape'); await page.waitForSelector('#mosaikMehrPop', { state: 'detached' });
     assert.equal(await page.evaluate(() => document.activeElement.id), 'btnMehr', 'Esc: Fokus zurück auf „Mehr …“');

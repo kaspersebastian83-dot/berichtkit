@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.35.0';
+const APP_VERSION = '1.36.0';
 const APP_DATE = '22.12.2026';
 const CHANGELOG = [
+  ['1.36.0', '22.12.2026', 'Zweck des Probenplans im Bericht: Ist ein Probenplan als Anlage dabei, steht hinter dem Verweis auf ihn jetzt „Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln.“ – im Brandbericht in „4. Probenahme“, im Asbestbericht in „2. Probenahme und Untersuchung“. Berichte ohne Probenplan bleiben wie bisher.'],
   ['1.35.0', '22.12.2026', 'Ergebnistabellen Chlorid und PAK (5.2/5.3) ohne die Spalte „Einordnung“: Überschreitungen stehen in der Ergebnisspalte fett auf grauem Grund – Chlorid über 10 µg/cm², PAK ab der gewählten Hintergrundreferenz. Eine Zeile unter der Tabelle nennt den Vergleichswert, erklärt „(n.b.)“ und nennt Proben, die sich nicht einordnen lassen. Die Spalte „Entnahmestelle“ ist dafür breiter. Sätze im Text und Berichte ohne Ergebnistabellen wie bisher.'],
   ['1.34.0', '15.12.2026', 'Eigene Asbest-Nummern: Führt LabelKit (ab 5.12.0) die Asbestproben eines Projekts als A1, A2 …, heißen sie auch im Bericht so – in der Probentabelle, in den Sätzen („In Probe A1 …“), bei Lagerproben und im Abgleich mit dem Laborauftrag. Laborreferenzen „Probe A5“ werden erkannt, Fotos „A5“ zugeordnet. PAK-, Chlorid- und sonstige Proben behalten ihre Nummern. Ohne A-Nummern in LabelKit alles wie bisher.'],
   ['1.33.0', '14.12.2026', 'Mehrere Mitteilungen: Ist ein Prüfbericht in ResultKit (ab 2.8.0) von Hand einer Mitteilung zugeordnet, kommt er mit allen seinen Proben nur in deren Bericht – auch eine Nachanalyse an Proben einer früheren Runde und Projekte, in denen LabelKit nur einen Laborauftrag kennt. Die anderen Berichte sagen in einer gelben Zeile, wohin er gegangen ist. Ohne Zuordnung in ResultKit alles wie bisher (nach dem Laborauftrag).'],

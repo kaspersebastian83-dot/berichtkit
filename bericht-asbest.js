@@ -161,7 +161,7 @@ function bericht(eingabe) {
   const A = ANL.zusammenstellen({ profil: 'asbest', pruefberichte: berichtNr.map(nr => ({ nr, pdf: pdfVon(nr) })), labor, gefunden: e.anlagen || {},
     wahl: f.anlagen, extra: f.anlagenExtra, ohneEigeneProbenahme: zugestellt });
   anlagenUebernehmen(A, hinweise, hinweisAktionen);
-  const verweis = ANL.verweisSatz(A.nr, eine);
+  const verweis = G.mitPlanZweck(ANL.verweisSatz(A.nr, eine), A.nr, eine);
   if (verweis) pr.push({ t: 'p', runs: [verweis] });
   const nrText = berichtNr.length ? liste(berichtNr.map(x => 'Nr. ' + x)) : { gap: '[Prüfbericht-Nr.]' };
   pr.push({ t: 'p', runs: [eine ? 'Die Probe wurde der ' : 'Die Proben wurden der ', L(labor, 'Labor'), ' zur Untersuchung auf Asbest übergeben. ',
