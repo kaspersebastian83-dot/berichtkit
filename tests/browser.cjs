@@ -425,7 +425,7 @@ const daten = {
     // „Mehr …“: eigene Einträge, darunter Handbuch (AidKit-Kapitel), Rückmeldung, Alle Projekte
     await page.click('#btnMehr'); await page.waitForSelector('#mosaikMehrPop');
     assert.deepEqual(await page.$$eval('#mosaikMehrPop [role=menuitem]', a => a.map(x => x.textContent)), ['Word nur herunterladen',
-      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.34.0', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
+      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.35.0', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
     assert.equal(await page.getAttribute('#mosaikMehrPop a[target=aidkit]', 'href'), '../aidkit/#app-berichtkit');
     await page.keyboard.press('Escape'); await page.waitForSelector('#mosaikMehrPop', { state: 'detached' });
     assert.equal(await page.evaluate(() => document.activeElement.id), 'btnMehr', 'Esc: Fokus zurück auf „Mehr …“');
@@ -801,6 +801,13 @@ const daten = {
     assert.doesNotMatch(await page.textContent('#vorschau'), /umgerechnet|10 mg\/m² = 1 µg\/cm²|weist die Chloridgehalte/, 'kein Vermerk mit Tabelle');
     assert.ok((await page.textContent('#hinweise')).includes('Chlorid: Der Prüfbericht gibt mg/m² an – im Bericht in µg/cm² umgerechnet.'), 'Hinweis bleibt mit Tabelle');
     assert.doesNotMatch(await page.textContent('#vorschau'), /Chlorid \[mg\/m²\]/);
+    // ab 1.35.0: keine Spalte „Einordnung“, Werte über 10 µg/cm² fett auf grauem Grund, Vergleichswert unter der Tabelle
+    const cl5 = await page.evaluate(() => { const t = [...document.querySelectorAll('#vorschau table')].find(x => /Chlorid \[µg\/cm²\]/.test(x.textContent));
+      return { kopf: [...t.querySelectorAll('th')].map(x => x.textContent), werte: [...t.querySelectorAll('td:last-child')].map(x => x.textContent), hervor: [...t.querySelectorAll('td.hervor')].map(x => x.textContent),
+        fett: [...t.querySelectorAll('td.hervor')].every(x => +getComputedStyle(x).fontWeight >= 600 && getComputedStyle(x).backgroundColor === 'rgb(217, 217, 217)'), legende: document.querySelector('#vorschau .tablegende').textContent }; });
+    assert.deepEqual(cl5.kopf, ['Probe', 'Labor-Nr.', 'Entnahmestelle', 'Chlorid [µg/cm²]']);
+    assert.deepEqual(cl5.hervor, cl5.werte.filter(w => !/</.test(w) && parseFloat(w.replace(',', '.')) > 10)); assert.ok(cl5.hervor.length && cl5.fett, JSON.stringify(cl5));
+    assert.equal(cl5.legende, 'Korrosionschemisch relevante Größenordnung: 5 bis 10 µg/cm²; Werte darüber sind fett und grau hinterlegt.');
     await page.uncheck('#fbTabellen');
     await dateiIn(P2, '_Spektron/_Projekt.json', JSON.stringify(br.pj)); await dateiIn(P2, lkP2, JSON.stringify(br.lk)); await dateiIn(P2, ergP2, JSON.stringify(br.erg));
     await oeffne(encodeURIComponent(P2) + '&art=brand');

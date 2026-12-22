@@ -12,7 +12,8 @@
    mit stufe: 2 Zwischentitel ohne Nummer aus dem Freitext, „## Titel“) · { t:'li', runs } Aufzählungspunkt (Freitext „- “)
    · { t:'fig', label, datei, caption } Foto (caption Text oder Runs) · { t:'tab', caption, kopf[], zeilen[][], ausrichtung[], spalten[] } Tabelle
    (spalten = Breiten in twips, zusammen 9070; fehlen sie, gleich breit; ohneUmbruch = Spalten, deren Text nicht am Bindestrich
-   umbrechen darf, z. B. die Labor-Nr.). Runs: Text · { gap } Lücke · { b } fett (z. B. „Badezimmer:“ in der Zusammenfassung).
+   umbrechen darf, z. B. die Labor-Nr.; ab 1.35.0 hervor = [[Zeile, Spalte]] Zellen fett auf grauem Grund, legende = Zeile unter der
+   Tabelle, 9 pt). Runs: Text · { gap } Lücke · { b } fett (z. B. „Badezimmer:“ in der Zusammenfassung).
    bilder = { logoSvg:Uint8Array, logoPng:Uint8Array, sig:{<Kürzel>:{data,w,h}}, fotos:{<Label>:{data,w,h}} }
    optionen = { kommentare: false } – Lücken ohne Kommentar (nur für Tests: Vergleich mit dem Stand vor den Kommentaren)
    optionen = { din: false } – Word wie vor 1.31.0 (nur für Tests: Vergleich mit älteren Ständen) */
@@ -178,12 +179,12 @@ function erstellen(D, m, bilder, optionen = {}) {
   };
   /* Spalten in tab.ohneUmbruch (z. B. Labor-Nr.): geschützte Bindestriche, damit Word die Nummer nicht am Bindestrich umbricht */
   const ohneUmbruch = (text, o) => [new TextRun({ font: FONT, ...o, children: String(text).split('-').flatMap((x, i) => (i ? [new NoBreakHyphen(), x] : [x])).filter(x => x !== '') })];
-  const zelle = (inhalt, w, kopf, fest, ausr) => new TableCell({
+  const zelle = (inhalt, w, kopf, fest, ausr, hervor, bleib) => new TableCell({
     width: { size: w, type: WidthType.DXA }, borders: { top: duenn, bottom: duenn, left: duenn, right: duenn },
-    shading: kopf ? { type: ShadingType.CLEAR, fill: 'EDEDED', color: 'auto' } : undefined,
+    shading: kopf || hervor ? { type: ShadingType.CLEAR, fill: kopf ? 'EDEDED' : 'D9D9D9', color: 'auto' } : undefined,
     margins: { top: 60, bottom: 60, left: 90, right: 90 }, verticalAlign: VerticalAlign.CENTER,
-    children: [new Paragraph({ spacing: { ...LINE1, after: 0 }, alignment: ausr === 'center' ? AlignmentType.CENTER : AlignmentType.LEFT, children: fest && typeof inhalt === 'string' && inhalt.includes('-') ? ohneUmbruch(inhalt, { size: 20 })
-      : runs(inhalt === '' || inhalt == null ? '–' : inhalt, { size: 20, bold: !!kopf }) })],
+    children: [new Paragraph({ spacing: { ...LINE1, after: 0 }, ...(bleib ? { keepNext: true } : {}), alignment: ausr === 'center' ? AlignmentType.CENTER : AlignmentType.LEFT, children: fest && typeof inhalt === 'string' && inhalt.includes('-') ? ohneUmbruch(inhalt, { size: 20 })
+      : runs(inhalt === '' || inhalt == null ? '–' : inhalt, { size: 20, bold: !!(kopf || hervor) }) })],
   });
   const kinder = [];
   m.abschnitte.forEach((a, ai) => {
@@ -207,8 +208,10 @@ function erstellen(D, m, bilder, optionen = {}) {
         const sp = spaltenVon(x);
         kinder.push(new Table({ width: { size: B, type: WidthType.DXA }, columnWidths: sp,
           rows: [new TableRow({ tableHeader: true, children: x.kopf.map((k, i) => zelle(k, sp[i], true, false, (x.ausrichtung || [])[i])) }),
-            ...x.zeilen.map(z => new TableRow({ cantSplit: true, children: z.map((c, i) => zelle(c, sp[i], false, (x.ohneUmbruch || []).includes(i), (x.ausrichtung || [])[i])) }))] }));
-        kinder.push(new Paragraph({ children: [], spacing: { ...LINE1, after: nach } }));
+            ...x.zeilen.map((z, zi) => new TableRow({ cantSplit: true, children: z.map((c, i) => zelle(c, sp[i], false, (x.ohneUmbruch || []).includes(i), (x.ausrichtung || [])[i],
+              (x.hervor || []).some(([a, b]) => a === zi && b === i), !!x.legende && zi === x.zeilen.length - 1)) }))] }));   // letzte Zeile bleibt bei der Legende
+        if (x.legende) kinder.push(new Paragraph({ children: [td(x.legende, { size: 18 })], spacing: { ...LINE1, before: 80, after: nach } }));
+        else kinder.push(new Paragraph({ children: [], spacing: { ...LINE1, after: nach } }));
       }
     });
   });

@@ -61,12 +61,16 @@ const FREITEXT = ['schadenbild', 'sanGebaeude', 'sanTechnik', 'sanWaren', 'schlu
 const REFERENZ_NUTZUNG = { 'Wohnen': '10', 'Büro': '10', 'Öffentlich': '10', 'Gesundheit & Labor': '10', 'Gewerbe/Industrie': '100', 'Landwirtschaft': '100' };
 const referenzVorgabe = nutzung => REFERENZ_NUTZUNG[s(nutzung)] || '';
 /** Ergebnistabellen 5.2/5.3 (zusammen 9070 twips): Probe (breit genug für „(Freimessung)“), Labor-Nr. (eine Zeile wie in Tabelle 1
-    des Asbestberichts), Entnahmestelle, Wert („Σ 16 EPA-PAK“ ohne Umbruch am Bindestrich), Einordnung – in LibreOffice geprüft */
-const SPALTEN_ERG = [1600, 2080, 2040, 1700, 1650];
+    des Asbestberichts), Entnahmestelle, Wert („Σ 16 EPA-PAK“ ohne Umbruch am Bindestrich) – in LibreOffice geprüft. Ab 1.35.0 ohne
+    Spalte „Einordnung“ (Wunsch des Teams, Dr. S 22.12.2026): Überschreitungen stehen in der Wert-Spalte fett auf grauem Grund,
+    die Zeile unter der Tabelle nennt den Vergleichswert (ergTabelle). */
+const SPALTEN_ERG = [1600, 2080, 3390, 2000];
+/** Hervorgehoben ab dieser Stufe: Chlorid erst „oberhalb“ (> 10 µg/cm², „im Bereich“ 5–10 nicht), PAK „Referenz erreicht/überschritten“ */
+const CL_HERVOR = 2, PAK_HERVOR = 1;
 /** Asbest-Tabelle in 5.5: Spalten wie Tabelle 1 im Asbestbericht (bericht-asbest.js SPALTEN_TAB1) */
 const SPALTEN_TAB1 = [950, 2080, 2240, 1850, 1950];
-/** Einordnung wie im Doc; nach „/“ darf die Zeile umbrechen (breitenloses Leerzeichen U+200B) */
-const CL_STUFE = ['unterhalb', 'im Bereich', 'oberhalb'], PAK_STUFE = ['unter Referenz', 'Referenz erreicht/\u200Büberschritten'];
+/** Einordnung im Text wie im Doc */
+const CL_STUFE = ['unterhalb', 'im Bereich', 'oberhalb'];
 const CL_GROESSE = 'der korrosionschemisch relevanten Größenordnung';
 /** 5.2 Einleitung (fester Text, Doc) und Platzhalter, solange die Chlorid-Ergebnisse fehlen (ab 1.32.0) */
 const CL_EINLEITUNG = 'Abhängig von Material und Umgebungsbedingungen ist ab Chloridflächenbelastungen in der Größenordnung von 5 bis 10 µg/cm² (korrosionschemisch relevante Größenordnung nach VdS 2357) davon auszugehen, dass beschleunigte Korrosionsvorgänge einsetzen und fortschreiten.';
@@ -570,6 +574,20 @@ function bericht(eingabe) {
   };
   /** Wert-Spalte: Einheit im Kopf, wenn alle gleich – sonst je Zelle */
   const einheitVon = xs => { const u = [...new Set(xs.map(x => x.w.u))]; return u.length === 1 ? u[0] : ''; };
+  /** Ergebnistabelle Chlorid/PAK: Probe, Labor-Nr., Entnahmestelle, Wert. hervor: [Zeile, Spalte] der Überschreitungen (x.stufe ≥ ab),
+      legende: Zeile unter der Tabelle – Vergleichswert, dazu (nur wenn es sie gibt) was hervorgehoben ist, welche Proben sich nicht
+      einordnen lassen (sonst sähen sie unauffällig aus) und was „(n.b.)“ heißt. vergleich '' (PAK ohne gewählte Referenz) = keine Einordnung. */
+  const ergTabelle = (xs, caption, wert, ab, vergleich, hervorText) => {
+    const u = einheitVon(xs), hervor = xs.flatMap((x, i) => (x.stufe >= ab ? [[i, 3]] : [])), offen_ = vergleich ? xs.filter(x => x.stufe < 0) : [];
+    const nb = xs.find(x => x.unterBG);
+    const legende = [vergleich && `${vergleich}${hervor.length ? `; ${hervorText} sind fett und grau hinterlegt` : ''}.`,
+      offen_.length && `Nicht eingeordnet: ${probe(offen_)}.`,
+      nb && `${nb.w.r}: Summe nicht berechenbar, alle 16 Einzelverbindungen unterhalb der Bestimmungsgrenze.`].filter(Boolean).join(' ');
+    return { t: 'tab', caption, kopf: ['Probe', 'Labor-Nr.', 'Entnahmestelle', u ? `${wert} [${u}]` : wert], ausrichtung: ['center', 'center', 'left', 'center'],
+      spalten: SPALTEN_ERG, ohneUmbruch: [1],
+      zeilen: xs.map(x => [`${x.nr != null ? x.nr : x.label}${rolleZusatz(x)}`, x.labNr, x.stelle, u ? x.w.r : wertText(x.w)]),
+      ...(hervor.length ? { hervor } : {}), ...(legende ? { legende } : {}) };
+  };
   /** Referenzproben / Freimessungen: eigener Satz je Rolle */
   const rollenSaetze = xs => [['referenz', 'Die Referenzprobe', 'Die Referenzproben'], ['frei', 'Die Freimessung', 'Die Freimessungen']].flatMap(([r, eins, mehr]) => {
     const ys = xs.filter(x => x.rolle === r); if (!ys.length) return [];
@@ -662,11 +680,8 @@ function bericht(eingabe) {
         else if (nn.length) r.push(` Bei ${nn.length === 1 ? 'Probe' : 'den Proben'} ${nrText(nn)} lag der Chloridgehalt unterhalb der Bestimmungsgrenze.`);
       }
       r.push(...rollenSaetze(clW));
-      const u = einheitVon(clW);
-      const tab = tabelleOderVerweis(clW, r, { t: 'tab', caption: clW.length === 1 ? 'Chlorid-Wischprobe' : 'Chlorid-Wischproben',
-        kopf: ['Probe', 'Labor-Nr.', 'Entnahmestelle', u ? `Chlorid [${u}]` : 'Chlorid', 'Einordnung'], ausrichtung: ['center', 'center', 'left', 'center', 'left'],
-        spalten: SPALTEN_ERG, ohneUmbruch: [1],
-        zeilen: clW.map(x => [`${x.nr != null ? x.nr : x.label}${rolleZusatz(x)}`, x.labNr, x.stelle, u ? x.w.r : wertText(x.w), x.stufe >= 0 ? CL_STUFE[x.stufe] : '–']) });
+      const tab = tabelleOderVerweis(clW, r, ergTabelle(clW, clW.length === 1 ? 'Chlorid-Wischprobe' : 'Chlorid-Wischproben', 'Chlorid', CL_HERVOR,
+        'Korrosionschemisch relevante Größenordnung: 5 bis 10 µg/cm²', 'Werte darüber'));
       const runs = fuegen(r); if (runs.length) befund.push({ t: 'p', runs });
       if (tab) befund.push(tab);
       /* Abschluss nur aus den regulären, eingeordneten Proben (ohne Referenz/Freimessung):
@@ -738,11 +753,8 @@ function bericht(eingabe) {
         else if (bew.length > 1 && nn.length) r.push(` Bei ${nn.length === 1 ? 'Probe' : 'den Proben'} ${nrText(nn)} ${nn.length === 1 ? 'war keine' : 'waren keine'} der untersuchten PAK-Einzelverbindungen oberhalb der Bestimmungsgrenze nachweisbar.`);
       }
       r.push(...rollenSaetze(pakW));
-      const u = einheitVon(pakW);
-      const tab = tabelleOderVerweis(pakW, r, { t: 'tab', caption: pakW.length === 1 ? 'PAK-Wischprobe' : 'PAK-Wischproben',
-        kopf: ['Probe', 'Labor-Nr.', 'Entnahmestelle', u ? `Σ 16 EPA-PAK [${u}]` : 'Σ 16 EPA-PAK', 'Einordnung'], ausrichtung: ['center', 'center', 'left', 'center', 'left'],
-        spalten: SPALTEN_ERG, ohneUmbruch: [1],
-        zeilen: pakW.map(x => [`${x.nr != null ? x.nr : x.label}${rolleZusatz(x)}`, x.labNr, x.stelle, u ? x.w.r : wertText(x.w), x.stufe >= 0 ? PAK_STUFE[x.stufe] : '–']) });
+      const tab = tabelleOderVerweis(pakW, r, ergTabelle(pakW, pakW.length === 1 ? 'PAK-Wischprobe' : 'PAK-Wischproben', 'Σ 16 EPA-PAK', PAK_HERVOR,
+        R ? `Hintergrundreferenz: ca. ${R} µg/m²` : '', 'Werte ab dieser Größenordnung'));
       const runs = fuegen(r); if (runs.length) befund.push({ t: 'p', runs });
       if (tab) befund.push(tab);
     }
