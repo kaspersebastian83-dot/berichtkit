@@ -7,6 +7,8 @@
 // 4  „Word nur herunterladen“ mit Lücken: derselbe Entwurfsname.
 // 5  Ohne Lücken: fertiger Name wie immer, unter „berichte“ vermerkt, „Ans Büro übergeben“ da.
 // 6  Fertige Datei beim Büro: wie bisher nur „Als 2. Mitteilung speichern“ – mit Lücken als Entwurf der 2.
+// 7  Ein Kollege speichert die Angaben gleichzeitig aus einem älteren Stand (ohne den Entwurf): der Vermerk kommt zurück, auch ohne weitere Eingabe.
+//    „Entwurf ist fertig“ in der Projektzentrale (Vermerk steht unter „berichte“) macht das nicht rückgängig.
 const assert = require('node:assert/strict'), http = require('node:http'), fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { chromium } = require('playwright');
 const B = require('./daten/beispiel.cjs');
@@ -149,6 +151,24 @@ let n = 0; const ok = name => { n++; console.log('ok –', name); };
     assert.ok(await page.isHidden('#dlgFrage')); assert.ok(await page.isVisible('#btnUebergabe'));
     z = await json(BK); assert.deepEqual(z.berichte.map(b => b.datei), ['2._Mitteilung_99.9001.docx']); assert.equal(z.berichte[0].luecken, 0); assert.ok(!('entwurf' in z.berichte[0]));
     ok('Ohne Lücken: fertiger Name, Vermerk unter „berichte“ und „Ans Büro übergeben“ wie immer');
+
+    // ---------- 7: Kollege schreibt gleichzeitig ----------
+    const namen = d => (d.entwuerfe || []).map(e => e.entwurf).sort(), alleE = [EW, '1._Mitteilung_99.9001_ENTWURF (2).docx'].sort();   // den Entwurf der 2. hat in Teil 5 der fertige Bericht abgelöst
+    assert.deepEqual(namen(await json(BK)), [...alleE, '2._Mitteilung_99.9001_ENTWURF.docx']);
+    const bis = async (soll, was) => { let d; for (let i = 0; i < 60; i++) { d = await json(BK).catch(() => null); if (d && soll(d)) return d; await page.waitForTimeout(100); } assert.fail(was + ': ' + JSON.stringify(d && [namen(d), d.form, d.berichte.map(b => [b.datei, b.am])])); };
+    const tippen = async t => { await page.fill('#fDatum', t); await page.dispatchEvent('#fDatum', 'change'); };
+    await page.waitForTimeout(3000);   // Nachprüfung aus Teil 5 abwarten
+    const ohneE = async o => { const { entwuerfe, ...rest } = await json(BK); await datei(BK, JSON.stringify({ ...rest, geaendertVon: 'Kol', ...(o ? o(entwuerfe) : {}) })); };
+    await ohneE(); await tippen('2026-10-17');
+    await bis(d => JSON.stringify(d.form).includes('2026-10-17') && String(namen(d)) === String(alleE), 'Vermerke nach eigener Eingabe zurück');
+    await ohneE(); await bis(d => String(namen(d)) === String(alleE), 'Vermerke nach der Nachprüfung zurück, ohne weitere Eingabe');
+    await page.waitForTimeout(3000);
+    // fertig gemacht: Eintrag wandert nach „berichte“ (hier dazu aus einem später gespeicherten Entwurf eines anderen Fensters)
+    await ohneE(e => { const { entwurf, ...b } = e.find(x => x.entwurf === EW); return { entwuerfe: e.filter(x => x.entwurf !== EW), berichte: [...z.berichte, { ...b, am: new Date().toISOString() }] }; });
+    await tippen('2026-10-18');
+    const d7 = await bis(d => JSON.stringify(d.form).includes('2026-10-18'), 'Eingabe gespeichert');
+    assert.ok(!namen(d7).includes(EW), 'fertig gemachter Entwurf kommt nicht zurück'); assert.ok(d7.berichte.some(b => b.datei === FERTIG));
+    ok('Kollege schreibt gleichzeitig: Vermerke zum Entwurf bleiben, fertig gemachte kommen nicht zurück');
 
     assert.deepEqual(dialoge, [], 'keine Browser-Dialoge'); assert.deepEqual(fehler, [], 'keine Skriptfehler');
     console.log(`Entwurf im Browser: ${n} Teile bestanden.`);

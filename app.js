@@ -919,8 +919,13 @@ function uebertragen(ziel, quelle, paare) {
 const mischen = (fremd, eigen, offen) => uebertragen(fremd, eigen, [...offen].map(p => [p, p]));
 /** Pfad einer Formular-Angabe in der Datei (ab 1.28.0, B5: Angaben einer weiteren Mitteilung unter form.jeMitteilung.<Kennung>) */
 const dateiPfad = p => (BM ? BM.dateiPfad(p, S.mt) : p).join('\u0000');
-/** Vermerke zu Entwürfen: je Entwurfsdatei der neueste */
-const entwuerfeVereinen = (a, b) => [...a, ...b].filter((x, i, l) => x && x.entwurf && l.findLastIndex(y => y && y.entwurf === x.entwurf) === i).slice(-50);
+/** Vermerke zu Entwürfen: je Entwurfsdatei der neueste (bei gleicher Zeit der erste) */
+const entwuerfeVereinen = (a, b) => [...a, ...b].filter(x => x && x.entwurf).filter((x, i, l) => !l.some((y, j) => y.entwurf === x.entwurf
+  && (String(y.am || '') > String(x.am || '') || (String(y.am || '') === String(x.am || '') && j < i)))).slice(-50);
+/** Entwürfe der Datei und die hier gemerkten – hat ein Kollege aus einem älteren Stand geschrieben, fehlen sie dort (Review #59).
+    Nicht zurück kommt, was inzwischen fertig ist: dazu steht in berichte[] ein Eintrag zum fertigen Namen, der gleich alt („Entwurf ist fertig“ behält am) oder neuer ist. */
+const entwuerfeBehalten = (d, gemerkt, berichte) => entwuerfeVereinen(d && Array.isArray(d.entwuerfe) ? d.entwuerfe : [],
+  gemerkt.filter(e => e && !berichte.some(b => b && b.datei === e.datei && String(b.am || '') >= String(e.am || ''))));
 const berichteVereinen = (a, b) => [...a, ...b].filter((x, i, l) => x && l.findIndex(y => y && y.datei === x.datei && y.am === x.am) === i).slice(-50);
 /** Eigene Änderung merken (Feldnamen; Probenangaben als [Feld, Probe]): Wert aus dem Formular in die eigenen Angaben, Speichern planen */
 function formMerken(...pfade) {
@@ -950,7 +955,7 @@ async function zustandSchreiben(bericht) {
     const fremd = !!jetzt && jetzt.text !== z.text;
     const offen = [...z.offen], form = mischen(datei ? dateiForm(datei) : S.eigen, S.eigen, offen);
     const berichte = berichteVereinen(datei && Array.isArray(datei.berichte) ? datei.berichte : [], [...z.berichte, ...(bericht && !bericht.entwurf ? [bericht] : [])]);
-    const entwuerfe = entwuerfeVereinen(datei && Array.isArray(datei.entwuerfe) ? datei.entwuerfe : [], bericht ? [bericht] : []);
+    const entwuerfe = entwuerfeVereinen(entwuerfeBehalten(datei, z.entwuerfe, berichte), bericht ? [bericht] : []);
     // Gemerkte Berichtsart: eigene Wahl (Adresse, Umschalten, Speichern) geht vor, sonst bleibt, was in der Datei steht;
     // m3: eine nur im Browser gemerkte Art kommt mit, sobald die Datei ohnehin geschrieben wird
     const artNeu = bericht && bericht.art ? bericht.art : z.artNeu || (!datei && z.artLokal) || '', art = artNeu || (datei && typeof datei.art === 'string' ? datei.art : '') || z.art || '';
@@ -985,7 +990,8 @@ async function zustandPruefen(dir, z, geschrieben) {
   }
   if (jetzt.text !== z.text && S.zustand === z) {
     if (ueberdeckt.length) { $('status').textContent = 'Ein Kollege hat gleichzeitig gespeichert – Ihre Änderungen werden erneut gesichert.'; zustandPlanen(); }
-    else { z.text = jetzt.text; z.entwuerfe = Array.isArray(d.entwuerfe) ? d.entwuerfe : []; z.berichte = berichteVereinen(Array.isArray(d.berichte) ? d.berichte : [], z.berichte); artVonKollege(z, d);
+    else { z.text = jetzt.text; z.berichte = berichteVereinen(Array.isArray(d.berichte) ? d.berichte : [], z.berichte); z.entwuerfe = entwuerfeBehalten(d, z.entwuerfe, z.berichte); artVonKollege(z, d);
+      if (z.entwuerfe.some(e => !(d.entwuerfe || []).some(x => x && x.entwurf === e.entwurf && x.am === e.am))) zustandPlanen();   // eigener Vermerk fehlt dort: nachtragen
       const form = mischen(dateiForm(d), S.eigen, [...z.offen]); if (!V.gleich(form, S.eigen)) { S.eigen = form; formNeu(); formLokal(); render(); } }
   }
 }
