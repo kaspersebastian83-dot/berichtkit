@@ -82,6 +82,9 @@ Die Ortstermine (Termin 1 und weitere) liest `ortstermine.js` (ab 1.26.0, ebenfa
   Übungsordner `_Spektron-Uebung`, Spektron-Tour), bekommt der Bericht die rote Kennzeile „ÜBUNG – kein echtes Gutachten“ vor allen anderen
   (auch vor „ENTWURF“) – Deckblatt über dem Titel, zweite Kopfzeile jeder Folgeseite, Vorschau. Dateiname, Lücken, Sperren, Speichern und
   Übergabe wie bei jedem Projekt; ohne das Feld (oder mit einem anderen Wert als `true`) byte-gleiches Word wie 1.29.1 (`tests/uebung.cjs`).
+- **Lücken (ab 1.38.0):** Der Bericht wird nach Rückfrage („Als Entwurf speichern“) als `<n>._Mitteilung_<Nr>_ENTWURF.docx` gespeichert – ohne rote Kopfzeile, Lücken gelb. Eine fertige Datei
+  daneben bleibt unberührt. Vermerk in `_BerichtKit.json` unter `entwuerfe` (Felder wie `berichte`: `datei` = fertiger Name, dazu `entwurf` = Dateiname), nicht unter `berichte`. In Word fertig schreiben, dann in der
+  Projektzentrale (ab 1.72.0) „Entwurf ist fertig“: prüft Lücken, legt die Datei unter dem fertigen Namen ab und macht aus dem Vermerk einen Eintrag in `berichte`. Test: `tests/entwurf-browser.cjs`.
 - **Gesperrt** (nur „Entwurf herunterladen“ mit Kopfzeile „ENTWURF – nicht versenden“ und `_ENTWURF` im Dateinamen):
   LabelKit-Datei eines anderen Projekts; LabelKit-Asbestprobe ohne Ergebnis in ResultKit (unter „Proben“ abwählbar).
 - **Hinweis:** Entnahmestelle LabelKit ↔ Prüfbericht weicht ab (Vergleich wie ResultKit `beschreibungWeichtAb`; wird nach dem
@@ -364,6 +367,7 @@ node tests/lagerprobe-browser.cjs # im Browser: Satz in Vorschau und Word (Z1, A
 node tests/fotos-unterordner.cjs # im Browser: Fotos in Unterordnern von „Fotos“ (FotoKit ab 2.7.0) – Vorschau und Word über „Unterordner/Datei“, nur eine Ebene (Playwright)
 node tests/bilddoku-termin-browser.cjs # im Browser: Bilddoku Termin 2 im Unterordner angehakt und im Eintrag, Termin 1 auch, „_…“/tiefere Ordner nicht, Foto dazu → „veraltet“ (Playwright)
 node tests/diktat-browser.cjs   # im Browser: „Diktat einfügen …“ – Zwischenablage, Dialog, Einfügen/Anhängen/Ersetzen, gesperrte Zwischenablage, Strg+V im Feld unverändert (Playwright)
+node tests/entwurf-browser.cjs  # im Browser: Bericht mit Lücken als „…_ENTWURF.docx“, Vermerk unter „entwuerfe“, vorhandene Dateien, Herunterladen, beim Büro, ohne Lücken (Playwright)
 node tests/uebung-browser.cjs   # im Browser: Übungsprojekt – Kennzeile in Vorschau und gespeichertem Word, Dateiname wie immer (Playwright)
 node tests/render-beispiele.cjs <Ordner>   # Beispielberichte als .docx zum Ansehen (nicht in CI)
 ```

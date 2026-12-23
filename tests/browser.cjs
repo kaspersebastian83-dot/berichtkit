@@ -425,7 +425,7 @@ const daten = {
     // „Mehr …“: eigene Einträge, darunter Handbuch (AidKit-Kapitel), Rückmeldung, Alle Projekte
     await page.click('#btnMehr'); await page.waitForSelector('#mosaikMehrPop');
     assert.deepEqual(await page.$$eval('#mosaikMehrPop [role=menuitem]', a => a.map(x => x.textContent)), ['Word nur herunterladen',
-      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.37.0', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
+      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.38.0', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
     assert.equal(await page.getAttribute('#mosaikMehrPop a[target=aidkit]', 'href'), '../aidkit/#app-berichtkit');
     await page.keyboard.press('Escape'); await page.waitForSelector('#mosaikMehrPop', { state: 'detached' });
     assert.equal(await page.evaluate(() => document.activeElement.id), 'btnMehr', 'Esc: Fokus zurück auf „Mehr …“');
@@ -547,7 +547,7 @@ const daten = {
     // Word: Aufzählung als Word-Liste, kursiver Zwischentitel, zwei Fotos, fettes „Keller:“
     const [dl] = await Promise.all([page.waitForEvent('download'), mehr('mehrLaden')]);
     const wbuf = fs.readFileSync(await dl.path()), wxml = zipDatei(wbuf, 'word/document.xml');
-    assert.equal(dl.suggestedFilename(), '3._Mitteilung_99.9001.docx', 'kein Entwurf mehr');
+    assert.equal(dl.suggestedFilename(), '3._Mitteilung_99.9001_ENTWURF.docx', 'mit Lücken „…_ENTWURF“ (1.38.0)');
     assert.ok((wxml.match(/<w:numPr>/g) || []).length >= 3, 'Aufzählungspunkte als Word-Liste');
     assert.equal((wxml.match(/<pic:pic /g) || []).length, 2, 'Asbestfoto und Foto aus 5.1');
     assert.match(wxml, /<w:b\/>(?:(?!<\/w:r>)[\s\S])*<w:t[^>]*>Keller:<\/w:t>/, 'fettes „Keller:“');
@@ -557,12 +557,12 @@ const daten = {
     if (process.env.BERICHT_AUSGABE) fs.writeFileSync(path.join(process.env.BERICHT_AUSGABE, 'browser_brand.docx'), wbuf);
     // Speichern in „Mitteilungen“ freigegeben (bereit): Lücken-Rückfrage wie beim Asbestbericht, dann die Datei, Protokoll mit art „brand“
     await page.click('#btnErstellen'); await page.waitForSelector('#status .ok', { timeout: 15000 });
-    const gespeichert = await projektDatei('Mitteilungen/3._Mitteilung_99.9001.docx');
-    assert.ok(gespeichert && gespeichert.startsWith('PK'), 'Brandbericht in „Mitteilungen“ gespeichert');
+    const gespeichert = await projektDatei('Mitteilungen/3._Mitteilung_99.9001_ENTWURF.docx');
+    assert.ok(gespeichert && gespeichert.startsWith('PK'), 'Brandbericht in „Mitteilungen“ als Entwurf gespeichert (Lücken)');
     let protokoll = null;
-    for (let i = 0; i < 40 && !(protokoll && (protokoll.berichte || []).some(b => b.art === 'brand')); i++) { await page.waitForTimeout(150); protokoll = JSON.parse(await projektDatei(bkPfad)); }
-    assert.ok(protokoll.berichte.some(b => b.art === 'brand' && /3\._Mitteilung_99\.9001\.docx$/.test(b.datei)), 'Protokoll: art brand');
-    assert.ok(await page.isVisible('#btnUebergabe'), '„Ans Büro übergeben →“');
+    for (let i = 0; i < 40 && !(protokoll && (protokoll.entwuerfe || []).some(b => b.art === 'brand')); i++) { await page.waitForTimeout(150); protokoll = JSON.parse(await projektDatei(bkPfad)); }
+    assert.ok(protokoll.entwuerfe.some(b => b.art === 'brand' && b.datei === '3._Mitteilung_99.9001.docx' && b.entwurf === '3._Mitteilung_99.9001_ENTWURF.docx'), 'Protokoll: Entwurf, art brand');
+    assert.ok(await page.isHidden('#btnUebergabe'), 'Entwurf: noch kein „Ans Büro übergeben →“');
     await page.click('#wahlForm [data-form=Untersuchungsbericht]');   // „Welche Form?“ statt Titel-Schalter (1.17.0)
     assert.equal(await page.getAttribute('#wahlForm [data-form=Untersuchungsbericht]', 'aria-pressed'), 'true'); assert.equal(await page.textContent('#kopfUnter'), 'Untersuchungsbericht');
     // Untersuchungsbericht: ein Feld „Schlussfolgerungen“, keine Sanierungsfelder, kein 8.
@@ -864,12 +864,12 @@ const daten = {
     await page.waitForFunction(() => /Nicht gespeichert – im Asbestbericht ist keine Probe/.test(document.getElementById('fehler').textContent));
     assert.equal((await lueckenFragen()).length, dlg2, 'keine Lücken-Rückfrage'); assert.ok(!(await page.evaluate(() => document.getElementById('dlgFrage').open)));
     assert.deepEqual(await eintraege(P3), ['Fotos']);
-    // 1.29.1: Lücken-Rückfrage im eigenen Dialog – Enter = „Trotzdem speichern“ (wie früher OK), daneben „Abbrechen“; kein Browser-Dialog mehr
+    // 1.29.1: Lücken-Rückfrage im eigenen Dialog – Enter = „Als Entwurf speichern“ (bis 1.37.0 „Trotzdem speichern“, wie früher OK), daneben „Abbrechen“; kein Browser-Dialog mehr
     const lf = await lueckenFragen();
     assert.ok(lf.length > 0, 'Lücken-Rückfrage kam vor');
     for (const x of lf) {
-      assert.match(x.titel, /^Noch (1 Lücke|\d+ Lücken) im Bericht$/); assert.deepEqual(x.knoepfe, ['Trotzdem speichern', 'Abbrechen']);
-      assert.equal(x.fokus, 'Trotzdem speichern'); assert.match(x.text, /^Gelb markiert:\n\[[\s\S]*\n\nTrotzdem speichern\? Die (Lücke steht|Lücken stehen) dann gelb in der Word-Datei\.$/);
+      assert.match(x.titel, /^Noch (1 Lücke|\d+ Lücken) im Bericht$/); assert.deepEqual(x.knoepfe, ['Als Entwurf speichern', 'Abbrechen']);
+      assert.equal(x.fokus, 'Als Entwurf speichern'); assert.match(x.text, /^Gelb markiert:\n\[[\s\S]*\n\nAls Entwurf speichern\? Die (Lücke steht|Lücken stehen) dann gelb in „\d\._Mitteilung_[\d.]+_ENTWURF( \(\d\))?\.docx“\. In Word fertig schreiben, danach in der Projektzentrale „Entwurf ist fertig“ klicken\.$/);
     }
     assert.deepEqual(dialoge, [], 'keine Browser-Dialoge (alert/confirm)');
     console.log('ok – Audit Kernkette: M2 Rückfrage, M3 Abgleich, M4 Annahmen, M7 unlesbar, m3 nichts angelegt, m4 keine Proben');

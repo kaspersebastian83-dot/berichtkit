@@ -106,9 +106,10 @@ let n = 0; const ok = name => { n++; console.log('ok –', name); };
     assert.deepEqual(s.hinweise, []);
     assert.ok(s.dateien.includes(DOKU.t2));
     await page.click('#btnErstellen');
-    await page.waitForFunction(() => /Gespeichert/.test(document.getElementById('status').textContent));
-    const e2 = JSON.parse(await lies(BK)).berichte.filter(b => b.datei === `2._Mitteilung_${NR}.docx`).pop();
-    assert.equal(e2.mitteilungId, 'm2'); assert.ok(e2.anlagen.includes(DOKU.t2), 'im Eintrag – die Projektzentrale übergibt „aus BerichtKit“ mit dieser Liste');
+    await page.waitForFunction(() => /Als Entwurf gespeichert/.test(document.getElementById('status').textContent));
+    const e2 = JSON.parse(await lies(BK)).entwuerfe.filter(b => b.entwurf === `2._Mitteilung_${NR}_ENTWURF.docx`).pop();   // mit Lücken: Vermerk zum Entwurf (1.38.0)
+    assert.equal(e2.datei, `2._Mitteilung_${NR}.docx`);
+    assert.equal(e2.mitteilungId, 'm2'); assert.ok(e2.anlagen.includes(DOKU.t2), 'im Vermerk – nach „Entwurf ist fertig“ übergibt die Projektzentrale „aus BerichtKit“ mit dieser Liste');
     assert.deepEqual(JSON.parse(await lies(`${OA}/_Spektron/FotoKit/_Bildumbenenner.json`)), fk, 'FotoKit-Datei nur gelesen');
     ok('&mitteilung=m2: Bilddoku Termin 2 (Fotos im Unterordner) angehakt, ohne „veraltet“; gespeichert → im Eintrag');
 

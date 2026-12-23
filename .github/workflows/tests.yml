@@ -140,6 +140,8 @@ jobs:
         run: node tests/fotos-unterordner.cjs
       - name: Bericht je Mitteilung im Browser (Link, Kacheln, Speichern wie die Projektzentrale, beim Büro, zwei Fenster, 1.27.0 danach, ein Termin wie 1.27.0)
         run: node tests/mitteilungen-browser.cjs
+      - name: Bericht mit Lücken als Entwurf speichern im Browser (1.38.0)
+        run: node tests/entwurf-browser.cjs
       - name: Bilddoku je Termin im Browser (Termin 2 im Unterordner angehakt und im Eintrag, Termin 1 auch, Foto dazu → veraltet)
         run: node tests/bilddoku-termin-browser.cjs
       - name: Proben aus dem Lager im Browser (Satz in Vorschau und Word; ohne Lagerprobe Word und _BerichtKit.json wie 1.28.0)

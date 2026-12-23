@@ -1,6 +1,6 @@
 // Kennzeile „ÜBUNG – kein echtes Gutachten“ im echten Browser (Chromium, OPFS, nur erfundene Daten) – node tests/uebung-browser.cjs
 // 1  Projekt mit _Projekt.json uebung: true: Vorschau zeigt die Kennzeile zuerst, rot; Speichern legt wie immer
-//    „Mitteilungen/1._Mitteilung_<Nr>.docx“ ab, im Word steht sie auf dem Deckblatt und im Folgekopf.
+//    „Mitteilungen/1._Mitteilung_<Nr>_ENTWURF.docx“ ab (hier mit Lücken, ab 1.38.0), im Word steht sie auf dem Deckblatt und im Folgekopf.
 // 2  Dasselbe Projekt ohne uebung: keine Kennzeile in der Vorschau.
 const assert = require('node:assert/strict'), http = require('node:http'), fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { chromium } = require('playwright');
@@ -81,11 +81,11 @@ let n = 0; const ok = name => { n++; console.log('ok –', name); };
     assert.equal(await page.$eval('#vorschau .blatt', b => b.firstElementChild.className), 'kenn', 'Deckblatt: Kennzeile über dem Titel');
     assert.ok(await page.isEnabled('#btnErstellen'), 'Speichern wie immer möglich');
     await page.click('#btnErstellen');
-    await page.waitForFunction(() => /Gespeichert: Mitteilungen\/1\._Mitteilung_99\.9001\.docx/.test(document.getElementById('status').textContent), null, { timeout: 20000 });
-    const tt = zipTeile(Buffer.from(await datei('Mitteilungen/1._Mitteilung_99.9001.docx'), 'base64'));
+    await page.waitForFunction(() => /Als Entwurf gespeichert: Mitteilungen\/1\._Mitteilung_99\.9001_ENTWURF\.docx/.test(document.getElementById('status').textContent), null, { timeout: 20000 });
+    const tt = zipTeile(Buffer.from(await datei('Mitteilungen/1._Mitteilung_99.9001_ENTWURF.docx'), 'base64'));
     assert.ok(tt['word/document.xml'].indexOf(UEB) > 0 && tt['word/document.xml'].indexOf(UEB) < tt['word/document.xml'].indexOf('Untersuchungsbericht vom'), 'Word: Deckblatt über dem Titel');
     assert.ok(Object.entries(tt).some(([k, x]) => /^word\/header\d+\.xml$/.test(k) && x.includes('PAGE') && x.includes(UEB)), 'Word: Folgekopf');
-    ok('Übung: Vorschau „ÜBUNG – kein echtes Gutachten“ rot (Deckblatt über dem Titel und Folgekopf), gespeichert als 1._Mitteilung_99.9001.docx (Name wie immer), Kennzeile im Word auf Deckblatt und Folgekopf');
+    ok('Übung: Vorschau „ÜBUNG – kein echtes Gutachten“ rot (Deckblatt über dem Titel und Folgekopf), gespeichert als 1._Mitteilung_99.9001_ENTWURF.docx (Name wie ohne Übung), Kennzeile im Word auf Deckblatt und Folgekopf');
 
     // ---------- 2: ohne Übung ----------
     const { uebung, ...ohne } = daten.pj; await datei('_Spektron/_Projekt.json', JSON.stringify(ohne));

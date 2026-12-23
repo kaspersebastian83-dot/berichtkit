@@ -655,11 +655,13 @@ function pnQuelle(f, fb, zugestellt, pn, zustaendig) {
     : 'kein Probenehmer im Feldbogen';
   return { angenommen: true, text: `Probenehmer ${pn.name} angenommen (${gewaehlt === zustaendig ? 'zuständig laut Ordner' : 'nicht aus dem Feldbogen'}; ${grund}) – bitte prüfen.` };
 }
+/** „…_ENTWURF.docx“ – Dateiname, solange der Bericht nicht fertig ist: gesperrt (alsEntwurf) oder ab 1.38.0 mit Lücken (app.js speichern). */
+const entwurfName = name => /_ENTWURF\.docx$/i.test(name) ? name : name.replace(/\.docx$/i, '_ENTWURF.docx');
 /** Fassung zum Herunterladen, wenn das Speichern gesperrt ist: Kopfzeile „ENTWURF“ und „_ENTWURF“ im Dateinamen. */
 function alsEntwurf(m) {
   // „ÜBUNG“ bleibt vorn (1.29.2); ohne Übung genau wie bis 1.29.1: ENTWURF vor allen anderen
   const kz = m.kennzeilen || [], ueb = kz.filter(k => k.art === 'uebung');
-  return { ...m, dateiname: m.dateiname.replace(/\.docx$/i, '_ENTWURF.docx'), kennzeilen: [...ueb, { art: 'entwurf', text: 'ENTWURF – nicht versenden' }, ...kz.filter(k => k.art !== 'uebung')] };
+  return { ...m, dateiname: entwurfName(m.dateiname), kennzeilen: [...ueb, { art: 'entwurf', text: 'ENTWURF – nicht versenden' }, ...kz.filter(k => k.art !== 'uebung')] };
 }
 /** Alle offenen Lücken im Modell (für die Hinweisliste) */
 function luecken(m) {
@@ -742,7 +744,7 @@ const mitPlanZweck = (verweis, nr, eine) => (verweis && nr && nr.probenplan ? `$
 
 const API = { VERSION: 1, ABGLEICH_SPERRT, mitPlanZweck, mitteilungUebernehmen,
   // Helfer
-  s, L, datumDE, liste, zahlwort, zeilen, nameVon, PNR, gleicherName, text, luecken, alsEntwurf, freitext, textRuns,
+  s, L, datumDE, liste, zahlwort, zeilen, nameVon, PNR, gleicherName, text, luecken, alsEntwurf, entwurfName, freitext, textRuns,
   // Proben und Befund
   tidy, beschreibungKey, beschreibungWeichtAb, asbestBefund, kmfWerte, IST_KMF, matrixMaterial, RAUM_KUERZEL, KERN_ID_RE, raumAusschreiben,
   istStorniert, labelkitAsbest, probenSammeln, lkVorsilbe, refLabel,
