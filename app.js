@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.37.0';
-const APP_DATE = '22.12.2026';
+const APP_VERSION = '1.38.0';
+const APP_DATE = '23.12.2026';
 const CHANGELOG = [
+  ['1.38.0', '23.12.2026', 'Hat der Bericht noch Lücken, wird er jetzt als Entwurf gespeichert: Der Dateiname endet auf „_ENTWURF“, die Lücken stehen wie bisher gelb im Text. Den Bericht in Word fertig schreiben und danach in der Projektzentrale auf „Entwurf ist fertig“ klicken – dort bekommt er seinen fertigen Namen. Ein schon vorhandener fertiger Bericht wird dabei nicht angetastet. Ohne Lücken bleibt alles wie bisher.'],
   ['1.37.0', '22.12.2026', 'Ergebnistabellen Chlorid und PAK (5.2/5.3) stehen jetzt immer im Bericht, sobald es Ergebnisse von Wischproben gibt. Der Haken „Ergebnistabellen Chlorid/PAK in 5.“ ist vorbelegt und lässt sich im Einzelfall abwählen – dann steht wie bisher der Verweis auf den Prüfbericht da. Auch angefangene Berichte bekommen die Tabellen, wenn der Haken dort nie angefasst wurde. Wer ihn selbst abgewählt hat, behält den Bericht ohne Tabellen. Bei nur einer Wischprobe heißt es „Das Ergebnis ist in Tabelle 1 aufgeführt.“'],
   ['1.36.0', '22.12.2026', 'Zweck des Probenplans im Bericht: Ist ein Probenplan als Anlage dabei, steht hinter dem Verweis auf ihn jetzt „Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen und -flächen. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln.“ – im Brandbericht in „4. Probenahme“, im Asbestbericht in „2. Probenahme und Untersuchung“. Berichte ohne Probenplan bleiben wie bisher.'],
   ['1.35.0', '22.12.2026', 'Ergebnistabellen Chlorid und PAK (5.2/5.3) ohne die Spalte „Einordnung“: Überschreitungen stehen in der Ergebnisspalte fett auf grauem Grund – Chlorid über 10 µg/cm², PAK ab der gewählten Hintergrundreferenz. Eine Zeile unter der Tabelle nennt den Vergleichswert, erklärt „(n.b.)“ und nennt Proben, die sich nicht einordnen lassen. Die Spalte „Entnahmestelle“ ist dafür breiter. Sätze im Text und Berichte ohne Ergebnistabellen wie bisher.'],
@@ -243,8 +244,8 @@ function wahlBauen() {
   $('wahlArt').innerHTML = T.BERICHTSARTEN.map(a => `<button type="button" class="sp-kachel" data-art="${esc(a.art)}" aria-pressed="false"${a.bald ? ' disabled' : ''}>`
     + `${wahlSvg(a.symbol)}<span>${esc(a.name)}</span>${a.bald ? '<small>kommt bald</small>' : ''}<span class="sp-tag" hidden>passt zu den Proben</span></button>`).join('');
 }
-/** Gespeicherte Berichte der offenen Berichtsart (Protokoll in _BerichtKit.json; ohne art = Asbestbericht wie bis 1.11.0) */
-const gespeicherteDerArt = () => ((S.zustand && S.zustand.berichte) || []).filter(b => b && (b.art || 'asbest') === S.art);
+/** Gespeicherte Berichte der offenen Berichtsart (Protokoll in _BerichtKit.json, samt Entwürfen; ohne art = Asbestbericht wie bis 1.11.0) */
+const gespeicherteDerArt = () => [...((S.zustand && S.zustand.berichte) || []), ...((S.zustand && S.zustand.entwuerfe) || [])].filter(b => b && (b.art || 'asbest') === S.art);
 function wahlZeigen(m) {
   const p = V.artAusProben(S.lk), w = S.artWahl || {};
   for (const b of $('wahlArt').querySelectorAll('.sp-kachel')) {
@@ -800,7 +801,7 @@ async function formStart() {
   let lokal = null; try { lokal = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { /* leer */ }
   S.naechste = await naechsteMitteilung();
   S.vorgabe = vorgabenBerechnen();
-  S.formKey = key; S.zustand = { text: null, geplant: 0, pruef: 0, berichte: [], offen: new Set(), nachtrag: [] };
+  S.formKey = key; S.zustand = { text: null, geplant: 0, pruef: 0, berichte: [], entwuerfe: [], offen: new Set(), nachtrag: [] };
   let lesefehler = false;
   const geteilt = await zustandLesen().catch(e => { lesefehler = true; S.quellen.push({ ok: false, text: 'Angaben zum Bericht nicht lesbar: ' + (e && e.message || e) }); return null; });
   unlesbarZeigen();
@@ -854,7 +855,10 @@ function artMerkenJetzt(art) {
   if (S.artWahl) S.artWahl = { ...S.artWahl, merken: true, rueckfrage: false };
 }
 /* ---------- Angaben zum Bericht – gemeinsam im Projektordner (Bereich „berichtkit“ in spektron-ordner.js) ----------
-   { format:'spektron-bericht', version:1, nurEigene:true, projekt, form:{…}, berichte:[{datei, am, von, mitteilung, datum, …}], geaendert, geaendertVon, geaendertMit }
+   { format:'spektron-bericht', version:1, nurEigene:true, projekt, form:{…}, berichte:[{datei, am, von, mitteilung, datum, …}], entwuerfe?, geaendert, geaendertVon, geaendertMit }
+   entwuerfe (ab 1.38.0): mit Lücken gespeicherte Berichte, Felder wie berichte[] – datei = der fertige Name, entwurf = „…_ENTWURF.docx“.
+   Getrennt von berichte[], damit Spektron-Leiste und Mitteilungsnummer sie nicht als fertigen Bericht zählen; „Entwurf ist fertig“ in der
+   Projektzentrale macht daraus einen Eintrag in berichte[].
    form enthält nur eigene Angaben (selbst geändert) – Vorgaben wie heutiges Datum und nächste Mitteilung werden bei jedem Öffnen neu
    berechnet. Dateien ohne „nurEigene“ (bis 1.6.1, oder von einem Rechner mit alter Fassung) werden beim Lesen bereinigt (bericht-vorgaben.js).
    Mehrere Rechner, ein Projektordner – ohne Sperre über Rechner hinweg. Darum:
@@ -890,7 +894,7 @@ async function zustandLesen() {
     if (neuereFassung(r.text)) throw new Error(`${ZUSTAND_DATEI} stammt von einer neueren BerichtKit-Fassung – bleibt unverändert. BerichtKit neu laden (alle Tabs schließen).`);
     unlesbarSetzen(z, e); throw e;
   }
-  S.zustand.text = r.text; S.zustand.berichte = Array.isArray(d.berichte) ? d.berichte : [];
+  S.zustand.text = r.text; S.zustand.berichte = Array.isArray(d.berichte) ? d.berichte : []; S.zustand.entwuerfe = Array.isArray(d.entwuerfe) ? d.entwuerfe : [];
   S.zustand.art = typeof d.art === 'string' ? d.art : '';
   return { form: d.form, von: d.geaendertVon || '', alt: d.nurEigene !== true, datei: d };
 }
@@ -915,6 +919,13 @@ function uebertragen(ziel, quelle, paare) {
 const mischen = (fremd, eigen, offen) => uebertragen(fremd, eigen, [...offen].map(p => [p, p]));
 /** Pfad einer Formular-Angabe in der Datei (ab 1.28.0, B5: Angaben einer weiteren Mitteilung unter form.jeMitteilung.<Kennung>) */
 const dateiPfad = p => (BM ? BM.dateiPfad(p, S.mt) : p).join('\u0000');
+/** Vermerke zu Entwürfen: je Entwurfsdatei der neueste (bei gleicher Zeit der erste) */
+const entwuerfeVereinen = (a, b) => [...a, ...b].filter(x => x && x.entwurf).filter((x, i, l) => !l.some((y, j) => y.entwurf === x.entwurf
+  && (String(y.am || '') > String(x.am || '') || (String(y.am || '') === String(x.am || '') && j < i)))).slice(-50);
+/** Entwürfe der Datei und die hier gemerkten – hat ein Kollege aus einem älteren Stand geschrieben, fehlen sie dort (Review #59).
+    Nicht zurück kommt, was inzwischen fertig ist: dazu steht in berichte[] ein Eintrag zum fertigen Namen, der gleich alt („Entwurf ist fertig“ behält am) oder neuer ist. */
+const entwuerfeBehalten = (d, gemerkt, berichte) => entwuerfeVereinen(d && Array.isArray(d.entwuerfe) ? d.entwuerfe : [],
+  gemerkt.filter(e => e && !berichte.some(b => b && b.datei === e.datei && String(b.am || '') >= String(e.am || ''))));
 const berichteVereinen = (a, b) => [...a, ...b].filter((x, i, l) => x && l.findIndex(y => y && y.datei === x.datei && y.am === x.am) === i).slice(-50);
 /** Eigene Änderung merken (Feldnamen; Probenangaben als [Feld, Probe]): Wert aus dem Formular in die eigenen Angaben, Speichern planen */
 function formMerken(...pfade) {
@@ -943,16 +954,17 @@ async function zustandSchreiben(bericht) {
     if (jetzt) try { datei = zustandAus(jetzt.text); } catch (e) { if (!neuereFassung(jetzt.text)) { unlesbarSetzen(z, e); if (bericht) z.nachtrag.push(bericht); } throw e; }
     const fremd = !!jetzt && jetzt.text !== z.text;
     const offen = [...z.offen], form = mischen(datei ? dateiForm(datei) : S.eigen, S.eigen, offen);
-    const berichte = berichteVereinen(datei && Array.isArray(datei.berichte) ? datei.berichte : [], [...z.berichte, ...(bericht ? [bericht] : [])]);
+    const berichte = berichteVereinen(datei && Array.isArray(datei.berichte) ? datei.berichte : [], [...z.berichte, ...(bericht && !bericht.entwurf ? [bericht] : [])]);
+    const entwuerfe = entwuerfeVereinen(entwuerfeBehalten(datei, z.entwuerfe, berichte), bericht ? [bericht] : []);
     // Gemerkte Berichtsart: eigene Wahl (Adresse, Umschalten, Speichern) geht vor, sonst bleibt, was in der Datei steht;
     // m3: eine nur im Browser gemerkte Art kommt mit, sobald die Datei ohnehin geschrieben wird
     const artNeu = bericht && bericht.art ? bericht.art : z.artNeu || (!datei && z.artLokal) || '', art = artNeu || (datei && typeof datei.art === 'string' ? datei.art : '') || z.art || '';
     const daten = { format: 'spektron-bericht', version: 1, nurEigene: true, hinweis: 'Angaben von BerichtKit zum Bericht dieses Projekts (nur selbst geänderte Felder) – nicht von Hand bearbeiten.',
-      projekt: S.ordner.nr || '', ...(art ? { art } : {}), form, berichte, geaendert: new Date().toISOString(), geaendertVon: ich(), geaendertMit: 'BerichtKit ' + APP_VERSION };
+      projekt: S.ordner.nr || '', ...(art ? { art } : {}), form, berichte, ...(entwuerfe.length ? { entwuerfe } : {}), geaendert: new Date().toISOString(), geaendertVon: ich(), geaendertMit: 'BerichtKit ' + APP_VERSION };
     const text = JSON.stringify(daten, null, 1);
     const fh = await o.dir.getFileHandle(ZUSTAND_DATEI, { create: true }), w = await fh.createWritable(); await w.write(text); await w.close();
     if (await (await fh.getFile()).text() !== text) throw new Error('Zurücklesen stimmt nicht.');
-    const artAlt = z.art; z.text = text; z.berichte = berichte;
+    const artAlt = z.art; z.text = text; z.berichte = berichte; z.entwuerfe = entwuerfe;
     if (!artNeu && datei) artVonKollege(z, datei); else z.art = art;   // ohne eigene Wahl: was ein Kollege gemerkt hat, wird gemeldet
     if (z.artNeu === artNeu) z.artNeu = '';
     if (z.nurLokal || z.artLokal) { z.nurLokal = false; z.artLokal = ''; if (S.zustand === z) formLokal(); }   // jetzt im Projektordner
@@ -978,7 +990,8 @@ async function zustandPruefen(dir, z, geschrieben) {
   }
   if (jetzt.text !== z.text && S.zustand === z) {
     if (ueberdeckt.length) { $('status').textContent = 'Ein Kollege hat gleichzeitig gespeichert – Ihre Änderungen werden erneut gesichert.'; zustandPlanen(); }
-    else { z.text = jetzt.text; z.berichte = berichteVereinen(Array.isArray(d.berichte) ? d.berichte : [], z.berichte); artVonKollege(z, d);
+    else { z.text = jetzt.text; z.berichte = berichteVereinen(Array.isArray(d.berichte) ? d.berichte : [], z.berichte); z.entwuerfe = entwuerfeBehalten(d, z.entwuerfe, z.berichte); artVonKollege(z, d);
+      if (z.entwuerfe.some(e => !(d.entwuerfe || []).some(x => x && x.entwurf === e.entwurf && x.am === e.am))) zustandPlanen();   // eigener Vermerk fehlt dort: nachtragen
       const form = mischen(dateiForm(d), S.eigen, [...z.offen]); if (!V.gleich(form, S.eigen)) { S.eigen = form; formNeu(); formLokal(); render(); } }
   }
 }
@@ -1011,7 +1024,7 @@ function unlesbarZeigen() {
   if (!u) { el.innerHTML = ''; return; }
   el.innerHTML = `<b>Die Angaben zum Bericht (${esc(ZUSTAND_DATEI)}) lassen sich nicht lesen</b> – vermutlich abgeschnitten oder ein Sync-Konflikt. `
     + 'BerichtKit schreibt die Datei nicht; was du hier eingibst, bleibt vorerst nur in diesem Browser. Gespeicherte Berichte in „Mitteilungen“ sind nicht betroffen.'
-    + (S.zustand.nachtrag.length ? ` Noch nicht vermerkt: ${esc(S.zustand.nachtrag.map(b => b.datei).join(', '))}.` : '')
+    + (S.zustand.nachtrag.length ? ` Noch nicht vermerkt: ${esc(S.zustand.nachtrag.map(b => b.entwurf || b.datei).join(', '))}.` : '')
     + ` <button type="button" class="klein-knopf" id="btnUnlesbarNeu">Neu anlegen …</button>`;
   $('btnUnlesbarNeu').onclick = () => unlesbarNeuAnlegen().catch(e => fehler('Nicht neu angelegt: ' + (e && e.message || e)));
 }
@@ -1039,14 +1052,14 @@ async function unlesbarNeuAnlegen() {
         if (!gleicheBytes(new Uint8Array(await (await kh.getFile()).arrayBuffer()), jetzt.bytes)) throw new Error(`${UNLESBAR_KOPIE} stimmt nach dem Schreiben nicht – nichts neu angelegt.`);
       }
     }
-    const berichte = berichteVereinen([], [...z.berichte, ...z.nachtrag]);
+    const berichte = berichteVereinen([], [...z.berichte, ...z.nachtrag.filter(b => !b.entwurf)]), entwuerfe = entwuerfeVereinen(z.entwuerfe, z.nachtrag);
     const art = z.artNeu || z.artLokal || (S.artWahl && S.artWahl.merken ? S.art : '');
     const daten = { format: 'spektron-bericht', version: 1, nurEigene: true, hinweis: 'Angaben von BerichtKit zum Bericht dieses Projekts (nur selbst geänderte Felder) – nicht von Hand bearbeiten.',
-      projekt: S.ordner.nr || '', ...(art ? { art } : {}), form: S.eigen, berichte, geaendert: new Date().toISOString(), geaendertVon: ich(), geaendertMit: 'BerichtKit ' + APP_VERSION };
+      projekt: S.ordner.nr || '', ...(art ? { art } : {}), form: S.eigen, berichte, ...(entwuerfe.length ? { entwuerfe } : {}), geaendert: new Date().toISOString(), geaendertVon: ich(), geaendertMit: 'BerichtKit ' + APP_VERSION };
     const text = JSON.stringify(daten, null, 1);
     const fh = await o.dir.getFileHandle(ZUSTAND_DATEI, { create: true }), w = await fh.createWritable(); await w.write(text); await w.close();
     if (await (await fh.getFile()).text() !== text) throw new Error('Zurücklesen stimmt nicht.');
-    z.text = text; z.berichte = berichte; z.nachtrag = []; z.art = art; z.artNeu = ''; z.artLokal = ''; z.nurLokal = false; z.unlesbar = null; z.offen.clear();
+    z.text = text; z.berichte = berichte; z.entwuerfe = entwuerfe; z.nachtrag = []; z.art = art; z.artNeu = ''; z.artLokal = ''; z.nurLokal = false; z.unlesbar = null; z.offen.clear();
   };
   try { await (navigator.locks ? navigator.locks.request('berichtkit:projekt:' + dir.name, lauf) : lauf()); }
   catch (e) { if (e && e.lesbar) { meldung(`${ZUSTAND_DATEI} ist inzwischen wieder lesbar – Projekt neu geladen.`); oeffnen(dir); return; } throw e; }
@@ -1199,7 +1212,8 @@ function render() {
   S.gesperrt = gesperrt; aktionenZeigen();
   if (S.statusFest && Date.now() < S.statusFest.bis) $('status').innerHTML = S.statusFest.html;   // eben gemeldet – nicht gleich überschreiben
   else (S.statusFest = null, $('status')).textContent = gesperrt ? `Speichern gesperrt (${m.sperren.length}) – siehe Hinweise. „Entwurf herunterladen“ geht.`
-    : `Speichert als Mitteilungen/${m.dateiname}` + (lz.length ? ` · ${lz.length} ${lz.length === 1 ? 'Lücke' : 'Lücken'} gelb markiert` : '');
+    : lz.length ? `Speichert als Entwurf: Mitteilungen/${T.entwurfName(m.dateiname)} · ${lz.length} ${lz.length === 1 ? 'Lücke' : 'Lücken'} gelb markiert`
+      : `Speichert als Mitteilungen/${m.dateiname}`;
 }
 /** Brand-Seite füllen (nur Brandbericht): Umfang, Brandort im Satz, Anwesende, zweite Person, Gefahrenbereich; darunter
     Angaben der Projektzentrale und Probenzahlen als Hilfe (nicht im Bericht) */
@@ -1612,27 +1626,35 @@ async function speichern() {
   try {
     if (!(await erlaubt(S.dir, true))) throw new Error('Kein Schreibzugriff auf den Projektordner.');
     const ziel = await SO.unter(S.dir, ['Mitteilungen'], true);
-    let name = m0.dateiname, neueNr = 0;
-    if (await dateiDa(ziel, name)) {
+    let geladen = await bilderLaden(m0);   // vor den Rückfragen: ein nicht lesbares Foto ist auch eine Lücke
+    let offen0 = BerichtLuecken.offene(m0, geladen.fehlen);
+    // ab 1.38.0 (Dr. S, 23.12.2026): mit Lücken „…_ENTWURF.docx“ – der fertige Name entsteht erst mit „Entwurf ist fertig“ in der Projektzentrale
+    const zielName = () => offen0.length ? T.entwurfName(m0.dateiname) : m0.dateiname;
+    let name = zielName(), neueNr = 0;
+    const da = await dateiDa(ziel, name), fertigDa = name !== m0.dateiname && await dateiDa(ziel, m0.dateiname);
+    const imBuero = n => beimBuero(n).catch(() => ({ unklar: true }));
+    // Entwurf: auch die fertige Datei dieser Nummer kann schon beim Büro sein – dann ist die nächste Mitteilung dran
+    const buero = (fertigDa && await imBuero(m0.dateiname)) || (da && await imBuero(name)) || null;
+    if (da || buero) {
       // Datei gibt es schon: Ersetzen / daneben / abbrechen – ist sie schon beim Büro, wird nicht ersetzt
-      const buero = await beimBuero(name).catch(() => ({ unklar: true })), naechste = await naechsteMitteilung();
+      const naechste = await naechsteMitteilung(), alt = fertigDa && buero ? m0.dateiname : name;
       // ab 1.28.0 (B11): mit Mitteilungs-Ebene nie „Als n. Mitteilung speichern“ – eine Datei ohne Eintrag kennt die Projektzentrale nicht
-      if (S.mt && buero) { statusFest(`<span class="warn">${esc(buero.unklar ? `Ob „${name}“ schon beim Büro ist, ließ sich nicht prüfen` : `„${name}“ ist inzwischen beim Büro`)} – nicht gespeichert. Ändern geht über „Zurückholen“ in der Projektzentrale.</span>`); return; }
-      const wahl = await ersetzenFragen(name, buero, naechste);
-      if (wahl === 'abbrechen') { statusFest(esc(`Nicht gespeichert – „${name}“ ist unverändert.`)); return; }
-      if (wahl === 'daneben') name = await freierName(ziel, name);
+      if (S.mt && buero) { statusFest(`<span class="warn">${esc(buero.unklar ? `Ob „${alt}“ schon beim Büro ist, ließ sich nicht prüfen` : `„${alt}“ ist inzwischen beim Büro`)} – nicht gespeichert. Ändern geht über „Zurückholen“ in der Projektzentrale.</span>`); return; }
+      const neben = da ? await freierName(ziel, name) : name, wahl = await ersetzenFragen(alt, buero, naechste, neben);
+      if (wahl === 'abbrechen') { statusFest(esc(`Nicht gespeichert – „${alt}“ ist unverändert.`)); return; }
+      if (wahl === 'daneben') name = neben;
       if (wahl === 'naechste') {   // Nummer erst nach allen Rückfragen übernehmen – bei Abbruch bleibt das Formular, wie es war
         neueNr = naechste; m0 = modell({ mitteilung: naechste });
         if (m0.sperren.length) { fehler('Nicht gespeichert – ' + m0.sperren.join(' ')); return; }
-        name = m0.dateiname; if (await dateiDa(ziel, name)) name = await freierName(ziel, name);
+        geladen = await bilderLaden(m0); offen0 = BerichtLuecken.offene(m0, geladen.fehlen);
+        name = zielName(); if (await dateiDa(ziel, name)) name = await freierName(ziel, name);
       }
     }
-    const geladen = await bilderLaden(m0);   // vor der Rückfrage: ein nicht lesbares Foto ist auch eine Lücke
-    const offen0 = BerichtLuecken.offene(m0, geladen.fehlen);
-    // ab 1.29.1 eigener Dialog statt Browser-confirm; Enter = Trotzdem speichern (wie bisher OK), Esc = Abbrechen
+    const istEntwurf = offen0.length > 0;
+    // ab 1.29.1 eigener Dialog statt Browser-confirm; Enter = Als Entwurf speichern (wie bisher OK), Esc = Abbrechen
     if (offen0.length && await frage({ titel: offen0.length === 1 ? 'Noch 1 Lücke im Bericht' : `Noch ${offen0.length} Lücken im Bericht`,
-      text: `Gelb markiert:\n${offen0.join('\n')}\n\nTrotzdem speichern? ${offen0.length === 1 ? 'Die Lücke steht' : 'Die Lücken stehen'} dann gelb in der Word-Datei.`,
-      knoepfe: [{ wert: 'ja', text: 'Trotzdem speichern', klasse: 'primary', standard: true }, { wert: '', text: 'Abbrechen' }] }) !== 'ja') { render(); return; }
+      text: `Gelb markiert:\n${offen0.join('\n')}\n\nAls Entwurf speichern? ${offen0.length === 1 ? 'Die Lücke steht' : 'Die Lücken stehen'} dann gelb in „${name}“. In Word fertig schreiben, danach in der Projektzentrale „Entwurf ist fertig“ klicken.`,
+      knoepfe: [{ wert: 'ja', text: 'Als Entwurf speichern', klasse: 'primary', standard: true }, { wert: '', text: 'Abbrechen' }] }) !== 'ja') { render(); return; }
     if (neueNr) { S.form.mitteilung = neueNr; S.form.mitteilungAm = new Date().toISOString(); formMerken('mitteilung', 'mitteilungAm'); render(); }
     S.statusFest = null; $('status').textContent = 'Word-Datei wird erstellt …';
     const { blob, m, fehlen } = await wordBlob(m0, geladen);
@@ -1646,23 +1668,24 @@ async function speichern() {
     // Nummer und Datum (beim nächsten Öffnen: eine Nummer, die es schon gibt, und das Datum dazu werden nicht mehr vorgeschlagen)
     // ab 1.28.0 (B12, nur bei mehreren Mitteilungen): Kennung der Mitteilung und Form des Brandberichts im Eintrag – oben in der Datei nichts Neues (K7)
     const mtFelder = S.mt ? { mitteilungId: S.mt.id, ...(m.brand && m.brand.titel ? { titel: m.brand.titel } : {}) } : {};
-    const prot = await zustandSchreiben({ datei: name, am: new Date().toISOString(), von: ich(), art: T.berichtsart(S.form), mitteilung: +S.form.mitteilung || 1, ...mtFelder, datum: S.form.datum || '',
+    const prot = await zustandSchreiben({ datei: istEntwurf ? m0.dateiname : name, ...(istEntwurf ? { entwurf: name } : {}), am: new Date().toISOString(), von: ich(), art: T.berichtsart(S.form), mitteilung: +S.form.mitteilung || 1, ...mtFelder, datum: S.form.datum || '',
       anlagen: m.anlagenDateien, anlagenListe: m.anlagenListe, luecken: BerichtLuecken.offene(m, fehlen).length })
       .catch(e => { fehler('Bericht gespeichert, Angaben dazu nicht: ' + (e && e.message || e)); return null; });
     if (window.MosaikLeiste) MosaikLeiste.aktualisieren();
     // Mitteilungs-Ebene: die neue Datei kennen und die Wahl neu bestimmen – sonst zeigte die Kachel weiter „in Arbeit“ (Codex #41, Runde 15)
     if (S.mt) { S.mtWord = [...(S.mtWord || []).filter(w => w.name !== name), { name, t: Date.now() }]; await mtBueroAuffrischen({ immer: true }).catch(() => {}); }   // liest „Mitteilungen“ dabei neu
     const unlesbar = (prot && prot.unlesbar) || S.zustand.unlesbar; if (unlesbar) unlesbarZeigen();
-    statusFest(`<span class="ok">✓ Gespeichert: Mitteilungen/${esc(name)}</span>` + (fehlen.length ? ` · Foto(s) nicht lesbar: ${esc(fehlen.join(', '))}` : '')
+    statusFest((istEntwurf ? `<span class="ok">✓ Als Entwurf gespeichert: Mitteilungen/${esc(name)}</span> · in Word fertig schreiben, dann in der Projektzentrale „Entwurf ist fertig“`
+      : `<span class="ok">✓ Gespeichert: Mitteilungen/${esc(name)}</span>`) + (fehlen.length ? ` · Foto(s) nicht lesbar: ${esc(fehlen.join(', '))}` : '')
       + (unlesbar ? ` · Nicht in ${esc(ZUSTAND_DATEI)} vermerkt (Datei nicht lesbar) – nach „Neu anlegen“ wird er nachgetragen.` : ''));
-    uebergabeZeigen(name);
+    uebergabeZeigen(istEntwurf ? '' : name);
   } catch (e) {
     $('status').textContent = ''; fehler('Speichern fehlgeschlagen: ' + (e && e.message || e));
   } finally { S.speichert = false; knopf.disabled = modell().sperren.length > 0; }
 }
 /** Rückfrage „gibt es schon“ mit drei Knöpfen; Abbrechen ist der Standard (Fokus, Esc).
     Schon beim Büro: kein „Ersetzen“, stattdessen „Als n. Mitteilung speichern“. → 'ersetzen' | 'daneben' | 'naechste' | 'abbrechen' */
-function ersetzenFragen(name, buero, naechste) {
+function ersetzenFragen(name, buero, naechste, neben) {
   const d = $('dlgErsetzen'), am = buero && Date.parse(buero.erstellt) ? tagDE(Date.parse(buero.erstellt)) : '';
   $('ersTitel').textContent = buero ? (buero.unklar ? 'Büro-Stand unklar' : 'Schon beim Büro') : 'Datei gibt es schon';
   $('ersText').textContent = buero
@@ -1672,7 +1695,7 @@ function ersetzenFragen(name, buero, naechste) {
   $('ersErkl').innerHTML = [
     buero ? `<li><b>Als ${naechste}. Mitteilung speichern</b>: neuer Bericht mit der Nummer ${naechste}, der übergebene bleibt unverändert.</li>`
       : '<li><b>Ersetzen</b>: Die vorhandene Datei wird überschrieben – auch was dort schon in Word ergänzt wurde.</li>',
-    `<li><b>Daneben speichern</b>: neue Datei „${esc(name.replace(/\.docx$/i, ' (2).docx'))}“, die vorhandene bleibt.</li>`,
+    `<li><b>Daneben speichern</b>: neue Datei „${esc(neben)}“, die vorhandene bleibt.</li>`,
     '<li><b>Abbrechen</b>: nichts wird gespeichert.</li>'].join('');
   $('ersErsetzen').hidden = !!buero; $('ersNaechste').hidden = !buero;
   $('ersNaechste').textContent = `Als ${naechste}. Mitteilung speichern`;
@@ -1784,8 +1807,9 @@ async function herunterladen() {
     const m0 = modell();
     if (!m0.brand && !m0.proben.length) { fehler('Nicht erstellt – im Asbestbericht ist keine Probe (keine Asbestergebnisse aus ResultKit).'); return; }   // m4
     if (!(await brandRueckfrage(m0, 'herunterladen'))) return;   // M2: auch vor dem Entwurf
-    const { blob, m } = await wordBlob(m0.sperren.length ? T.alsEntwurf(m0) : m0);
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = m.dateiname; document.body.append(a); a.click(); a.remove();
+    const { blob, m, fehlen } = await wordBlob(m0.sperren.length ? T.alsEntwurf(m0) : m0);
+    const dateiname = BerichtLuecken.offene(m, fehlen).length ? T.entwurfName(m.dateiname) : m.dateiname;   // mit Lücken wie beim Speichern (1.38.0)
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = dateiname; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   } catch (e) { fehler('Erstellen fehlgeschlagen: ' + (e && e.message || e)); }
 }

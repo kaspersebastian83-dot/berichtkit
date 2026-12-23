@@ -99,6 +99,12 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
       if (!bin) return await f.text(); const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); } catch (e) { return null; } }, [pfad, bin]);
   const loesche = pfad => page.evaluate(async pfad => { try { let d = await (await navigator.storage.getDirectory()).getDirectoryHandle('Archiv'); const tt = pfad.split('/');
     for (const x of tt.slice(0, -1)) d = await d.getDirectoryHandle(x); await d.removeEntry(tt.at(-1)); } catch (e) { /* gibt es (noch) nicht */ } }, pfad);
+  /** Ein Entwurf (mit Lücken, ab 1.38.0) wird fertig wie mit „Entwurf ist fertig“ in der Projektzentrale: Datei und Vermerk unter dem fertigen Namen */
+  const fertigMachen = async (bk, w) => { const j = JSON.parse(await lies(bk)), name = w.split('/').pop(), e = (j.entwuerfe || []).find(x => x.datei === name); if (!e) return;
+    const { entwurf, ...b } = e, pfad = w.replace(name, entwurf), b64 = await lies(pfad, true); assert.ok(b64, 'Entwurf liegt in „Mitteilungen“'); assert.equal(await lies(w, true), null, 'noch kein fertiger Name');
+    await page.evaluate(async ([pfad, b64]) => { let d = await (await navigator.storage.getDirectory()).getDirectoryHandle('Archiv'); const tt = pfad.split('/'); for (const x of tt.slice(0, -1)) d = await d.getDirectoryHandle(x);
+      const f = await (await d.getFileHandle(tt.at(-1), { create: true })).createWritable(); await f.write(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); await f.close(); }, [w, b64]);
+    await loesche(pfad); j.berichte.push(b); j.entwuerfe = j.entwuerfe.filter(x => x !== e); if (!j.entwuerfe.length) delete j.entwuerfe; await schreib(bk, JSON.stringify(j, null, 1)); };
   const liste = pfad => page.evaluate(async pfad => { let d = await (await navigator.storage.getDirectory()).getDirectoryHandle('Archiv'); for (const x of pfad.split('/')) d = await d.getDirectoryHandle(x);
     const out = []; for await (const h of d.values()) if (h.kind === 'file') { const f = await h.getFile(); out.push({ name: h.name, size: f.size, t: f.lastModified }); } return out.sort((a, b) => a.name.localeCompare(b.name)); }, pfad);
   try {
@@ -186,6 +192,8 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
     const listePZ = M.pfade(M.anlagenListen(lPZ, ePZ, A).get('m2').zeilen);
     assert.deepEqual(s.anlagenDateien, listePZ, 'BerichtKit zeigt dieselbe Liste wie die Projektzentrale');
     await page.evaluate(() => { S.form.brand = { ...S.form.brand, schadenbild: 'Nachbeprobung im Obergeschoss (Text der 2. Mitteilung).' }; formMerken(['brand', 'schadenbild']); render(); });
+    // hier geht es um den fertigen Bericht: Lücken-Prüfung abgeschaltet (mit Lücken: tests/entwurf-browser.cjs und bilddoku-termin-browser.cjs)
+    await page.evaluate(() => { BerichtLuecken.offene = () => []; });
     await page.click('#btnErstellen');
     await page.waitForFunction(() => /Gespeichert/.test(document.getElementById('status').textContent));
     const bk1 = JSON.parse(await lies(BK_A)), e2 = bk1.berichte.filter(b => b.datei === `2._Mitteilung_${D.NR.A}.docx`).pop();
@@ -298,8 +306,8 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
       await oeffne(page, `projekt=${encodeURIComponent(OE)}&art=brand`, basis);
       await page.evaluate(() => { S.form.brand = { ...S.form.brand, schadenbild: 'Der Brand ereignete sich im Keller.', gb: '1', tabellen: false }; formMerken(['brand', 'schadenbild'], ['brand', 'gb'], ['brand', 'tabellen']); render(); });
       await page.click('#btnErstellen');
-      await page.waitForFunction(() => /Gespeichert/.test(document.getElementById('status').textContent));
-      await page.waitForTimeout(3000);
+      await page.waitForFunction(() => /[Gg]espeichert: Mitteilungen/.test(document.getElementById('status').textContent));
+      await page.waitForTimeout(3000); await fertigMachen(BK_E, WE);
       const j = JSON.parse(await lies(BK_E)); delete j.geaendert; delete j.geaendertMit; for (const b of j.berichte) delete b.am;
       const z = zipDateien(Buffer.from(await lies(WE, true), 'base64'));
       return { json: JSON.stringify(j, null, 1), word: Object.keys(z).sort().map(k => k + '\n' + ohneAnlagen(k, ohneDin(ohneZeit(z[k])))).join('\n'), version: await page.evaluate(() => APP_VERSION) };
@@ -327,7 +335,7 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
       await loesche(KA);
       await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       await page.waitForFunction(() => !S.mtHinweise.some(h => /^Büroaufgaben gerade nicht lesbar/.test(h)));
-      // ohne Mitteilungs-Ebene (Projekt E): Rückfrage ohne „Ersetzen“; ohne Büro-Ordner der normale Ablauf mit „Ersetzen“
+      // ohne Mitteilungs-Ebene (Projekt E): Rückfrage ohne „Ersetzen“; ohne Büro-Ordner geht das Speichern (Entwurf daneben)
       const KE = `${OE}/_Spektron/Buero/aufgaben/kaputt.json`, vorE = await lies(WE, true);
       await schreib(KE, 'kein JSON');
       await oeffne(page, `projekt=${encodeURIComponent(OE)}&art=brand`);
@@ -342,9 +350,9 @@ const t = x => (Array.isArray(x) ? x : [x]).map(r => r && typeof r === 'object' 
       await oeffne(page, `projekt=${encodeURIComponent(OE)}&art=brand`);
       await page.evaluate(() => { S.form.mitteilung = 1; S.form.mitteilungAm = new Date().toISOString(); formMerken('mitteilung', 'mitteilungAm'); render(); });   // die vorhandene 1. noch einmal
       await page.click('#btnErstellen');
-      await page.waitForFunction(() => document.getElementById('dlgErsetzen').open);
-      assert.deepEqual(await page.evaluate(() => [document.getElementById('ersTitel').textContent, document.getElementById('ersErsetzen').hidden]), ['Datei gibt es schon', false], 'ohne Büro-Ordner wie bisher');
-      await page.click('#ersAbbrechen');
+      // ab 1.38.0: mit Lücken nur der Entwurf daneben – die fertige Datei wird nicht angefasst, darum auch keine Rückfrage „Ersetzen“
+      await page.waitForFunction(() => /Als Entwurf gespeichert: Mitteilungen\/1\._Mitteilung_[\d.]+_ENTWURF\.docx/.test(document.getElementById('status').textContent));
+      assert.equal(await lies(WE, true), vorE, 'fertige Datei unverändert neben dem Entwurf');
       ok('Büro-Ordner da, Aufgaben-Datei nicht lesbar → Büro-Stand nicht prüfbar, vorhandene Word-Datei unverändert (mit und ohne Ebene); ohne Büro-Ordner normaler Ablauf');
     }
 

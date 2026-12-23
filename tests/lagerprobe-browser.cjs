@@ -98,6 +98,12 @@ const SATZ = (nr, d = '12.08.2026', l = '29.11.2026') => `Probe ${nr} wurde am $
       if (!bin) return await f.text(); const b = new Uint8Array(await f.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); } catch (e) { return null; } }, [pfad, bin]);
   const loesche = pfad => page.evaluate(async pfad => { try { let d = await (await navigator.storage.getDirectory()).getDirectoryHandle('Archiv'); const tt = pfad.split('/');
     for (const x of tt.slice(0, -1)) d = await d.getDirectoryHandle(x); await d.removeEntry(tt.at(-1)); } catch (e) { /* gibt es (noch) nicht */ } }, pfad);
+  /** Ein Entwurf (mit Lücken, ab 1.38.0) wird fertig wie mit „Entwurf ist fertig“ in der Projektzentrale: Datei und Vermerk unter dem fertigen Namen */
+  const fertigMachen = async (bk, w) => { const j = JSON.parse(await lies(bk)), name = w.split('/').pop(), e = (j.entwuerfe || []).find(x => x.datei === name); if (!e) return;
+    const { entwurf, ...b } = e, pfad = w.replace(name, entwurf), b64 = await lies(pfad, true); assert.ok(b64, 'Entwurf liegt in „Mitteilungen“'); assert.equal(await lies(w, true), null, 'noch kein fertiger Name');
+    await page.evaluate(async ([pfad, b64]) => { let d = await (await navigator.storage.getDirectory()).getDirectoryHandle('Archiv'); const tt = pfad.split('/'); for (const x of tt.slice(0, -1)) d = await d.getDirectoryHandle(x);
+      const f = await (await d.getFileHandle(tt.at(-1), { create: true })).createWritable(); await f.write(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); await f.close(); }, [w, b64]);
+    await loesche(pfad); j.berichte.push(b); j.entwuerfe = j.entwuerfe.filter(x => x !== e); if (!j.entwuerfe.length) delete j.entwuerfe; await schreib(bk, JSON.stringify(j, null, 1)); };
   const oeffne = async (hash, basis = '') => {
     await page.goto('about:blank');
     await page.goto(url + basis + 'index.html#' + hash);
@@ -138,8 +144,8 @@ const SATZ = (nr, d = '12.08.2026', l = '29.11.2026') => `Probe ${nr} wurde am $
     assert.ok(!s.hinweise.some(h => /weicht vom Ortstermin|aus dem Lager/.test(h)), 'keine gelbe Datumszeile');
     await page.evaluate(() => { S.form.brand = { ...S.form.brand, schadenbild: 'Der Brand ereignete sich in der Halle.', gb: '1', anwesende: 'Herr Muster (VN)' }; formMerken(['brand', 'schadenbild'], ['brand', 'gb'], ['brand', 'anwesende']); render(); });
     await page.click('#btnErstellen');
-    await page.waitForFunction(() => /Gespeichert/.test(document.getElementById('status').textContent));
-    const wz = wordAbsaetze(zipDateien(Buffer.from(await lies(`${OZ}/Mitteilungen/1._Mitteilung_26.1001.docx`, true), 'base64'))['word/document.xml']);
+    await page.waitForFunction(() => /Als Entwurf gespeichert/.test(document.getElementById('status').textContent));
+    const wz = wordAbsaetze(zipDateien(Buffer.from(await lies(`${OZ}/Mitteilungen/1._Mitteilung_26.1001_ENTWURF.docx`, true), 'base64'))['word/document.xml']);
     const i3 = wz.indexOf('3. Ortsbesichtigung');
     assert.ok(i3 >= 0, '3. in der Word-Datei');
     // ab 1.31.0 geschützte Leerzeichen in der Word-Datei („Probe 1“, DIN 5008) – hier als Leerzeichen verglichen
@@ -202,8 +208,8 @@ const SATZ = (nr, d = '12.08.2026', l = '29.11.2026') => `Probe ${nr} wurde am $
         await page.evaluate(([art, aus]) => { if (art === 'brand') { S.form.brand = { ...S.form.brand, schadenbild: 'Der Brand ereignete sich im Keller.', gb: '1', tabellen: false }; formMerken(['brand', 'schadenbild'], ['brand', 'gb'], ['brand', 'tabellen']); }
           if (aus) { S.form.aus = { ...(S.form.aus || {}), [aus]: false }; formMerken('aus'); } render(); }, [F.art, F.aus || '']);
         await page.click('#btnErstellen');
-        await page.waitForFunction(() => /Gespeichert|Entwurf/.test(document.getElementById('status').textContent));
-        await page.waitForTimeout(3000);
+        await page.waitForFunction(() => /[Gg]espeichert: Mitteilungen/.test(document.getElementById('status').textContent));
+        await page.waitForTimeout(3000); await fertigMachen(BK, W);
         const j = JSON.parse(await lies(BK)); delete j.geaendert; delete j.geaendertMit; for (const b of j.berichte) delete b.am;
         const roh = await lies(W, true); assert.ok(roh, `${F.name}: Word-Datei gespeichert (${basis || 'neu'})`);
         const z = zipDateien(Buffer.from(roh, 'base64'));

@@ -50,7 +50,7 @@ const API = { VERSION: 1, BERICHTSARTEN, berichtsart, bericht,
   lagerProben: G.lagerProben,
   // unverändert wie bis 1.9.0 (app.js, Tests)
   istStorniert: G.istStorniert, istVersicherer: G.istVersicherer, svVorschlag: G.svVorschlag, rolleFestgelegt: G.rolleFestgelegt,
-  alsEntwurf: G.alsEntwurf, beschreibungKey: G.beschreibungKey, beschreibungWeichtAb: G.beschreibungWeichtAb, asbestBefund: G.asbestBefund,
+  alsEntwurf: G.alsEntwurf, entwurfName: G.entwurfName, beschreibungKey: G.beschreibungKey, beschreibungWeichtAb: G.beschreibungWeichtAb, asbestBefund: G.asbestBefund,
   kmfWerte: G.kmfWerte, person: G.person, anredeStandard: G.anredeStandard, rollentext: G.rollentext, namensteile: G.namensteile,
   matrixMaterial: G.matrixMaterial, raumAusschreiben: G.raumAusschreiben, datumDE: G.datumDE, zeilen: G.zeilen, liste: G.liste,
   zahlwort: G.zahlwort, probenSammeln: G.probenSammeln, projektSicht: G.projektSicht, projektNummer: G.projektNummer,

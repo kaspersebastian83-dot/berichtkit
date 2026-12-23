@@ -267,6 +267,9 @@ fall('Sperren: fremde LabelKit-Datei, LabelKit-Probe ohne Ergebnis (abwählbar);
   assert.equal(ent.dateiname, '1._Mitteilung_99.9001_ENTWURF.docx');
   assert.deepEqual(ent.kennzeilen, [{ art: 'entwurf', text: 'ENTWURF – nicht versenden' }]);
   assert.equal(m.dateiname, '1._Mitteilung_99.9001.docx', 'Modell selbst unverändert');
+  // ab 1.38.0: Bericht mit Lücken – nur der Dateiname, keine rote Kopfzeile (die müsste jemand in Word wieder löschen)
+  assert.equal(T.entwurfName('1._Mitteilung_99.9001.docx'), '1._Mitteilung_99.9001_ENTWURF.docx');
+  assert.equal(T.entwurfName('1._Mitteilung_99.9001_ENTWURF.docx'), '1._Mitteilung_99.9001_ENTWURF.docx', 'nie doppelt');
 });
 
 fall('Stornierte Proben (LabelKit 4.49.0): nicht in Tabelle 1, Text, Abgleich; keine Sperre; Nummern bleiben; Laborwert nur als Hinweis', () => {
