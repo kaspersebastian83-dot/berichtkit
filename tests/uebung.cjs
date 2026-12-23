@@ -3,9 +3,10 @@
 //    (Dateiname, Lücken, Sperren, Hinweise, Text) – nur genau `true` zählt.
 // 2  alsEntwurf: „ÜBUNG“ bleibt vorn, dann „ENTWURF“, dann „Vorläufig“; Dateiname wie ohne Übung.
 // 3  Word mit Übung: Kennzeile (rot, fett) auf dem Deckblatt über dem Titel und in der zweiten Kopfzeile jeder Folgeseite;
-//    gleich viele Absätze im Kopf (Seitenaufteilung bleibt). Mit LibreOffice (soffice) zusätzlich: gleiche Seitenzahl.
+//    ab 1.38.1 steht zwischen Logo und Text genau eine Leerzeile, die Kennzeile bekommt eine eigene Zeile darunter (Seitenaufteilung
+//    bleibt, der Textbeginn ist fest). Mit LibreOffice (soffice) zusätzlich: gleiche Seitenzahl.
 // 4  Ohne Übung (Feld fehlt, false, 'true', 1): Word byte-gleich mit BerichtKit 1.29.1 aus der Git-Historie (ohne Zeitstempel;
-//    ab 1.31.0 ohne die DIN-5008-Schreibweise, optionen.din = false) –
+//    ab 1.31.0 ohne die DIN-5008-Schreibweise, optionen.din = false; ab 1.38.1 bis auf die zweite Leerzeile im Kopf der Folgeseiten) –
 //    alle Beispielberichte (Asbest und Brand), auch als Entwurf.
 // Nur erfundene Daten (tests/daten).
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), vm = require('node:vm'), zlib = require('node:zlib');
@@ -68,7 +69,7 @@ const ohneKenn = m => JSON.stringify({ ...m, kennzeilen: null });
     ['brand BR1', BRAND.BR1_voll_Versicherung], ['brand BR4 (Vorläufig)', BRAND.BR4_Gewerbe_Teilnehmerliste_ENTWURF]];
   const soffice = (() => { try { execFileSync('soffice', ['--version'], { stdio: 'ignore' }); return true; } catch { return false; } })();
   const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-uebung-'));
-  const kopfAbsaetze = xml => (xml.match(/<w:p[ >]/g) || []).length;
+  const absaetzeVon = xml => xml.split(/<w:p[ >]/).slice(1), leer = p => !/<w:t(?: [^>]*)?>[^<]|<w:drawing|PAGE/.test(p);
   for (const [name, f] of proben) {
     const ohne = await word(W, modell(T, f, {})), mit = await word(W, modell(T, f, { uebung: true }));
     const doc = mit.tt['word/document.xml'];
@@ -81,12 +82,20 @@ const ohneKenn = m => JSON.stringify({ ...m, kennzeilen: null });
     const folge = koepfe.filter(k => mit.tt[k].includes('PAGE'));
     assert.ok(folge.length >= 1, `${name}: Folgeseiten-Kopf gefunden`);
     for (const k of koepfe) {
-      assert.equal(kopfAbsaetze(mit.tt[k]), kopfAbsaetze(ohne.tt[k]), `${name} ${k}: gleich viele Absätze im Kopf`);
+      const absaetze = absaetzeVon(mit.tt[k]), vorher = absaetzeVon(ohne.tt[k]);
       if (folge.includes(k)) {
-        const absaetze = mit.tt[k].split(/<w:p[ >]/).slice(1);
+        const hatte = modell(T, f, {}).kennzeilen.length > 0;
+        assert.equal(absaetze.length, vorher.length + (hatte ? 0 : 1), `${name} ${k}: Kennzeile in eigener Zeile, sonst gleich viele Absätze im Kopf`);
+        for (const [was, a] of [['mit Übung', absaetze], ['ohne Übung', vorher]]) {
+          assert.deepEqual(a.map(leer).map((x, i) => x ? i : -1).filter(i => i >= 0), [1], `${name} ${k} ${was}: genau eine Leerzeile, direkt unter dem Logo`);
+          assert.equal(a.length + (hatte || was === 'mit Übung' ? 0 : 1), 7, `${name} ${k} ${was}: Logo, Leerzeile, (Kennzeile,) vier Kopfzeilen`);
+        }
         assert.ok(absaetze[2].includes(UEB.text), `${name} ${k}: Kennzeile in der dritten Zeile des Folgekopfs (nach Seitenzahl und Leerzeile)`);
         assert.match(absaetze[2], /<w:color w:val="C00000"\/>/);
-      } else assert.ok(!mit.tt[k].includes(UEB.text), `${name} ${k}: Deckblatt-Kopf (Adresse) ohne Kennzeile`);
+      } else {
+        assert.equal(mit.tt[k], ohne.tt[k], `${name} ${k}: Deckblatt-Kopf (Adresse) gleich`);
+        assert.ok(!mit.tt[k].includes(UEB.text), `${name} ${k}: Deckblatt-Kopf (Adresse) ohne Kennzeile`);
+      }
     }
     // alles andere gleich: ohne die Kennzeilen-Absätze ist der Text derselbe; einziger Unterschied, wenn vorher keine Kennzeile
     // da war: der Titel rückt an die Stelle der Kennzeile (Abstand davor 2760 → 0, wie bei „ENTWURF“ seit 1.x)
@@ -103,7 +112,7 @@ const ohneKenn = m => JSON.stringify({ ...m, kennzeilen: null });
       assert.ok(a > 0); assert.equal(b, a, `${name}: Seitenzahl gleich (${a})`);
     }
   }
-  ok(`Word mit Übung: rot und fett auf dem Deckblatt über dem Titel und in jeder Folgekopfzeile, Kopf gleich viele Zeilen${soffice ? ', Seitenzahl gleich (LibreOffice)' : ' (Seitenzahl: LibreOffice fehlt, nicht geprüft)'}`);
+  ok(`Word mit Übung: rot und fett auf dem Deckblatt über dem Titel und in jeder Folgekopfzeile, dort genau eine Leerzeile unter dem Logo${soffice ? ', Seitenzahl gleich (LibreOffice)' : ' (Seitenzahl: LibreOffice fehlt, nicht geprüft)'}`);
 
   /* ---------- 4: ohne Übung byte-gleich mit 1.29.1 ---------- */
   const ALT = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-1.29.1-'));
@@ -112,18 +121,21 @@ const ohneKenn = m => JSON.stringify({ ...m, kennzeilen: null });
   assert.match(fs.readFileSync(path.join(ALT, 'app.js'), 'utf8'), /APP_VERSION = '1\.29\.1'/, 'BerichtKit 1.29.1 aus der Git-Historie');
   const Talt = require(path.join(ALT, 'bericht-text.js')), Walt = require(path.join(ALT, 'bericht-docx.js'));
   let z = 0;
+  // ab 1.38.1 gewollt anders: Im Kopf der Folgeseiten steht ohne Kennzeile nur noch eine Leerzeile zwischen Logo und Text (vorher zwei)
+  const eineLeerzeile = tt => Object.fromEntries(Object.entries(tt).map(([k, x]) => [k, /^word\/header\d+\.xml$/.test(k) && x.includes('PAGE')
+    ? x.replace(/(<w:p>(?:(?!<\/w:p>).)*<w:t[^>]*(?:\/>|><\/w:t>)(?:(?!<\/w:p>).)*<\/w:p>)\1/s, '$1') : x]));
   // ab 1.35.0 gewollt anders: Ergebnistabellen Chlorid/PAK ohne „Einordnung“ (brand-golden, brand.cjs) – ab 1.37.0 vorbelegt an – hier alle ohne sie verglichen
   const ohneTab = f => (f.form.brand ? { ...f, form: { ...f.form, brand: { ...f.form.brand, tabellen: false } } } : f);
   for (const [name, f] of FAELLE.map(([k, x]) => [k, ohneTab(x)])) for (const extra of [{}, { uebung: false }, { uebung: 'true' }]) {
     // ab 1.31.0 setzt BerichtKit die Schreibweise nach DIN 5008 (tests/din5008.cjs) – hier ohne sie verglichen (optionen.din = false)
     const alt = await word(Walt, modell(Talt, f, {})), neu = await word(W, modell(T, f, extra), { din: false });
-    assert.equal(wortlaut(neu.tt), wortlaut(alt.tt), `${name} ${JSON.stringify(extra)}: Word wie 1.29.1`);
+    assert.equal(wortlaut(neu.tt), wortlaut(eineLeerzeile(alt.tt)), `${name} ${JSON.stringify(extra)}: Word wie 1.29.1`);
     // als Entwurf heruntergeladen (gesperrt) ebenso
     const altE = await word(Walt, Talt.alsEntwurf(modell(Talt, f, {}))), neuE = await word(W, T.alsEntwurf(modell(T, f, extra)), { din: false });
-    assert.equal(wortlaut(neuE.tt), wortlaut(altE.tt), `${name} ${JSON.stringify(extra)}: Entwurf wie 1.29.1`);
+    assert.equal(wortlaut(neuE.tt), wortlaut(eineLeerzeile(altE.tt)), `${name} ${JSON.stringify(extra)}: Entwurf wie 1.29.1`);
     z += 2;
   }
-  ok(`Ohne Übung: ${z} Word-Dateien (${FAELLE.length} Beispielberichte × fehlt/false/'true' × normal/Entwurf) byte-gleich mit BerichtKit 1.29.1 (ohne Zeitstempel; Brandberichte ohne Ergebnistabellen)`);
+  ok(`Ohne Übung: ${z} Word-Dateien (${FAELLE.length} Beispielberichte × fehlt/false/'true' × normal/Entwurf) byte-gleich mit BerichtKit 1.29.1 (ohne Zeitstempel; Brandberichte ohne Ergebnistabellen; Kopf der Folgeseiten mit einer statt zwei Leerzeilen)`);
 
   /* Vorschau: Kennzeile rot wie „ENTWURF“ */
   assert.match(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), /\.blatt \.kenn \.entwurf,\.blatt \.kenn \.uebung\{color:#c00000\}/);

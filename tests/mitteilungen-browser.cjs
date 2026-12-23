@@ -50,6 +50,8 @@ const ohneDin = t => t.replace('Tel: 02405 41848-0', 'Tel: 02405-418 480').repla
    für den Vergleich mit 1.27.0 auf beiden Seiten weggelassen; das neue Verzeichnis prüfen tests/browser.cjs, tests/din5008.cjs und die Golden-Dateien.
    Ab 1.36.0 ebenso der Satz zum Zweck des Probenplans (tests/anlagen.cjs, tests/brand.cjs). */
 const ohneAnlagen = (k, t) => {
+  // ab 1.38.1: im Kopf der Folgeseiten eine statt zwei Leerzeilen zwischen Logo und Text (tests/uebung.cjs) – die zweite hier weggelassen
+  if (/^word\/header\d+\.xml$/.test(k) && t.includes('PAGE')) return t.replace(/(<w:p>(?:(?!<\/w:p>).)*<w:t[^>]*(?:\/>|><\/w:t>)(?:(?!<\/w:p>).)*<\/w:p>)\1/s, '$1');
   if (k !== 'word/document.xml') return t;
   const a = t.lastIndexOf('</w:tbl>') + 8, e = t.lastIndexOf('<w:sectPr');
   return (e > a ? t.slice(0, a) + t.slice(e) : t).replace(/ ?\(Anlage \d+\)/g, '')

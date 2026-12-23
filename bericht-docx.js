@@ -114,7 +114,8 @@ function erstellen(D, m, bilder, optionen = {}) {
   ] });
 
   /* Kennzeilen „ÜBUNG – kein echtes Gutachten“ (rot, ab 1.29.2 nur bei _Projekt.json uebung: true) / „ENTWURF – nicht versenden“ (rot)
-     / „Vorläufig …“: auf dem Deckblatt über dem Titel, auf den Folgeseiten in der zweiten Leerzeile des Kopfes – die Seitenaufteilung
+     / „Vorläufig …“: auf dem Deckblatt über dem Titel, auf den Folgeseiten in einer eigenen Zeile zwischen der Leerzeile unter dem Logo
+     und den vier Kopfzeilen (ab 1.38.1; ohne Kennzeile steht dort nur die eine Leerzeile) – die Seitenaufteilung
      bleibt gleich (alle drei zusammen brechen im Kopf in eine zweite Zeile um; der Kopf endet trotzdem weit über dem Textbeginn). */
   const kennRuns = (o = {}) => (m.kennzeilen || []).flatMap((k, i) => [...(i ? [t('  ·  ', o)] : []),
     t(k.text, { bold: true, ...(k.art === 'entwurf' || k.art === 'uebung' ? { color: 'C00000' } : {}), ...o })]);
@@ -128,7 +129,7 @@ function erstellen(D, m, bilder, optionen = {}) {
   const kopfFolge = new Header({ children: [
     new Paragraph({ children: [logo(3.97, -0.26, -0.44), t('\t'), new TextRun({ font: FONT, children: ['Seite ', PageNumber.CURRENT, ' von ', PageNumber.TOTAL_PAGES] })],
       tabStops: [{ type: TabStopType.RIGHT, position: B }], spacing: { ...LINE1, after: 0 } }),
-    einfach([t('')]), einfach((m.kennzeilen || []).length ? kennRuns({ size: 18 }) : [t('')]),
+    einfach([t('')]), ...((m.kennzeilen || []).length ? [einfach(kennRuns({ size: 18 }))] : []),
     ...m.kopf.map(k9),
   ] });
 

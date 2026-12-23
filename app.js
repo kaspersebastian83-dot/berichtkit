@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.38.0';
+const APP_VERSION = '1.38.1';
 const APP_DATE = '23.12.2026';
 const CHANGELOG = [
+  ['1.38.1', '23.12.2026', 'Word-Datei: In der Kopfzeile ab Seite 2 steht zwischen Logo und Text nur noch eine Leerzeile statt zwei – im Brand- und im Asbestbericht. Alles andere bleibt wie bisher.'],
   ['1.38.0', '23.12.2026', 'Hat der Bericht noch Lücken, wird er jetzt als Entwurf gespeichert: Der Dateiname endet auf „_ENTWURF“, die Lücken stehen wie bisher gelb im Text. Den Bericht in Word fertig schreiben und danach in der Projektzentrale auf „Entwurf ist fertig“ klicken – dort bekommt er seinen fertigen Namen. Ein schon vorhandener fertiger Bericht wird dabei nicht angetastet. Ohne Lücken bleibt alles wie bisher.'],
   ['1.37.0', '22.12.2026', 'Ergebnistabellen Chlorid und PAK (5.2/5.3) stehen jetzt immer im Bericht, sobald es Ergebnisse von Wischproben gibt. Der Haken „Ergebnistabellen Chlorid/PAK in 5.“ ist vorbelegt und lässt sich im Einzelfall abwählen – dann steht wie bisher der Verweis auf den Prüfbericht da. Auch angefangene Berichte bekommen die Tabellen, wenn der Haken dort nie angefasst wurde. Wer ihn selbst abgewählt hat, behält den Bericht ohne Tabellen. Bei nur einer Wischprobe heißt es „Das Ergebnis ist in Tabelle 1 aufgeführt.“'],
   ['1.36.0', '22.12.2026', 'Zweck des Probenplans im Bericht: Ist ein Probenplan als Anlage dabei, steht hinter dem Verweis auf ihn jetzt „Der Probenplan dient ausschließlich der Dokumentation der Entnahmestellen und -flächen. Flächen und Mengen sind vom ausführenden Unternehmen vor Ort zu ermitteln.“ – im Brandbericht in „4. Probenahme“, im Asbestbericht in „2. Probenahme und Untersuchung“. Berichte ohne Probenplan bleiben wie bisher.'],
