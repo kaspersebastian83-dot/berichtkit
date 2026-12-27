@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.38.1';
-const APP_DATE = '23.12.2026';
+const APP_VERSION = '1.38.2';
+const APP_DATE = '27.12.2026';
 const CHANGELOG = [
+  ['1.38.2', '27.12.2026', 'Wird ein anderes Projekt geöffnet, während BerichtKit das vorige noch liest (z. B. zweimal kurz hintereinander aus der Projektzentrale), stehen keine Laborergebnisse, Proben oder Projektdaten des vorigen Projekts mehr im Bericht des neuen.'],
   ['1.38.1', '23.12.2026', 'Word-Datei: In der Kopfzeile ab Seite 2 steht zwischen Logo und Text nur noch eine Leerzeile statt zwei – im Brand- und im Asbestbericht. Alles andere bleibt wie bisher.'],
   ['1.38.0', '23.12.2026', 'Hat der Bericht noch Lücken, wird er jetzt als Entwurf gespeichert: Der Dateiname endet auf „_ENTWURF“, die Lücken stehen wie bisher gelb im Text. Den Bericht in Word fertig schreiben und danach in der Projektzentrale auf „Entwurf ist fertig“ klicken – dort bekommt er seinen fertigen Namen. Ein schon vorhandener fertiger Bericht wird dabei nicht angetastet. Ohne Lücken bleibt alles wie bisher.'],
   ['1.37.0', '22.12.2026', 'Ergebnistabellen Chlorid und PAK (5.2/5.3) stehen jetzt immer im Bericht, sobald es Ergebnisse von Wischproben gibt. Der Haken „Ergebnistabellen Chlorid/PAK in 5.“ ist vorbelegt und lässt sich im Einzelfall abwählen – dann steht wie bisher der Verweis auf den Prüfbericht da. Auch angefangene Berichte bekommen die Tabellen, wenn der Haken dort nie angefasst wurde. Wer ihn selbst abgewählt hat, behält den Bericht ohne Tabellen. Bei nur einer Wischprobe heißt es „Das Ergebnis ist in Tabelle 1 aufgeführt.“'],
@@ -347,7 +348,21 @@ async function zweiOrteZeigen(dir) {
   el.hidden = !z.length; el.innerHTML = z.map(e => esc(SO.zweiOrteText(e))).join('<br>');
   return z.map(e => e.bereich + ':' + e.alt.map(a => a.name + '@' + (a.zeit || 0)).join(',')).join('|');
 }
-async function oeffnen(dir) {
+/** Projekte nacheinander öffnen (ab 1.38.2): Kommt der Link zu einem anderen Projekt, während noch gelesen wird, bricht das laufende Lesen ab
+    und erst danach beginnt das neue – sonst landen Laborwerte und Proben des einen Projekts im Bericht des anderen. */
+let oeffnenLauf = 0, oeffnenKette = Promise.resolve();
+function oeffnen(dir) {
+  const lauf = ++oeffnenLauf, adresse = location.hash;
+  const l = oeffnenKette.then(() => {
+    if (lauf !== oeffnenLauf) return;   // inzwischen noch ein Projekt gewählt
+    // das abgebrochene Lesen kann Berichtsart oder Mitteilung in die Adresse geschrieben haben
+    if (location.hash !== adresse) history.replaceState(history.state, '', location.pathname + location.search + adresse);
+    return oeffnenJetzt(dir, () => lauf !== oeffnenLauf);
+  });
+  oeffnenKette = l.catch(() => {});
+  return l;
+}
+async function oeffnenJetzt(dir, veraltet) {
   await zustandAbschliessen();
   S.laedt = true;
   S.dir = dir; S.kartenGesetzt = false; S.sperreOffen = false; S.wahlFrage = ''; S.asbestBestaetigt = '';   // Karten beim ersten vollständigen Zeichnen nach den offenen Stellen auf-/zuklappen
@@ -364,23 +379,25 @@ async function oeffnen(dir) {
   S.ergStand = null; ergStandZeigen();   // B2: Stand des vorigen Projekts nicht mitnehmen (auch wenn das Lesen gleich scheitert)
   const q = (ok, text) => S.quellen.push({ ok, text });
   try {
-    await archivLesen();
+    await archivLesen(); if (veraltet()) return;
     S.ordner.kuerzel = ordnerKuerzel(dir.name);
     // Projektdaten, ResultKit, LabelKit – später beim Zurückkommen ins Fenster und vor dem Speichern erneut verglichen (quellenAuffrischen)
     S.zweiOrteGesehen = ''; zweiOrteZeigen(dir).then(h => { if (S.dir === dir) S.zweiOrteGesehen = h; }).catch(() => {});   // K1: Dateien an zwei Orten? – im Hintergrund
     S.stempel = await quellenStempel(dir).catch(() => null);
-    quellenUebernehmen(await quellenLesen(dir));
+    quellenUebernehmen(await quellenLesen(dir)); if (veraltet()) return;
     // FotoKit
     S.fk = null; S.fotosDir = await SO.unter(dir, ['Fotos']).catch(() => null);
     const of = await SO.ort(dir, 'fotokit');
     const rf = of.dir ? await leseJson(of.dir, '_Bildumbenenner.json').catch(() => null) : null;
     if (rf && rf.data) { S.fk = rf.data; q(true, 'Fotos mit Probennummer aus FotoKit'); } else q(false, 'Keine FotoKit-Daten – der Bericht kommt ohne Fotos.');
+    if (veraltet()) return;
     fotoListeBauen();
-    await formStart();
+    await formStart(veraltet); if (veraltet()) return;
     await anlagenLesen().catch(e => q(false, 'Anlagen nicht vollständig lesbar: ' + (e && e.message || e)));
   } catch (e) {
     fehler('Projekt konnte nicht gelesen werden: ' + (e && e.message || e));
   }
+  if (veraltet()) return;   // S.laedt bleibt: das nächste Projekt folgt sofort
   S.laedt = false;
   titelSetzen();
   render();
@@ -797,7 +814,7 @@ const formNeu = () => {
 /** Projektdaten oder Einstellungen neu: Vorgaben neu, eigene Angaben bleiben. */
 function vorgabenNeu() { S.vorgabe = vorgabenBerechnen(); formNeu(); }
 const bereinigenCtx = (alt, berichte) => ({ vorgabe: S.vorgabe, naechste: S.naechste, heute: heute(), alt, berichte: berichte || [] });
-async function formStart() {
+async function formStart(veraltet = () => false) {
   const key = 'berichtkit:form:' + (S.ordner.nr || S.ordner.name);
   let lokal = null; try { lokal = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { /* leer */ }
   S.naechste = await naechsteMitteilung();
@@ -805,6 +822,7 @@ async function formStart() {
   S.formKey = key; S.zustand = { text: null, geplant: 0, pruef: 0, berichte: [], entwuerfe: [], offen: new Set(), nachtrag: [] };
   let lesefehler = false;
   const geteilt = await zustandLesen().catch(e => { lesefehler = true; S.quellen.push({ ok: false, text: 'Angaben zum Bericht nicht lesbar: ' + (e && e.message || e) }); return null; });
+  if (veraltet()) return;   // ab hier gelten Berichtsart und Mitteilung aus der Adresse – die gehört schon zum nächsten Projekt
   unlesbarZeigen();
   /* m3 (Audit): Projekt am früheren Ort (vor 26.0560, nie übernommen) und noch keine _BerichtKit.json – beim bloßen Öffnen nichts
      anlegen (auch nicht „Mitteilungen“). Berichtsart und frühere Angaben bleiben in diesem Browser, bis die Datei ohnehin entsteht
