@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.38.2';
-const APP_DATE = '27.12.2026';
+const APP_VERSION = '1.38.3';
+const APP_DATE = '28.12.2026';
 const CHANGELOG = [
+  ['1.38.3', '28.12.2026', 'Steht im Prüfbericht als Asbestgehalt „0 %“, gilt die Probe als „kein Asbest nachgewiesen“ – jetzt in allen Spektron-Apps gleich. Nennt der Prüfbericht eine Asbestart (z. B. Chrysotil), bleibt es „nachgewiesen“.'],
   ['1.38.2', '27.12.2026', 'Wird ein anderes Projekt geöffnet, während BerichtKit das vorige noch liest (z. B. zweimal kurz hintereinander aus der Projektzentrale), stehen keine Laborergebnisse, Proben oder Projektdaten des vorigen Projekts mehr im Bericht des neuen.'],
   ['1.38.1', '23.12.2026', 'Word-Datei: In der Kopfzeile ab Seite 2 steht zwischen Logo und Text nur noch eine Leerzeile statt zwei – im Brand- und im Asbestbericht. Alles andere bleibt wie bisher.'],
   ['1.38.0', '23.12.2026', 'Hat der Bericht noch Lücken, wird er jetzt als Entwurf gespeichert: Der Dateiname endet auf „_ENTWURF“, die Lücken stehen wie bisher gelb im Text. Den Bericht in Word fertig schreiben und danach in der Projektzentrale auf „Entwurf ist fertig“ klicken – dort bekommt er seinen fertigen Namen. Ein schon vorhandener fertiger Bericht wird dabei nicht angetastet. Ohne Lücken bleibt alles wie bisher.'],

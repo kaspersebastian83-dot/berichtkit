@@ -353,6 +353,10 @@ fall('Einzelteile: Befund, Namen, Zahlwörter', () => {
   assert.deepEqual(T.asbestBefund(D.werte.chrysotil), { text: 'Chrysotil, 5 - 20 %', gefunden: true, eindeutig: true });
   assert.deepEqual(T.asbestBefund(D.werte.kein), { text: 'Kein Asbest nachgewiesen', gefunden: false, eindeutig: true });
   assert.equal(T.asbestBefund([{ p: 'Asbest', r: 'siehe Bemerkung', u: '' }]).eindeutig, false);
+  // ab 1.38.3: Gehalt „0 %“ = nicht nachgewiesen; eine genannte Asbestart zählt weiter, unklarer Text bleibt unklar
+  const gehalt = (r, art) => T.asbestBefund([...(art ? [{ p: 'Asbestart', r: art, u: '' }] : []), { p: 'Asbestgehalt', r, u: '%' }]);
+  for (const r of ['0', '0,0', '0 %']) assert.deepEqual([gehalt(r).gefunden, gehalt(r).eindeutig], [false, true], r);
+  assert.deepEqual([gehalt('0,01').gefunden, gehalt('0', 'Chrysotil').gefunden, gehalt('0', 'siehe Bemerkung').eindeutig], [true, true, false]);
   assert.equal(T.person({ personen: { Ric: { geschlecht: 'w' } } }, [{ ordnerKuerzel: 'Ric', name: 'Dr. Ricarda Muster' }], 'Ric').satz, 'Frau Dr. Muster');
   assert.equal(T.person({ personen: { X: { geschlecht: 'w', name: 'M. Sc. Nadine Beispiel' } } }, [], 'X').satz, 'Frau Beispiel');
   assert.equal(T.zahlwort(12), 'zwölf'); assert.equal(T.zahlwort(13), '13');
