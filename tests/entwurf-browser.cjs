@@ -9,6 +9,7 @@
 // 6  Fertige Datei beim Büro: wie bisher nur „Als 2. Mitteilung speichern“ – mit Lücken als Entwurf der 2.
 // 7  Ein Kollege speichert die Angaben gleichzeitig aus einem älteren Stand (ohne den Entwurf): der Vermerk kommt zurück, auch ohne weitere Eingabe.
 //    „Entwurf ist fertig“ in der Projektzentrale (Vermerk steht unter „berichte“) macht das nicht rückgängig.
+// 8  Anderes Projekt geöffnet, während das erste noch gelesen wird: nichts vom ersten im zweiten.
 const assert = require('node:assert/strict'), http = require('node:http'), fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const { chromium } = require('playwright');
 const B = require('./daten/beispiel.cjs');
@@ -169,6 +170,31 @@ let n = 0; const ok = name => { n++; console.log('ok –', name); };
     const d7 = await bis(d => JSON.stringify(d.form).includes('2026-10-18'), 'Eingabe gespeichert');
     assert.ok(!namen(d7).includes(EW), 'fertig gemachter Entwurf kommt nicht zurück'); assert.ok(d7.berichte.some(b => b.datei === FERTIG));
     ok('Kollege schreibt gleichzeitig: Vermerke zum Entwurf bleiben, fertig gemachte kommen nicht zurück');
+
+    // ---------- 8: anderes Projekt, während das erste noch gelesen wird ----------
+    const P2 = '99.9002 Nebenweg Musterstadt Tst', artVorher = (await json(BK)).art;
+    await page.goto('about:blank'); await page.goto(url + 'index.html'); await page.waitForSelector('#start:not([hidden])');
+    await page.evaluate(async ({ P, P2 }) => {
+      await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Archiv')).getDirectoryHandle(P2, { create: true });
+      // Projekt 1 liest langsam (wie über das Netzlaufwerk)
+      const D = FileSystemDirectoryHandle.prototype, F = FileSystemFileHandle.prototype, gd = D.getDirectoryHandle, gf = D.getFileHandle, lies = F.getFile;
+      D.getDirectoryHandle = async function (n, o) { const h = await gd.call(this, n, o); if (this.__p1 || n === P) h.__p1 = true; return h; };
+      D.getFileHandle = async function (n, o) { const h = await gf.call(this, n, o); if (this.__p1) h.__p1 = true; return h; };
+      F.getFile = async function () { if (this.__p1) await new Promise(r => setTimeout(r, 300)); return lies.call(this); };
+    }, { P: PROJEKT, P2 });
+    for (const stufe of ['gerade begonnen', 'Ergebnisse gelesen']) {
+      await page.evaluate(P => { location.hash = '#projekt=' + encodeURIComponent(P) + '&art=asbest'; }, PROJEKT);
+      // im selben Schritt umschalten, sobald die Stufe erreicht ist – sonst wäre das Lesen womöglich schon fertig
+      await page.waitForFunction(({ P, P2, ganz }) => {
+        if (!S.dir || S.dir.name !== P || !S.laedt || (ganz && !S.erg)) return false;
+        location.hash = '#projekt=' + encodeURIComponent(P2) + '&art=brand'; return true;
+      }, { P: PROJEKT, P2, ganz: stufe !== 'gerade begonnen' }, { polling: 5 });
+      await page.waitForFunction(P => S.dir && S.dir.name === P && !S.laedt, P2);
+      await page.waitForTimeout(2500);   // früher kamen die Daten von Projekt 1 auch noch danach
+      assert.deepEqual(await page.evaluate(() => ({ nr: S.ordner.nr, art: S.art, pj: S.pj, lk: S.lk, erg: S.erg })), { nr: '99.9002', art: 'brand', pj: null, lk: null, erg: null }, `Wechsel: ${stufe}`);
+    }
+    assert.equal((await json(BK)).art, artVorher, 'Berichtsart des ersten Projekts bleibt');
+    ok('Anderes Projekt während des Lesens: keine Ergebnisse, Proben oder Projektdaten des vorigen im neuen');
 
     assert.deepEqual(dialoge, [], 'keine Browser-Dialoge'); assert.deepEqual(fehler, [], 'keine Skriptfehler');
     console.log(`Entwurf im Browser: ${n} Teile bestanden.`);
