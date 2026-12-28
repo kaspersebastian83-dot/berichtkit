@@ -15,6 +15,9 @@ const ROOT = path.join(__dirname, '..'), ALT_COMMIT = '7fcbc0c';   // BerichtKit
 const altDatei = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bk-1.29.2-')), 'mitteilungen.js');
 fs.writeFileSync(altDatei, execFileSync('git', ['-C', ROOT, 'show', ALT_COMMIT + ':mitteilungen.js']));
 const MALT = require(altDatei);
+const altAnlagen = path.join(path.dirname(altDatei), 'anlagen.js');
+fs.writeFileSync(altAnlagen, execFileSync('git', ['-C', ROOT, 'show', ALT_COMMIT + ':anlagen.js']));
+const AALT = require(altAnlagen);
 let n = 0; const fall = (name, fn) => { fn(); n++; console.log('ok –', name); };
 
 const NR = D.NR.A, O = D.ORDNER.A, SUB = 'fotos Ka 20.08';
@@ -130,8 +133,27 @@ fall('Byte-gleich mit 1.29.2: Projektzentrale (ohne Fotoliste, auch mit nur noch
   for (const mt of ['m1', 'm2']) gleich(eingabe({ fk: alt, pj: ein }), mt, 'ohne bilddokus, ein Termin ' + mt);   // Projekt, das nie mehrere Termine hatte
   // erkennen() ohne Mitteilungs-Ebene nimmt bilderAlle gar nicht (anlagen.js unverändert)
   // ab 1.31.0 nur ohne Anlagen-Nummern in verweisSatz und ohne die Hinweise zur Anlagen-Nr. der Bilddokumentation geändert – erkennen() gleich
-  const ab = t => t.slice(0, t.indexOf('function zusammenstellen('));   // alles vor zusammenstellen(): erkennen() und seine Helfer
-  assert.equal(ab(fs.readFileSync(path.join(ROOT, 'anlagen.js'), 'utf8')), ab(execFileSync('git', ['-C', ROOT, 'show', ALT_COMMIT + ':anlagen.js'], { encoding: 'utf8' })), 'anlagen.js bis zusammenstellen() unverändert');
+  // ab 1.39.0 nimmt bilddokuFinden() auch zwei vermerkte PDFs (normale Fotos, Asbest-Fotos) – alles andere im Text gleich, mit einer Bilddoku gleiches Ergebnis
+  const FN = 'function bilddokuFinden(', ohneFinden = t => {   // alles vor zusammenstellen(), ohne den Rumpf von bilddokuFinden()
+    const a = t.slice(0, t.indexOf('function zusammenstellen(')), von = a.indexOf(FN), bis = a.indexOf('\n}\n', von);
+    assert.ok(von > 0 && bis > von, 'bilddokuFinden() gefunden');
+    return a.slice(0, von) + a.slice(bis);
+  };
+  const neu = fs.readFileSync(path.join(ROOT, 'anlagen.js'), 'utf8');
+  assert.equal(ohneFinden(neu), ohneFinden(fs.readFileSync(altAnlagen, 'utf8')), 'anlagen.js bis zusammenstellen() unverändert (außer bilddokuFinden)');
+  assert.doesNotMatch(neu, /bilderAlle/);
+  const doku = (dateien, mehr) => ({ ...alt, bilddoku: { ...alt.bilddoku, dateien, ...mehr } }), teile = [1, 2].map(i => DOKU.t1.replace('.pdf', ` - Teil ${i} von 2.pdf`));
+  const faelle = [
+    ['eine PDF, vermerkt', {}], ['zwei PDFs, eine vermerkt', { pdfs: [DOKU.t1, DOKU.t2], fk: alt }], ['nichts vermerkt', { fk: null }], ['vermerkte PDF fehlt', { pdfs: [DOKU.t2], fk: alt }],
+    ['geteilt', { pdfs: teile, fk: doku(teile) }], ['Teil fehlt', { pdfs: teile.slice(0, 1), fk: doku(teile.slice(0, 1)) }], ['Teil fehlt, nicht vermerkt', { pdfs: teile.slice(1), fk: null }],
+    ['Foto dazu', { fk: alt, direkt: [...direkt, 'IMG_neu.jpg'] }], ['Inhalt geändert', { fk: { ...alt, dokuGeaendert: '2026-12-03T08:00:00Z' } }], ['ohne Projektnummer', { pdfs: ['Bilddokumentation.pdf'], fk: null }],
+  ];
+  for (const [was, o] of faelle) {
+    const e = { ...eingabe({ pdfs: [DOKU.t1], fk: alt, ...o }), pj: ein, projekt: ein, ...('fk' in o ? { fk: o.fk } : {}) };
+    const mit = X => X.erkennen(e);
+    assert.ok(mit(A).bilddoku, was + ': Bilddoku gefunden');
+    assert.deepEqual(mit(A), mit(AALT), 'erkennen() wie 1.29.2: ' + was);
+  }
 });
 fall('bilderJeTermin: Liste genau nach FotoKits Zuordnung', () => {
   const e = eingabe();
