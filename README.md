@@ -82,6 +82,8 @@ Die Ortstermine (Termin 1 und weitere) liest `ortstermine.js` (ab 1.26.0, ebenfa
   Übungsordner `_Spektron-Uebung`, Spektron-Tour), bekommt der Bericht die rote Kennzeile „ÜBUNG – kein echtes Gutachten“ vor allen anderen
   (auch vor „ENTWURF“) – Deckblatt über dem Titel, eigene Zeile im Kopf jeder Folgeseite (unter Logo und Leerzeile), Vorschau. Dateiname, Lücken, Sperren, Speichern und
   Übergabe wie bei jedem Projekt; ohne das Feld (oder mit einem anderen Wert als `true`) byte-gleiches Word wie 1.29.1 (bis auf spätere gewollte Änderungen, z. B. ab 1.38.1 eine statt zwei Leerzeilen unter dem Logo; `tests/uebung.cjs`).
+- **Zwei Bilddokumentationen (ab 1.39.0):** Nennt FotoKits Vermerk (`bilddoku.dateien`) die PDFs der normalen Fotos und der Asbest-Fotos (`…_Asbest.pdf`, FotoKit ab 2.20.0),
+  sind beide zusammen die Anlage „Bilddokumentation“ (`anlagen.js` `bilddokuFinden`, byte-gleich in der Projektzentrale).
 - **Lücken (ab 1.38.0):** Der Bericht wird nach Rückfrage („Als Entwurf speichern“) als `<n>._Mitteilung_<Nr>_ENTWURF.docx` gespeichert – ohne rote Kopfzeile, Lücken gelb. Eine fertige Datei
   daneben bleibt unberührt. Vermerk in `_BerichtKit.json` unter `entwuerfe` (Felder wie `berichte`: `datei` = fertiger Name, dazu `entwurf` = Dateiname), nicht unter `berichte`. In Word fertig schreiben, dann in der
   Projektzentrale (ab 1.72.0) „Entwurf ist fertig“: prüft Lücken, legt die Datei unter dem fertigen Namen ab und macht aus dem Vermerk einen Eintrag in `berichte`. Test: `tests/entwurf-browser.cjs`.

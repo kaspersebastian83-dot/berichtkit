@@ -35,6 +35,27 @@ fall('Bilddoku in Teilen = eine Anlage; fehlender Teil → unvollständig', () =
   assert.equal(k.dateien.length, 2); assert.equal(k.veraltet, null); assert.match(k.grund, /vor 1\.29/);
 });
 
+fall('Normale Fotos und Asbest-Fotos getrennt (FotoKit 2.20.0): beide vermerkten PDFs = eine Anlage', () => {
+  const b = 'Bilddokumentation_99.9001_2026-10-30', n = b + '.pdf', a1 = b + '_Asbest_Teil_1_von_2.pdf', a2 = b + '_Asbest_Teil_2_von_2.pdf';
+  const doku = o => fk({ bilddoku: { dateien: [n, a1, a2], erstellt: iso(t0), anlage: 'Anlage 2' }, ...o });
+  let k = A.bilddokuFinden(fotos([a2, t0], [n, t0 - 5 * min], [a1, t0]), doku(), '99.9001');
+  assert.deepEqual(k.dateien, ['Fotos/' + n, 'Fotos/' + a1, 'Fotos/' + a2], 'Reihenfolge wie vermerkt');
+  assert.equal(k.veraltet, false); assert.equal(k.unvollstaendig, false); assert.equal(k.t, t0); assert.equal(k.nrImDokument, 2);
+  assert.equal(k.details, '2 PDFs, 3 Dateien');
+  k = A.bilddokuFinden(fotos([a1, t0], [a2, t0], [n, t0]), doku({ dokuGeaendert: iso(t0 + 10 * min) }), '99.9001');
+  assert.equal(k.veraltet, true, 'eine der beiden ist nicht mehr aktuell');
+  // je eine Datei
+  const a = b + '_Asbest.pdf';
+  k = A.bilddokuFinden(fotos([a, t0], [n, t0]), fk({ bilddoku: { dateien: [n, a], erstellt: iso(t0), anlage: 'Anlage 2' } }), '99.9001');
+  assert.deepEqual(k.dateien, ['Fotos/' + n, 'Fotos/' + a]); assert.equal(k.details, '2 PDFs');
+  // eine der beiden gelöscht: wie bisher die neueste vorhandene, nicht als vermerkt
+  k = A.bilddokuFinden(fotos([n, t0]), fk({ bilddoku: { dateien: [n, a], erstellt: iso(t0), anlage: 'Anlage 2' } }), '99.9001');
+  assert.deepEqual(k.dateien, ['Fotos/' + n]);
+  // ein vermerkter Teil fehlt in der Liste der Dokus eines anderen Projekts nicht mit
+  k = A.bilddokuFinden(fotos([n, t0], ['Bilddokumentation_99.9002_2026-10-30_Asbest.pdf', t0]), fk({ bilddoku: { dateien: [n, 'Bilddokumentation_99.9002_2026-10-30_Asbest.pdf'], erstellt: iso(t0) } }), '99.9001');
+  assert.deepEqual(k.dateien, ['Fotos/' + n], 'fremde Projektnummer nie anhängen');
+});
+
 fall('Bilddoku über das KI-ZIP erstellt: „<Nr>_<Anlage>_Bilddokumentation.pdf“', () => {
   const k = A.bilddokuFinden(fotos(['99.9001_Anlage 2_Bilddokumentation_Teil_1_von_2.pdf', t0], ['99.9001_Anlage 2_Bilddokumentation_Teil_2_von_2.pdf', t0], ['Bilddokumentationen-Notizen.txt', t0]), fk({ bilddoku: undefined }));
   assert.equal(k.dateien.length, 2); assert.equal(k.unvollstaendig, false); assert.equal(k.veraltet, false);

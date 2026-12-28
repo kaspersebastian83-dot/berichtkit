@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.38.3';
+const APP_VERSION = '1.39.0';
 const APP_DATE = '28.12.2026';
 const CHANGELOG = [
+  ['1.39.0', '28.12.2026', 'Zwei Bilddokumentationen im Bericht: Wurden in FotoKit (ab 2.20.0) die normalen Fotos und die Asbest-Fotos getrennt erstellt, gehören beide PDFs zur Anlage „Bilddokumentation“ und stehen je mit eigener Zeile unter „Anlagen“. Ist eine der beiden nicht mehr aktuell, steht der gewohnte Hinweis da. Mit nur einer Bilddokumentation bleibt alles wie bisher.'],
   ['1.38.3', '28.12.2026', 'Steht im Prüfbericht als Asbestgehalt „0 %“, gilt die Probe als „kein Asbest nachgewiesen“ – jetzt in allen Spektron-Apps gleich. Nennt der Prüfbericht eine Asbestart (z. B. Chrysotil), bleibt es „nachgewiesen“.'],
   ['1.38.2', '27.12.2026', 'Wird ein anderes Projekt geöffnet, während BerichtKit das vorige noch liest (z. B. zweimal kurz hintereinander aus der Projektzentrale), stehen keine Laborergebnisse, Proben oder Projektdaten des vorigen Projekts mehr im Bericht des neuen.'],
   ['1.38.1', '23.12.2026', 'Word-Datei: In der Kopfzeile ab Seite 2 steht zwischen Logo und Text nur noch eine Leerzeile statt zwei – im Brand- und im Asbestbericht. Alles andere bleibt wie bisher.'],
