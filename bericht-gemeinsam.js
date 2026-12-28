@@ -92,7 +92,8 @@ const ASBEST = /asbest|chrysotil|amosit|krokydolith|tremolit|aktinolith|anthophy
 const POSITIV = /nachgewiesen|positiv|enthalten|gefunden|^ja$|chrysotil|amosit|krokydolith|tremolit|aktinolith|anthophyllit/i;
 const NEGATIV = /nicht|kein|negativ|n\.\s*n\.|^<|unter/i;
 const GEHALT = /^asbestgehalt\b/i, ART = /^asbest(?:art)?\b/i;
-const gehaltPositiv = w => GEHALT.test(s(w.p)) && /\d/.test(w.r) && !/^\s*</.test(w.r) && !NEGATIV.test(s(w.r));
+const NULLGEHALT = /^0+(?:[.,]0+)?\s*%?$/;   // „0 %“ ist kein Nachweis (Dr. S, 28.12.2026); eine genannte Asbestart zählt weiter
+const gehaltPositiv = w => GEHALT.test(s(w.p)) && /\d/.test(w.r) && !/^\s*</.test(w.r) && !NEGATIV.test(s(w.r)) && !NULLGEHALT.test(s(w.r));
 function asbestBefund(werte) {
   const a = (werte || []).filter(w => ASBEST.test(w.p || '') && !/^[-–—]?$/.test(s(w.r)));
   if (!a.length) return null;
@@ -101,7 +102,7 @@ function asbestBefund(werte) {
   const sortiert = [...a.filter(w => !GEHALT.test(s(w.p))), ...a.filter(w => GEHALT.test(s(w.p)))];
   const text = [...new Set(sortiert.map(teil))].join(', ');
   const gefunden = a.some(w => (POSITIV.test(s(w.r)) && !NEGATIV.test(s(w.r))) || gehaltPositiv(w));
-  const negativ = !gefunden && a.every(w => NEGATIV.test(s(w.r)) || /^[-–—]?$/.test(s(w.r)));
+  const negativ = !gefunden && a.every(w => NEGATIV.test(s(w.r)) || (GEHALT.test(s(w.p)) && NULLGEHALT.test(s(w.r))) || /^[-–—]?$/.test(s(w.r)));
   return { text, gefunden, eindeutig: gefunden || negativ };
 }
 /** KMF-Angaben aus den Laborwerten (ResultKit liest sie als normale Werte) */
