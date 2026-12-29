@@ -393,11 +393,11 @@ fall('Lücke → Feld: jede Lücke des Brandberichts steht in FELDER.brand, Feld
   assert.ok(!L.FELDER.brand.some(e => /folgt/.test(e.wo)), 'kein „Formular dafür folgt“');
   for (const [g, id] of [['[Brandlast und Schadenbild beschreiben]', '#fbSchadenbild'], ['[Sanierungsmaßnahmen Gebäude beschreiben]', '#fbSanGebaeude'],
     ['[Sanierungsmaßnahmen technische Einrichtung beschreiben]', '#fbSanTechnik'], ['[Sanierungsmaßnahmen Warenvorräte beschreiben]', '#fbSanWaren'],
-    ['[Schlussfolgerungen ergänzen]', '#fbSchluss'], ['[Bewertung der PAK-Materialproben ergänzen]', '#fbPakMaterial'], ['[Zusammenfassung der Sanierungsmaßnahmen ergänzen]', '#fbZusammenfassung'],
+    ['[Schlussfolgerungen ergänzen]', '#fbSchluss'], ['[Bewertung der PAK-Materialproben ergänzen]', '#fbPakMaterial'], ['[Bewertung der Chlorid-Bohrmehlproben ergänzen]', '#fbChloridBohrmehl'], ['[Zusammenfassung der Sanierungsmaßnahmen ergänzen]', '#fbZusammenfassung'],
     ['[Bereich eintragen]', '#fbBereich'], ['[Zweiten Bereich eintragen]', '#fbBereich2'], ['[Gefahrenbereich zweiter Bereich wählen]', '#fbGb2']])
     assert.equal(L.zuordnen([g], 'brand')[0].feld, id, g);
   assert.equal(L.zuordnen(['[Hintergrundreferenz 10 oder 100 µg/m²]'], 'brand')[0].feld, '#fbReferenz');
-  for (const g of ['[Bewertung der Chlorid-Bohrmehlproben ergänzen]', '[Bewertung der weiteren Untersuchungen ergänzen]', '[Schlussfolgerung für nicht eindeutige Ergebnisse ergänzen]'])
+  for (const g of ['[Bewertung der PAK-Bohrmehlproben ergänzen]', '[Bewertung der weiteren Untersuchungen ergänzen]', '[Schlussfolgerung für nicht eindeutige Ergebnisse ergänzen]'])
     assert.equal(L.zuordnen([g], 'brand')[0].wo, 'in Word ergänzen', g);
 });
 
@@ -820,6 +820,11 @@ fall('Ab 1.40.0: eigene Bewertung der PAK-Materialproben statt der Lücke; fehle
   assert.equal(L.zuordnen(['[Wert prüfen]'], 'brand', mit('Siehe [Wert prüfen]').lueckenFelder)[0].feld, '#fbPakMaterial', 'selbst geschriebene Lücke springt ins Feld');
   assert.ok(!modell({ ...mitForm(B2, { pakMaterial: 'Text ohne Probe' }) }).brand.mitPakMaterial, 'nur Wischproben: kein Feld');
   assert.ok(!text(modell({ ...mitForm(B2, { pakMaterial: 'Text ohne Probe' }) }), 5).includes('Text ohne Probe'));
+  const bm = chloridBohrmehl => modell({ ...mitForm(B2, { chloridBohrmehl }), lk: D.lk({ ui: { bohrmehlAktiv: true }, sonstige: [[1, '', 'Stütze', 'Bohrmehl', { tiefe: '0 – 2 mm', notiz: 'Chlorid' }]] }),
+    erg: D.erg([{ nr: 'S-1', proben: [[1, D.W.clMat('300', 'mg/kg'), 'Sonstige']] }]) });
+  assert.ok(bm('').brand.mitChloridBohrmehl); assert.ok(bm('').luecken.includes('[Bewertung der Chlorid-Bohrmehlproben ergänzen]')); assert.ok(!m.brand.mitChloridBohrmehl);
+  assert.equal(utext(bm('Eigene Bewertung.'), 'Korrosionsschäden'), 'An der Bohrmehlprobe (Probe 1, Stütze, Tiefe 0 – 2 mm) wurde ein Chloridgehalt von 300 mg/kg ermittelt. Eigene Bewertung.');
+  assert.ok(!bm('Eigene Bewertung.').luecken.some(g => /Bohrmehl/.test(g)));
   const fehlt = (l, e) => modell({ ...B2, lk: D.lk(l), erg: D.erg([{ nr: 'X-1', proben: e }]) }).hinweise.filter(h => /noch kein Ergebnis für/.test(h));
   assert.match(fehlt({ pak: [[1, '', 'Wand', 'Wischprobe'], [2, '', 'Dämmung', 'Dämmstoff']] }, [[1, D.W.pak('12'), 'PAK']]).join(), /^PAK: noch kein Ergebnis für P2 – /);
   assert.match(fehlt({ chlorid: [[1, '', 'Wand', 'Wischprobe'], [2, '', 'Putz', 'Putze / Spachtelmassen']], sonstige: [[3, '', 'Stütze', 'Bohrmehl', { tiefe: '0 – 2 mm', notiz: 'Chlorid' }]] }, [[1, D.W.cl('12'), 'Chlorid']]).join(), /^Chlorid: noch kein Ergebnis für P2, P3 – /);

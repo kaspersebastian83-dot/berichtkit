@@ -57,6 +57,7 @@ const FELDER = {
     { luecke: '[Untersuchungsparameter]', wo: 'LabelKit › Sonstige Proben › Untersuchungsparameter' },
     { luecke: '[Hintergrundreferenz 10 oder 100 µg/m²]', feld: '#fbReferenz', wo: 'Befund & Texte › Hintergrundreferenz PAK (Vorbelegung aus der Nutzung der Projektzentrale)' },
     { luecke: '[Ergebnis der Brandgeruchprüfung ergänzen]', wo: 'LabelKit › Brandgeruch: Ergebnisse aufdecken und alle fünf Bewertungen eintragen' },
+    { luecke: '[Bewertung der Chlorid-Bohrmehlproben ergänzen]', feld: '#fbChloridBohrmehl', ziel: '#fbChloridBohrmehl', wo: 'Befund & Texte › 5. Bewertung der Chlorid-Bohrmehlproben' },   // Feld ab 1.40.0
     { luecke: '[Bewertung der PAK-Materialproben ergänzen]', feld: '#fbPakMaterial', ziel: '#fbPakMaterial', wo: 'Befund & Texte › 5. Bewertung der PAK-Materialproben' },   // Feld ab 1.40.0
     { luecke: /^\[Bewertung der .+ ergänzen\]$/, wo: 'in Word ergänzen' },
     { luecke: /^\[Einordnung der (?:Chlorid|PAK)-Wischproben ergänzen\]$/, wo: 'ResultKit › Werte prüfen (Einheit je Fläche), sonst in Word ergänzen' },

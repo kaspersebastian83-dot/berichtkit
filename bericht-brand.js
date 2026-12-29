@@ -56,7 +56,7 @@ const SAN = [['gebaeude', 'sanGebaeude', 'Gebäude', '[Sanierungsmaßnahmen Geb�
 /** Freitextfelder der Brand-Seite (form.brand) – je Feld eine eigene Angabe */
 /** Formularfeld (index.html) je Sanierungsfeld */
 const SAN_FELD = { sanGebaeude: 'fbSanGebaeude', sanTechnik: 'fbSanTechnik', sanWaren: 'fbSanWaren' };
-const FREITEXT = ['schadenbild', 'pakMaterial', 'sanGebaeude', 'sanTechnik', 'sanWaren', 'schlussfolgerungen', 'zusammenfassung', 'zusatz'];
+const FREITEXT = ['schadenbild', 'chloridBohrmehl', 'pakMaterial', 'sanGebaeude', 'sanTechnik', 'sanWaren', 'schlussfolgerungen', 'zusammenfassung', 'zusatz'];
 /** Hintergrundreferenz PAK nach der Nutzung (wie ResultKit usageFromNutzung): Wohn-/Bürobereiche 10, Gewerbe/Industrie 100 µg/m² */
 const REFERENZ_NUTZUNG = { 'Wohnen': '10', 'Büro': '10', 'Öffentlich': '10', 'Gesundheit & Labor': '10', 'Gewerbe/Industrie': '100', 'Landwirtschaft': '100' };
 const referenzVorgabe = nutzung => REFERENZ_NUTZUNG[s(nutzung)] || '';
@@ -89,7 +89,7 @@ function vorgabe(pj) {
   return { titel: 'Sanierungsvorschlag', umfang: { gebaeude: true, technik: false, waren: false }, anwesende: '', nurBuero: false,
     teilnehmerliste: false, person2: '', brandort: '', gb: '', uebrige: s(pj && pj.nutzung) === 'Wohnen',
     tabellen: true, referenz: referenzVorgabe(pj && pj.nutzung), referenzGrund: '',
-    schadenbild: SCHADENBILD_START, pakMaterial: '', sanGebaeude: '', sanTechnik: '', sanWaren: '', schlussfolgerungen: '', zusammenfassung: '',
+    schadenbild: SCHADENBILD_START, chloridBohrmehl: '', pakMaterial: '', sanGebaeude: '', sanTechnik: '', sanWaren: '', schlussfolgerungen: '', zusammenfassung: '',
     bereich: '', bereich2: '', gb2: '', zusatz: '' };
 }
 
@@ -702,7 +702,8 @@ function bericht(eingabe) {
       }
     }
     if (clM.length) befund.push(...materialSaetze(clM, clW.length > 0, 'Chloridgehalt', 'Chloridgehalte', { material: '[Bewertung der Chlorid-Materialproben ergänzen]',
-      bohrmehl: '[Bewertung der Chlorid-Bohrmehlproben ergänzen]', probe: '[Bewertung der weiteren Chlorid-Proben ergänzen]' }));
+      bohrmehl: '[Bewertung der Chlorid-Bohrmehlproben ergänzen]', probe: '[Bewertung der weiteren Chlorid-Proben ergänzen]' },
+      { bohrmehl: () => ftx(fb.chloridBohrmehl, `${nr52} Bewertung der Chlorid-Bohrmehlproben`, '#fbChloridBohrmehl') }));
     if (abschluss) befund.push(abschluss);
   }
 
@@ -947,7 +948,8 @@ function bericht(eingabe) {
       zahlen: { chlorid: nCl, pak: nPak, pakMaterial: nPakM, kmf: kmf.length, asbest: asb.length, brandgeruch: nBg, chloridAndere: nClM, bohrmehl: nBm, sonstige: lk.sonstige.length },
       // Formular: Ergebnistabellen nur mit Chlorid-/PAK-Wischproben, Hintergrundreferenz nur mit PAK-Wischproben (Ergebnisse oder LabelKit)
       mitWischErgebnis: clW.length + pakW.length > 0, mitPakWisch: pakW.length > 0 || nPak > 0, referenzVorgabe: referenzVorgabe(P.nutzung),
-      ...(pakM.some(x => probenArt(x) === 'material') ? { mitPakMaterial: true } : {}) },   // Feld „Bewertung der PAK-Materialproben“ (ab 1.40.0), ohne → nicht im Modell
+      // Felder „Bewertung der PAK-Materialproben“ / „… der Chlorid-Bohrmehlproben“ (ab 1.40.0), ohne solche Ergebnisse → nicht im Modell
+      ...(pakM.some(x => probenArt(x) === 'material') ? { mitPakMaterial: true } : {}), ...(clM.some(x => probenArt(x) === 'bohrmehl') ? { mitChloridBohrmehl: true } : {}) },
   };
   modell.luecken = luecken(modell);
   // selbst geschriebene Lücken der Freitextfelder → Feld (bericht-luecken.js zuordnen); nur, was noch im Bericht steht

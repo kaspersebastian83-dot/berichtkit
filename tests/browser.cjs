@@ -810,6 +810,13 @@ const daten = {
     assert.deepEqual(cl5.kopf, ['Probe', 'Labor-Nr.', 'Entnahmestelle', 'Chlorid [µg/cm²]']);
     assert.deepEqual(cl5.hervor, cl5.werte.filter(w => !/</.test(w) && parseFloat(w.replace(',', '.')) > 10)); assert.ok(cl5.hervor.length && cl5.fett, JSON.stringify(cl5));
     assert.equal(cl5.legende, 'Korrosionschemisch relevante Größenordnung: 5 bis 10 µg/cm²; Werte darüber sind fett und grau hinterlegt.');
+    // ab 1.40.0: eigenes Feld für die Bewertung der Chlorid-Bohrmehlproben, der Text steht direkt hinter den Werten, die Lücke ist weg
+    assert.ok(await page.isVisible('#fbChloridBohrmehl') && !(await page.isVisible('#fbPakMaterial')), 'nur das Feld mit Ergebnissen');
+    assert.ok((await page.evaluate(() => modell().luecken)).includes('[Bewertung der Chlorid-Bohrmehlproben ergänzen]'));
+    await page.fill('#fbChloridBohrmehl', 'Eigene Bewertung Bohrmehl.');
+    await page.waitForFunction(() => /450 mg\/kg \(Probe 13, [^)]*\)\. Eigene Bewertung Bohrmehl\./.test(document.getElementById('vorschau').textContent));
+    assert.ok(!(await page.evaluate(() => modell().luecken)).some(x => /Bohrmehl/.test(x)));
+    if (process.env.BERICHT_AUSGABE) { await page.setViewportSize({ width: 1366, height: 768 }); await page.locator('#zeileChloridBohrmehl').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(process.env.BERICHT_AUSGABE, 'bohrmehl.png') }); }
     // abgewählt: Verweis auf den Prüfbericht, bleibt nach dem nächsten Öffnen abgewählt (eigene Wahl in _BerichtKit.json)
     await page.uncheck('#fbTabellen');
     await page.waitForFunction(() => /Die Einzelergebnisse sind dem Prüfbericht zu entnehmen\./.test(document.getElementById('vorschau').textContent));

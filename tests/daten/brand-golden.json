@@ -4061,7 +4061,8 @@
    },
    "mitWischErgebnis": true,
    "mitPakWisch": true,
-   "referenzVorgabe": "100"
+   "referenzVorgabe": "100",
+   "mitChloridBohrmehl": true
   },
   "luecken": [
    "[Brandlast und Schadenbild beschreiben]",

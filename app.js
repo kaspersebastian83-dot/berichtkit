@@ -7,7 +7,7 @@
 const APP_VERSION = '1.40.0';
 const APP_DATE = '29.12.2026';
 const CHANGELOG = [
-  ['1.40.0', '29.12.2026', 'Brandbericht: Neues Feld „Bewertung der PAK-Materialproben“ unter „Befund & Texte“. Der Text steht direkt hinter den Werten; bisher blieb dort immer eine gelbe Lücke, und der Bericht ließ sich nur als Entwurf speichern. Fehlen Laborergebnisse, nennt BerichtKit jetzt auch Material-, Bohrmehl- und weitere Proben (bisher nur Wischproben). Wird nach dem Speichern noch etwas geändert, ist „Erneut speichern“ wieder der Hauptknopf, damit nicht der alte Stand ans Büro geht.'],
+  ['1.40.0', '29.12.2026', 'Brandbericht: Neue Felder „Bewertung der Chlorid-Bohrmehlproben“ und „Bewertung der PAK-Materialproben“ unter „Befund & Texte“ (nur wenn es solche Ergebnisse gibt). Der Text steht direkt hinter den Werten; bisher blieb dort immer eine gelbe Lücke, und der Bericht ließ sich nur als Entwurf speichern. Fehlen Laborergebnisse, nennt BerichtKit jetzt auch Material-, Bohrmehl- und weitere Proben (bisher nur Wischproben). Wird nach dem Speichern noch etwas geändert, ist „Erneut speichern“ wieder der Hauptknopf, damit nicht der alte Stand ans Büro geht.'],
   ['1.39.1', '29.12.2026', 'Fehlersuche: Wer beim Wechsel in ein anderes Projekt noch in einem Feld stand, findet den Text jetzt im richtigen Projekt – vorher landete er im neuen. Getippter Text geht beim Aktualisieren der Seite nicht mehr verloren (Brandort, Anwesende, Versicherer, Labor, Begründung Referenz). Die Textfelder im Brandbericht ragen bei langen Fotonamen nicht mehr aus der Karte. Einstellungen lassen sich auch ohne offenes Projekt öffnen, ohne dass Namen und Rollen leer erscheinen; eine nicht lesbare Einstellungsdatei wird nur nach Rückfrage überschrieben. In FotoKit gedrehte oder neu zugeordnete Fotos erscheinen nach der Rückkehr ins Fenster gleich in der Vorschau. Eine rote Meldung verschwindet, sobald das Speichern geklappt hat. „Mitteilung Nr.“ nimmt nur ganze Zahlen, Datumsfelder nur vierstellige Jahre.'],
   ['1.39.0', '28.12.2026', 'Zwei Bilddokumentationen im Bericht: Wurden in FotoKit (ab 2.20.0) die normalen Fotos und die Asbest-Fotos getrennt erstellt, gehören beide PDFs zur Anlage „Bilddokumentation“ und stehen je mit eigener Zeile unter „Anlagen“. Ist eine der beiden nicht mehr aktuell, steht der gewohnte Hinweis da. Mit nur einer Bilddokumentation bleibt alles wie bisher.'],
   ['1.38.3', '28.12.2026', 'Steht im Prüfbericht als Asbestgehalt „0 %“, gilt die Probe als „kein Asbest nachgewiesen“ – jetzt in allen Spektron-Apps gleich. Nennt der Prüfbericht eine Asbestart (z. B. Chrysotil), bleibt es „nachgewiesen“.'],
@@ -1295,7 +1295,7 @@ function brandTexteZeigen(m, f) {
     + (mb.schadenereignis || mb.brandgut ? ' (Projektzentrale, nur zur Hilfe)' : 'Schadenereignis und Brandgut sind in der Projektzentrale nicht eingetragen');
   // 6.: je angehaktem Umfang ein Feld; mehrere → 6.1, 6.2 … (fortlaufend wie im Bericht), einer → ohne Nummer
   const an = (T.brandSanierung || []).filter(([k]) => (b.umfang || {})[k]);
-  $('zeilePakMaterial').hidden = !mb.mitPakMaterial;   // nur mit Ergebnissen von PAK-Materialproben
+  $('zeilePakMaterial').hidden = !mb.mitPakMaterial; $('zeileChloridBohrmehl').hidden = !mb.mitChloridBohrmehl;   // nur mit Ergebnissen dieser Proben
   $('zeilenSan').hidden = untersuchung; $('zeileSchluss').hidden = !untersuchung; $('zeileZusammenfassung').hidden = untersuchung;
   for (const [k, , titel] of T.brandSanierung || []) {
     const i = an.findIndex(x => x[0] === k), zeile = $('zeileSan' + SAN_ID[k]);
@@ -1310,7 +1310,7 @@ function brandTexteZeigen(m, f) {
     const be = String(bilder[d].beschreibung || '').trim(); return `<option value="${esc(d)}">${esc(d)}${be ? ' – ' + esc(be.length > 60 ? be.slice(0, 57) + '…' : be) : ' (ohne Beschreibung)'}</option>`; }).join('');
   document.querySelectorAll('select.foto-einfuegen').forEach(sel => { if (sel.dataset.opt !== opt) { sel.innerHTML = opt; sel.dataset.opt = opt; } sel.value = ''; sel.disabled = !reihe.length; });
 }
-const BRAND_TEXTE = [['fbSchadenbild', 'schadenbild'], ['fbPakMaterial', 'pakMaterial'], ['fbSanGebaeude', 'sanGebaeude'], ['fbSanTechnik', 'sanTechnik'], ['fbSanWaren', 'sanWaren'],
+const BRAND_TEXTE = [['fbSchadenbild', 'schadenbild'], ['fbChloridBohrmehl', 'chloridBohrmehl'], ['fbPakMaterial', 'pakMaterial'], ['fbSanGebaeude', 'sanGebaeude'], ['fbSanTechnik', 'sanTechnik'], ['fbSanWaren', 'sanWaren'],
   ['fbSchluss', 'schlussfolgerungen'], ['fbZusatz', 'zusatz'], ['fbZusammenfassung', 'zusammenfassung']];
 const SAN_ID = { gebaeude: 'Gebaeude', technik: 'Technik', waren: 'Waren' };
 /** „[Abb: Datei]“ als eigene Zeile an der Schreibmarke des Feldes einfügen */
