@@ -118,10 +118,10 @@ details.schreibweise code{font-family:var(--mono);font-size:11px;background:#fff
 .feld .radio.zwei{flex-direction:column;gap:3px;margin-bottom:0}
 .feld .lbl{align-self:start;padding-top:2px}
 /* Freitextfelder des Brandberichts: Beschriftung oben, Feld über die ganze Breite, darunter „Foto einfügen …“ */
-.feld.breit{grid-template-columns:1fr;gap:4px}
+.feld.breit{grid-template-columns:minmax(0,1fr);gap:4px}
 .feld.breit .quelle{grid-column:1;margin-top:0}
 .feld.breit .foto-zeile{display:flex;gap:8px;align-items:center}
-.feld.breit .foto-zeile select{width:auto;max-width:100%;font-size:12.5px;padding:2px 8px}
+.feld.breit .foto-zeile select{width:auto;min-width:0;max-width:100%;font-size:12.5px;padding:2px 8px}
 .feld.breit .foto-zeile .diktat-knopf{font-size:12.5px;padding:2px 10px;white-space:nowrap}
 /* Diktat einfügen (ab 1.30.0): links der Text wie kopiert, rechts so, wie er ins Feld kommt */
 #dlgDiktat{max-width:980px}
@@ -292,7 +292,7 @@ dialog .knoepfe{display:flex;justify-content:flex-end;gap:8px;padding:12px 22px;
       <summary><span class="kt"><h2>Bericht &amp; Auftrag</h2><span class="kz" id="zus1"></span></span><span class="ko" id="offen1" hidden></span><span class="kauf" aria-hidden="true"></span></summary>
       <div class="kinhalt">
         <p class="klein" id="brandVorschau" hidden><span id="brandVorschauText"></span></p>
-        <div class="feld"><label for="fDatum">Berichtsdatum</label><input type="date" id="fDatum"></div>
+        <div class="feld"><label for="fDatum">Berichtsdatum</label><input type="date" id="fDatum" max="9999-12-31"></div>
         <div class="feld"><label for="fMitteilung">Mitteilung Nr.</label><input type="number" id="fMitteilung" min="1" max="20" style="width:90px"></div>
         <div id="karteBrand" class="nur-brand" hidden>
           <div class="feld"><span class="lbl">Umfang</span><div class="radio zwei" id="fbUmfang" tabindex="-1" role="group" aria-label="Umfang der Untersuchung (2. Aufgabenstellung)">
@@ -305,8 +305,8 @@ dialog .knoepfe{display:flex;justify-content:flex-end;gap:8px;padding:12px 22px;
           <label><input type="radio" name="variante" value="eigen"> Probenahme durch uns</label>
           <label><input type="radio" name="variante" value="zugestellt"> zugestellte Probe</label>
         </div>
-        <div class="feld" id="zeileEingang"><label for="fEingang">Eingangsdatum</label><input type="date" id="fEingang"></div>
-        <div class="feld"><label for="fAuftrag">Auftragsdatum</label><input type="date" id="fAuftrag"><span class="quelle" id="qAuftrag"></span></div>
+        <div class="feld" id="zeileEingang"><label for="fEingang">Eingangsdatum</label><input type="date" id="fEingang" max="9999-12-31"></div>
+        <div class="feld"><label for="fAuftrag">Auftragsdatum</label><input type="date" id="fAuftrag" max="9999-12-31"><span class="quelle" id="qAuftrag"></span></div>
         <div class="feld"><span class="lbl">Deckblatt</span><div class="radio zwei" role="radiogroup" aria-label="Deckblatt">
           <label title="VN · Risiko · Versicherer · Schaden-Nr."><input type="radio" name="deckblatt" value="versicherung"> mit Versicherung</label>
           <label title="Auftraggeber · Schadenort · Schaden-Nr. – z. B. Hausverwaltung, Sanierer, Privatauftrag"><input type="radio" name="deckblatt" value="direkt"> ohne Versicherung</label></div>

@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.39.0';
-const APP_DATE = '28.12.2026';
+const APP_VERSION = '1.39.1';
+const APP_DATE = '29.12.2026';
 const CHANGELOG = [
+  ['1.39.1', '29.12.2026', 'Fehlersuche: Wer beim Wechsel in ein anderes Projekt noch in einem Feld stand, findet den Text jetzt im richtigen Projekt – vorher landete er im neuen. Getippter Text geht beim Aktualisieren der Seite nicht mehr verloren (Brandort, Anwesende, Versicherer, Labor, Begründung Referenz). Die Textfelder im Brandbericht ragen bei langen Fotonamen nicht mehr aus der Karte. Einstellungen lassen sich auch ohne offenes Projekt öffnen, ohne dass Namen und Rollen leer erscheinen; eine nicht lesbare Einstellungsdatei wird nur nach Rückfrage überschrieben. In FotoKit gedrehte oder neu zugeordnete Fotos erscheinen nach der Rückkehr ins Fenster gleich in der Vorschau. Eine rote Meldung verschwindet, sobald das Speichern geklappt hat. „Mitteilung Nr.“ nimmt nur ganze Zahlen, Datumsfelder nur vierstellige Jahre.'],
   ['1.39.0', '28.12.2026', 'Zwei Bilddokumentationen im Bericht: Wurden in FotoKit (ab 2.20.0) die normalen Fotos und die Asbest-Fotos getrennt erstellt, gehören beide PDFs zur Anlage „Bilddokumentation“ und stehen je mit eigener Zeile unter „Anlagen“. Ist eine der beiden nicht mehr aktuell, steht der gewohnte Hinweis da. Mit nur einer Bilddokumentation bleibt alles wie bisher.'],
   ['1.38.3', '28.12.2026', 'Steht im Prüfbericht als Asbestgehalt „0 %“, gilt die Probe als „kein Asbest nachgewiesen“ – jetzt in allen Spektron-Apps gleich. Nennt der Prüfbericht eine Asbestart (z. B. Chrysotil), bleibt es „nachgewiesen“.'],
   ['1.38.2', '27.12.2026', 'Wird ein anderes Projekt geöffnet, während BerichtKit das vorige noch liest (z. B. zweimal kurz hintereinander aus der Projektzentrale), stehen keine Laborergebnisse, Proben oder Projektdaten des vorigen Projekts mehr im Bericht des neuen.'],
@@ -365,6 +366,8 @@ function oeffnen(dir) {
   return l;
 }
 async function oeffnenJetzt(dir, veraltet) {
+  // Feld, in dem noch getippt wird, erst abschließen: der Text gehört zum bisherigen Projekt (sonst landete er beim Verlassen im neuen)
+  if (S.dir && !S.laedt && $('app').contains(document.activeElement)) document.activeElement.blur();
   await zustandAbschliessen();
   S.laedt = true;
   S.dir = dir; S.kartenGesetzt = false; S.sperreOffen = false; S.wahlFrage = ''; S.asbestBestaetigt = '';   // Karten beim ersten vollständigen Zeichnen nach den offenen Stellen auf-/zuklappen
@@ -683,7 +686,10 @@ async function anlagenLesen() {
   // Bausteinen der Projektzentrale (mitteilungen.js), damit beide dieselbe Liste rechnen. Ohne Ebene sucht erkennen() wie bis 1.27.0.
   const labor = S.mt ? (await laborDateien(dir).catch(() => [])).filter(d => /\.pdf$/i.test(d.name)).map(d => ({ name: d.name, t: d.t })) : [];
   if (lauf !== S.anlagenLauf || dir !== S.dir) return;
-  if (rf && rf.data) { S.fk = rf.data; fotoListeBauen(); }
+  if (rf && rf.data) {
+    if (V.stabil(rf.data.bilder || {}) !== V.stabil((S.fk && S.fk.bilder) || {})) S.thumbs = {};   // in FotoKit gedreht, umbenannt …: Vorschaubilder neu
+    S.fk = rf.data; fotoListeBauen();
+  }
   S.planSkalen = planSkalen;
   let wahl = null; S.anlagenMt = null;
   if (S.mt && BM) {
@@ -985,6 +991,7 @@ async function zustandSchreiben(bericht) {
     const text = JSON.stringify(daten, null, 1);
     const fh = await o.dir.getFileHandle(ZUSTAND_DATEI, { create: true }), w = await fh.createWritable(); await w.write(text); await w.close();
     if (await (await fh.getFile()).text() !== text) throw new Error('Zurücklesen stimmt nicht.');
+    if (S.zustand === z) fehlerErledigt(FEHLER_ANGABEN);
     const artAlt = z.art; z.text = text; z.berichte = berichte; z.entwuerfe = entwuerfe;
     if (!artNeu && datei) artVonKollege(z, datei); else z.art = art;   // ohne eigene Wahl: was ein Kollege gemerkt hat, wird gemeldet
     if (z.artNeu === artNeu) z.artNeu = '';
@@ -1132,6 +1139,9 @@ function modell(ueber) {
 
 /* ---------- Anzeige ---------- */
 function fehler(text) { $('fehler').hidden = !text; $('fehler').textContent = text || ''; }
+/** Rote Meldung eines früheren Versuchs wegnehmen – andere (z. B. „Projekt konnte nicht gelesen werden“) bleiben stehen */
+function fehlerErledigt(muster) { if (muster.test($('fehler').textContent)) fehler(''); }
+const FEHLER_VERSUCH = /^(Nicht gespeichert|Speichern fehlgeschlagen|Nicht erstellt|Erstellen fehlgeschlagen)/, FEHLER_ANGABEN = /^(Angaben zum Bericht nicht gespeichert|Bericht gespeichert, Angaben dazu nicht)/;
 function optionen(sel, wert, leer, filter) {
   const liste = S.mitarbeiter.length ? S.mitarbeiter : Object.keys(S.cfg.personen || {}).map(k => ({ ordnerKuerzel: k, name: (S.cfg.personen[k] || {}).name || k }));
   sel.innerHTML = `<option value="">${esc(leer)}</option>` + liste.filter(p => !filter || filter(p.ordnerKuerzel) || p.ordnerKuerzel === wert)
@@ -1158,7 +1168,7 @@ function render() {
   $('fAg').value = f.agSatz || '';
   { const agName = T.zeilen(P.ag)[0] || '', agIstVn = agName && agName.toLowerCase() === (T.zeilen(P.vn)[0] || '').toLowerCase();
     const pjVers = T.zeilen(P.versicherer)[0] || '';
-    $('zeileVers').hidden = !m.versicherungsfall; $('fVers').value = f.versicherer || '';
+    $('zeileVers').hidden = !m.versicherungsfall; wertOhneFokus($('fVers'), f.versicherer);
     $('fVers').placeholder = pjVers || (agIstVn || !agName ? 'bitte eintragen' : agName);
     const vq = m.versichererQuelle;   // Annahme „Auftraggeber = Versicherer“ – die Meldung selbst steht einmal in den Hinweisen
     $('qVers').textContent = f.versicherer ? 'eigene Angabe (Deckblatt)' : pjVers ? 'aus der Projektzentrale' : agIstVn ? 'Auftraggeber ist der VN selbst – Versicherer unbekannt'
@@ -1178,7 +1188,7 @@ function render() {
   // „als …“: eigene Wahl für diesen Bericht, sonst die Rolle aus den Einstellungen
   $('fR1').value = f.rolle1 || rolle(f.sv); $('fR1').disabled = !f.sv;
   $('fR2').value = f.rolle2 || rolle(f.mt); $('fR2').disabled = !f.mt;
-  $('fLabor').value = f.labor || '';
+  wertOhneFokus($('fLabor'), f.labor);
   // Proben
   const fq = mtFilter(), alle = T.probenSammeln(fq ? fq.erg : S.erg, fq ? fq.lk : S.lk).proben, imBericht = new Map(m.proben.map(p => [p.label, p]));
   $('probenInfo').textContent = alle.length ? `${m.proben.length} von ${alle.length} im Bericht` : '';
@@ -1241,19 +1251,19 @@ function render() {
 function brandZeigen(m, f) {
   const b = f.brand || {}, mb = m.brand || {}, z = mb.zahlen || {};
   document.querySelectorAll('#fbUmfang input[data-umfang]').forEach(el => { el.checked = !!(b.umfang || {})[el.dataset.umfang]; });
-  $('fbBrandort').value = b.brandort || ''; $('fbBrandort').placeholder = mb.objektartVorgabe || '';
+  wertOhneFokus($('fbBrandort'), b.brandort); $('fbBrandort').placeholder = mb.objektartVorgabe || '';
   const ort = b.brandort || mb.objektartVorgabe;
   $('qbBrandort').textContent = (mb.schadendatum === 'unbekannt' ? `„${ort ? ort[0].toUpperCase() + ort.slice(1) : ''} <Objekt> kam es zu einem Brandschaden.“` : `„Am … kam es ${ort} <Objekt> zu einem Brandschaden.“`) + ' – leer = nach der Nutzung'
     + (mb.nutzung ? ` (${mb.nutzung})` : ' (in der Projektzentrale nicht eingetragen)') + '; eigener Text z. B. „in einer Wohnung im Erdgeschoss des Mehrfamilienhauses“ – die Adresse folgt direkt';
   const anw = b.teilnehmerliste ? 'teilnehmer' : b.nurBuero ? 'buero' : 'liste';
   document.querySelectorAll('input[name=brAnw]').forEach(r => { r.checked = r.value === anw; });
-  $('zeileAnwesende').hidden = anw !== 'liste'; $('fbAnwesende').value = b.anwesende || '';
+  $('zeileAnwesende').hidden = anw !== 'liste'; wertOhneFokus($('fbAnwesende'), b.anwesende);
   $('zeilePerson2').hidden = anw === 'teilnehmer';   // mit Teilnehmerliste nennt 3. keine Personen
   optionen($('fbPerson2'), b.person2, 'keine', k => k !== f.probenehmer);
   // 5. Befund: Ergebnistabellen (nur mit Chlorid-/PAK-Wischproben), Hintergrundreferenz PAK (Vorbelegung aus der Nutzung) + Begründung
   $('zeileTabellen').hidden = !mb.mitWischErgebnis; $('fbTabellen').checked = !!b.tabellen;
   $('zeileReferenz').hidden = $('zeileReferenzGrund').hidden = !mb.mitPakWisch;
-  $('fbReferenz').value = b.referenz || ''; $('fbReferenzGrund').value = b.referenzGrund || '';
+  $('fbReferenz').value = b.referenz || ''; wertOhneFokus($('fbReferenzGrund'), b.referenzGrund);
   $('qbReferenz').textContent = mb.referenzVorgabe ? `Vorbelegung aus der Nutzung „${mb.nutzung}“: ca. ${mb.referenzVorgabe} µg/m² – anders gewählt? Dann Begründung ergänzen`
     : `Nutzung ${mb.nutzung ? `„${mb.nutzung}“ ohne Zuordnung` : 'in der Projektzentrale nicht eingetragen'} – bitte wählen`;
   $('fbGb').value = b.gb || '';
@@ -1551,12 +1561,14 @@ function vorschau(m) {
 }
 async function vorschauBilder() {
   let neuFehlt = false;
+  const thumbs = S.thumbs;   // beim Öffnen eines anderen Projekts oder nach einer Änderung in FotoKit ein neues Objekt – dann hier aufhören
   for (const el of document.querySelectorAll('[data-thumb]')) {
-    const datei = el.dataset.thumb; if (S.thumbs[datei] === undefined) {
-      S.thumbs[datei] = null;
-      try { const f = await fotoBytes(datei, 480); S.thumbs[datei] = URL.createObjectURL(new Blob([f.data], { type: 'image/jpeg' })); } catch (e) { S.thumbs[datei] = ''; neuFehlt = true; }
+    const datei = el.dataset.thumb; if (thumbs[datei] === undefined) {
+      thumbs[datei] = null;
+      try { const f = await fotoBytes(datei, 480); thumbs[datei] = URL.createObjectURL(new Blob([f.data], { type: 'image/jpeg' })); } catch (e) { thumbs[datei] = ''; neuFehlt = true; }
+      if (thumbs !== S.thumbs) return;
     }
-    if (S.thumbs[datei]) { const img = document.createElement('img'); img.src = S.thumbs[datei]; img.alt = ''; el.replaceWith(img); }
+    if (thumbs[datei]) { const img = document.createElement('img'); img.src = thumbs[datei]; img.alt = ''; el.replaceWith(img); }
   }
   if (neuFehlt) render();   // nicht lesbares Foto wird in Word zu [Foto fehlt: …] → Zähler und Hinweise nachziehen (einmal je Datei)
 }
@@ -1636,7 +1648,7 @@ const dateiDa = async (dir, name) => { try { await dir.getFileHandle(name); retu
 async function freierName(dir, name) { for (let i = 2; ; i++) { const n = name.replace(/\.docx$/i, ` (${i}).docx`); if (!(await dateiDa(dir, n))) return n; } }
 async function speichern() {
   const knopf = $('btnErstellen');
-  knopf.disabled = true;
+  knopf.disabled = true; fehlerErledigt(FEHLER_VERSUCH);
   try { if (await vorherNeuLesen('speichern')) return; } finally { knopf.disabled = modell().sperren.length > 0; }
   let m0 = modell();
   if (m0.sperren.length) { fehler('Nicht gespeichert – ' + m0.sperren.join(' ')); return; }   // Knopf ist dann ohnehin aus
@@ -1699,6 +1711,7 @@ async function speichern() {
     statusFest((istEntwurf ? `<span class="ok">✓ Als Entwurf gespeichert: Mitteilungen/${esc(name)}</span> · in Word fertig schreiben, dann in der Projektzentrale „Entwurf ist fertig“`
       : `<span class="ok">✓ Gespeichert: Mitteilungen/${esc(name)}</span>`) + (fehlen.length ? ` · Foto(s) nicht lesbar: ${esc(fehlen.join(', '))}` : '')
       + (unlesbar ? ` · Nicht in ${esc(ZUSTAND_DATEI)} vermerkt (Datei nicht lesbar) – nach „Neu anlegen“ wird er nachgetragen.` : ''));
+    if (prot !== null) wahlZeigen(modell());   // „Noch nicht gemerkt – wird beim Speichern gemerkt“ gilt jetzt nicht mehr
     uebergabeZeigen(istEntwurf ? '' : name);
   } catch (e) {
     $('status').textContent = ''; fehler('Speichern fehlgeschlagen: ' + (e && e.message || e));
@@ -1720,6 +1733,7 @@ function ersetzenFragen(name, buero, naechste, neben) {
     '<li><b>Abbrechen</b>: nichts wird gespeichert.</li>'].join('');
   $('ersErsetzen').hidden = !!buero; $('ersNaechste').hidden = !buero;
   $('ersNaechste').textContent = `Als ${naechste}. Mitteilung speichern`;
+  $('ersDaneben').textContent = `Daneben als „${(neben.match(/\(\d+\)(?=\.docx$)/i) || ['(2)'])[0]}“ speichern`;   // gleiche Nummer wie in der Erklärung
   d.returnValue = '';
   d.showModal(); $('ersAbbrechen').focus();
   return new Promise(res => d.addEventListener('close', () => res(['ersetzen', 'daneben', 'naechste'].includes(d.returnValue) ? d.returnValue : 'abbrechen'), { once: true }));
@@ -1823,6 +1837,7 @@ function uebergabeKlick(ev) {
   ev.preventDefault(); MosaikLeiste.oeffnen(a.href, 'projektzentrale');
 }
 async function herunterladen() {
+  fehlerErledigt(FEHLER_VERSUCH);
   try {
     if (await vorherNeuLesen('herunterladen')) return;
     const m0 = modell();
@@ -1836,7 +1851,9 @@ async function herunterladen() {
 }
 
 /* ---------- Einstellungen (Archivordner: _Spektron-BerichtKit.json) ---------- */
-function einstellungenOeffnen() {
+async function einstellungenOeffnen() {
+  // Startseite (noch kein Projekt offen): Namen, Rollen und Labor des Büros erst lesen – sonst stünde das Fenster leer da
+  if (!S.dir) { S.archivOk = !!S.archiv && await erlaubt(S.archiv, true); await archivLesen(); }
   const c = S.cfg || { personen: {} }, pers = c.personen || {};
   const liste = [...S.mitarbeiter.map(p => p.ordnerKuerzel), ...Object.keys(pers)].filter((k, i, a) => k && a.indexOf(k) === i);
   $('eLabor').value = c.labor || '';
@@ -1865,8 +1882,12 @@ async function einstellungenSpeichern() {
   try {
     if (S.cfgOrt === 'archiv' && S.archiv) {
       if (!(await erlaubt(S.archiv, true))) throw new Error('Kein Schreibzugriff auf den Archivordner.');
-      const jetzt = await leseJson(S.archiv, CFG_DATEI).catch(() => null);
-      if ((jetzt ? jetzt.text : null) !== S.cfgText && await frage({ titel: 'Einstellungen inzwischen geändert',
+      const jetzt = await leseJson(S.archiv, CFG_DATEI).catch(() => 'unlesbar');
+      if (jetzt === 'unlesbar') {   // nie still überschreiben – die Namen und Rollen darin wären weg
+        if (await frage({ titel: 'Einstellungen nicht lesbar',
+          text: `Die Datei „${CFG_DATEI}“ im Archivordner lässt sich nicht lesen – vielleicht wird sie gerade geändert oder ist beschädigt. Beim Überschreiben gelten nur noch die Namen, Rollen und das Labor, die du hier siehst.`,
+          knoepfe: [{ wert: 'ja', text: 'Überschreiben', klasse: 'warnung' }, { wert: '', text: 'Abbrechen', standard: true }] }) !== 'ja') return;
+      } else if ((jetzt ? jetzt.text : null) !== S.cfgText && await frage({ titel: 'Einstellungen inzwischen geändert',
         text: 'Jemand anderes hat die Einstellungen in der Zwischenzeit geändert. Mit dieser Fassung überschreiben oder nichts speichern?',
         knoepfe: [{ wert: 'ja', text: 'Überschreiben', klasse: 'warnung' }, { wert: '', text: 'Abbrechen', standard: true }] }) !== 'ja') return;
       const fh = await S.archiv.getFileHandle(CFG_DATEI, { create: true }), w = await fh.createWritable(); await w.write(text); await w.close();
@@ -1890,10 +1911,10 @@ function verbinden() {
   $('btnErstellen').onclick = speichern; $('btnLaden').onclick = herunterladen;
   $('lueckenZaehler').onclick = zurLuecke;
   $('fDatum').onchange = e => setze('datum', e.target.value);
-  $('fMitteilung').onchange = e => { S.form.mitteilung = Math.max(1, +e.target.value || 1); S.form.mitteilungAm = new Date().toISOString(); formMerken('mitteilung', 'mitteilungAm'); render(); };
+  $('fMitteilung').onchange = e => { S.form.mitteilung = Math.max(1, Math.floor(+e.target.value) || 1); S.form.mitteilungAm = new Date().toISOString(); formMerken('mitteilung', 'mitteilungAm'); render(); };
   $('fEingang').onchange = e => setze('eingangsdatum', e.target.value);
   $('fAuftrag').onchange = e => setze('auftragsdatum', e.target.value);
-  $('fAg').oninput = e => { S.form.agSatz = e.target.value; formMerken('agSatz'); const m = modell(); vorschau(m);
+  $('fAg').oninput = e => { S.form.agSatz = e.target.value; formMerken('agSatz'); const m = modell(); vorschau(m.sperren.length ? T.alsEntwurf(m) : m);
     lueckenZeigen(BerichtLuecken.zuordnen(BerichtLuecken.offene(m, fotosFehlen()), T.berichtsart(S.form), m.lueckenFelder)); };
   $('fAg').onchange = () => render();
   $('fPn').onchange = e => { const k = e.target.value, mtAlt = S.form.mt; S.form.probenehmer = k; if (k && rolle(k) === 'mt') S.form.mt = k; else if (S.form.mt && S.form.mt !== k && rolle(S.form.mt) === 'mt') S.form.mt = '';
@@ -1982,7 +2003,7 @@ function verbinden() {
   // Neu gezeichnet wird nur bei einer Änderung – sonst bliebe z. B. „Nicht gespeichert …“ nach einem Dialog nicht stehen
   window.addEventListener('focus', () => {
     if (!S.dir || S.laedt || S.speichert) return;
-    const anl = () => V.stabil([S.anlagen, [...(S.anlagenVorhanden || [])]]), vorher = anl();
+    const anl = () => V.stabil([S.anlagen, [...(S.anlagenVorhanden || [])], (S.fk && S.fk.bilder) || {}]), vorher = anl();
     // Anlagen nach dem Neu-Lesen der Quellen (bis 1.24.x hing der Stand der Brandgeruch-Anlage an der LabelKit-Prüfsumme; Reihenfolge beibehalten)
     void zweiOrteZeigen(S.dir);   // K1: Zeile auch beim Zurückkommen ins Fenster neu prüfen
     S.fokusLauf = quellenAuffrischen('fokus').then(g => mtBueroAuffrischen().then(b => b ? [...g, 'buero'] : g)).then(g => anlagenLesen().then(() => g)).then(g => { if (g.length || anl() !== vorher) render(); }).catch(() => {});
