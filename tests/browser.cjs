@@ -397,6 +397,11 @@ const daten = {
     // Nach dem Speichern: Hauptaktion „Ans Büro übergeben →“, Speichern nur noch daneben
     assert.match(await page.getAttribute('#btnUebergabe', 'class'), /\bhaupt\b/); assert.equal(await page.textContent('#btnErstellen'), 'Erneut speichern');
     assert.doesNotMatch(await page.getAttribute('#btnErstellen', 'class') || '', /\bhaupt\b/);
+    // ab 1.40.0: danach geändert → „Erneut speichern“ ist wieder Hauptaktion; zurückgeändert → wieder „Ans Büro übergeben“
+    const haupt = () => page.evaluate(() => [...document.querySelectorAll('#btnErstellen.haupt, #btnUebergabe.haupt')].map(b => b.id).join());
+    const agAlt = await page.inputValue('#fAg');
+    await page.fill('#fAg', 'die Andere GmbH'); assert.equal(await haupt(), 'btnErstellen'); assert.ok(await page.isVisible('#btnUebergabe'));
+    await page.fill('#fAg', agAlt); await page.dispatchEvent('#fAg', 'change'); assert.equal(await haupt(), 'btnUebergabe');
     // Kopfband (Spektron-Leiste v3): Bericht-Kachel mit Berichtsart ist der eigene Schritt, die anderen Apps sind Links mit demselben Projekt
     await page.waitForSelector('#mosaikLeiste.ml-band .ml-step.hier');
     assert.match(await page.textContent('#mosaikLeiste .ml-step.hier'), /^Asbestbericht ✓$/);
@@ -425,7 +430,7 @@ const daten = {
     // „Mehr …“: eigene Einträge, darunter Handbuch (AidKit-Kapitel), Rückmeldung, Alle Projekte
     await page.click('#btnMehr'); await page.waitForSelector('#mosaikMehrPop');
     assert.deepEqual(await page.$$eval('#mosaikMehrPop [role=menuitem]', a => a.map(x => x.textContent)), ['Word nur herunterladen',
-      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.39.1', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
+      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.40.0', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
     assert.equal(await page.getAttribute('#mosaikMehrPop a[target=aidkit]', 'href'), '../aidkit/#app-berichtkit');
     await page.keyboard.press('Escape'); await page.waitForSelector('#mosaikMehrPop', { state: 'detached' });
     assert.equal(await page.evaluate(() => document.activeElement.id), 'btnMehr', 'Esc: Fokus zurück auf „Mehr …“');

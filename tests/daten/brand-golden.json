@@ -1217,7 +1217,8 @@
    },
    "mitWischErgebnis": true,
    "mitPakWisch": true,
-   "referenzVorgabe": "10"
+   "referenzVorgabe": "10",
+   "mitPakMaterial": true
   },
   "luecken": [
    "[Zustand des Bodenbelags prüfen]",

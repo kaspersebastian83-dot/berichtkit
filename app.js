@@ -4,9 +4,10 @@
    Schreibt nur: die Word-Datei in „Mitteilungen“ und – über „Einstellungen“ – _Spektron-BerichtKit.json im Archivordner.
    Laborwerte und Probenbezeichnungen werden nie bearbeitet; fehlende Angaben erscheinen im Bericht gelb markiert. */
 'use strict';
-const APP_VERSION = '1.39.1';
+const APP_VERSION = '1.40.0';
 const APP_DATE = '29.12.2026';
 const CHANGELOG = [
+  ['1.40.0', '29.12.2026', 'Brandbericht: Neues Feld „Bewertung der PAK-Materialproben“ unter „Befund & Texte“. Der Text steht direkt hinter den Werten; bisher blieb dort immer eine gelbe Lücke, und der Bericht ließ sich nur als Entwurf speichern. Fehlen Laborergebnisse, nennt BerichtKit jetzt auch Material-, Bohrmehl- und weitere Proben (bisher nur Wischproben). Wird nach dem Speichern noch etwas geändert, ist „Erneut speichern“ wieder der Hauptknopf, damit nicht der alte Stand ans Büro geht.'],
   ['1.39.1', '29.12.2026', 'Fehlersuche: Wer beim Wechsel in ein anderes Projekt noch in einem Feld stand, findet den Text jetzt im richtigen Projekt – vorher landete er im neuen. Getippter Text geht beim Aktualisieren der Seite nicht mehr verloren (Brandort, Anwesende, Versicherer, Labor, Begründung Referenz). Die Textfelder im Brandbericht ragen bei langen Fotonamen nicht mehr aus der Karte. Einstellungen lassen sich auch ohne offenes Projekt öffnen, ohne dass Namen und Rollen leer erscheinen; eine nicht lesbare Einstellungsdatei wird nur nach Rückfrage überschrieben. In FotoKit gedrehte oder neu zugeordnete Fotos erscheinen nach der Rückkehr ins Fenster gleich in der Vorschau. Eine rote Meldung verschwindet, sobald das Speichern geklappt hat. „Mitteilung Nr.“ nimmt nur ganze Zahlen, Datumsfelder nur vierstellige Jahre.'],
   ['1.39.0', '28.12.2026', 'Zwei Bilddokumentationen im Bericht: Wurden in FotoKit (ab 2.20.0) die normalen Fotos und die Asbest-Fotos getrennt erstellt, gehören beide PDFs zur Anlage „Bilddokumentation“ und stehen je mit eigener Zeile unter „Anlagen“. Ist eine der beiden nicht mehr aktuell, steht der gewohnte Hinweis da. Mit nur einer Bilddokumentation bleibt alles wie bisher.'],
   ['1.38.3', '28.12.2026', 'Steht im Prüfbericht als Asbestgehalt „0 %“, gilt die Probe als „kein Asbest nachgewiesen“ – jetzt in allen Spektron-Apps gleich. Nennt der Prüfbericht eine Asbestart (z. B. Chrysotil), bleibt es „nachgewiesen“.'],
@@ -1240,9 +1241,10 @@ function render() {
   vorschau(gesperrt ? T.alsEntwurf(m) : m);
   $('btnErstellen').disabled = gesperrt;
   $('btnErstellen').title = gesperrt ? 'Gesperrt: ' + m.sperren.join(' · ') : 'Speichert die Word-Datei in „Mitteilungen“ des Projektordners';
-  S.gesperrt = gesperrt; aktionenZeigen();
+  S.gesperrt = gesperrt; geaendertZeigen(m);
   if (S.statusFest && Date.now() < S.statusFest.bis) $('status').innerHTML = S.statusFest.html;   // eben gemeldet – nicht gleich überschreiben
   else (S.statusFest = null, $('status')).textContent = gesperrt ? `Speichern gesperrt (${m.sperren.length}) – siehe Hinweise. „Entwurf herunterladen“ geht.`
+    : S.geaendert ? `Seit dem Speichern geändert – speichert als Mitteilungen/${lz.length ? T.entwurfName(m.dateiname) : m.dateiname}`
     : lz.length ? `Speichert als Entwurf: Mitteilungen/${T.entwurfName(m.dateiname)} · ${lz.length} ${lz.length === 1 ? 'Lücke' : 'Lücken'} gelb markiert`
       : `Speichert als Mitteilungen/${m.dateiname}`;
 }
@@ -1293,6 +1295,7 @@ function brandTexteZeigen(m, f) {
     + (mb.schadenereignis || mb.brandgut ? ' (Projektzentrale, nur zur Hilfe)' : 'Schadenereignis und Brandgut sind in der Projektzentrale nicht eingetragen');
   // 6.: je angehaktem Umfang ein Feld; mehrere → 6.1, 6.2 … (fortlaufend wie im Bericht), einer → ohne Nummer
   const an = (T.brandSanierung || []).filter(([k]) => (b.umfang || {})[k]);
+  $('zeilePakMaterial').hidden = !mb.mitPakMaterial;   // nur mit Ergebnissen von PAK-Materialproben
   $('zeilenSan').hidden = untersuchung; $('zeileSchluss').hidden = !untersuchung; $('zeileZusammenfassung').hidden = untersuchung;
   for (const [k, , titel] of T.brandSanierung || []) {
     const i = an.findIndex(x => x[0] === k), zeile = $('zeileSan' + SAN_ID[k]);
@@ -1307,7 +1310,7 @@ function brandTexteZeigen(m, f) {
     const be = String(bilder[d].beschreibung || '').trim(); return `<option value="${esc(d)}">${esc(d)}${be ? ' – ' + esc(be.length > 60 ? be.slice(0, 57) + '…' : be) : ' (ohne Beschreibung)'}</option>`; }).join('');
   document.querySelectorAll('select.foto-einfuegen').forEach(sel => { if (sel.dataset.opt !== opt) { sel.innerHTML = opt; sel.dataset.opt = opt; } sel.value = ''; sel.disabled = !reihe.length; });
 }
-const BRAND_TEXTE = [['fbSchadenbild', 'schadenbild'], ['fbSanGebaeude', 'sanGebaeude'], ['fbSanTechnik', 'sanTechnik'], ['fbSanWaren', 'sanWaren'],
+const BRAND_TEXTE = [['fbSchadenbild', 'schadenbild'], ['fbPakMaterial', 'pakMaterial'], ['fbSanGebaeude', 'sanGebaeude'], ['fbSanTechnik', 'sanTechnik'], ['fbSanWaren', 'sanWaren'],
   ['fbSchluss', 'schlussfolgerungen'], ['fbZusatz', 'zusatz'], ['fbZusammenfassung', 'zusammenfassung']];
 const SAN_ID = { gebaeude: 'Gebaeude', technik: 'Technik', waren: 'Waren' };
 /** „[Abb: Datei]“ als eigene Zeile an der Schreibmarke des Feldes einfügen */
@@ -1434,11 +1437,15 @@ function hinweisBoxZeigen(m) {
 function aktionenZeigen() {
   const ueb = !$('btnUebergabe').hidden, gesperrt = !!S.gesperrt;
   $('btnErstellen').hidden = gesperrt;
-  $('btnErstellen').classList.toggle('haupt', !ueb);
-  $('btnErstellen').textContent = ueb ? 'Erneut speichern' : `${ART_NAME(S.art)} als Word speichern →`;
+  $('btnErstellen').classList.toggle('haupt', !ueb || !!S.geaendert);
+  $('btnErstellen').textContent = ueb ? (S.geaendert ? 'Erneut speichern →' : 'Erneut speichern') : `${ART_NAME(S.art)} als Word speichern →`;
   $('btnLaden').hidden = !gesperrt; $('btnLaden').classList.toggle('haupt', gesperrt);
-  $('btnUebergabe').classList.toggle('haupt', ueb && !gesperrt);
+  $('btnUebergabe').classList.toggle('haupt', ueb && !gesperrt && !S.geaendert);
 }
+/** Inhalt des Berichts, wie er in Word steht – ab 1.40.0 der Vergleich „seit dem Speichern geändert?“ */
+const berichtInhalt = m => JSON.stringify([m.dateiname, m.deckblatt, m.kopf, m.kennzeilen, m.abschnitte, m.ortDatum, m.unterschriften, m.anlagen, m.anlagenDateien]);
+/** Nach dem Speichern noch etwas geändert → „Erneut speichern“ ist wieder der Hauptknopf (sonst ginge der alte Stand ans Büro) */
+function geaendertZeigen(m) { S.geaendert = !!S.gespeichert && berichtInhalt(m) !== S.gespeichert; aktionenZeigen(); }
 /** „Mehr …“ unten links: alles, was nicht auf den ersten Blick muss (Handbuch, Rückmeldung, Alle Projekte hängt die Leiste an) */
 function mehrOeffnen() {
   const offen = !!S.dir && !$('app').hidden;   // Berichtsart und Form: oben in der Berichtswahl (ab 1.17.0)
@@ -1712,7 +1719,8 @@ async function speichern() {
       : `<span class="ok">✓ Gespeichert: Mitteilungen/${esc(name)}</span>`) + (fehlen.length ? ` · Foto(s) nicht lesbar: ${esc(fehlen.join(', '))}` : '')
       + (unlesbar ? ` · Nicht in ${esc(ZUSTAND_DATEI)} vermerkt (Datei nicht lesbar) – nach „Neu anlegen“ wird er nachgetragen.` : ''));
     if (prot !== null) wahlZeigen(modell());   // „Noch nicht gemerkt – wird beim Speichern gemerkt“ gilt jetzt nicht mehr
-    uebergabeZeigen(istEntwurf ? '' : name);
+    uebergabeZeigen(istEntwurf ? '' : name, m0);
+    if (!istEntwurf) geaendertZeigen(modell());   // während des Speicherns weitergetippt
   } catch (e) {
     $('status').textContent = ''; fehler('Speichern fehlgeschlagen: ' + (e && e.message || e));
   } finally { S.speichert = false; knopf.disabled = modell().sperren.length > 0; }
@@ -1820,7 +1828,8 @@ async function bueroLesen() {
   return { aufgaben, vermerke };
 }
 /** Nach dem Speichern: in der Projektzentrale „Ans Büro übergeben“ – Word-Datei und Prüfberichte dort vorbelegt. */
-function uebergabeZeigen(datei) {
+function uebergabeZeigen(datei, m) {
+  S.gespeichert = datei && m ? berichtInhalt(m) : ''; S.geaendert = false;
   const a = $('btnUebergabe'); if (!a) return;
   a.hidden = !datei || !S.dir;
   // ab 1.28.0: mit gewählter Mitteilung zurück zu genau dieser (die Projektzentrale wählt sie dann vor)
@@ -1914,7 +1923,7 @@ function verbinden() {
   $('fMitteilung').onchange = e => { S.form.mitteilung = Math.max(1, Math.floor(+e.target.value) || 1); S.form.mitteilungAm = new Date().toISOString(); formMerken('mitteilung', 'mitteilungAm'); render(); };
   $('fEingang').onchange = e => setze('eingangsdatum', e.target.value);
   $('fAuftrag').onchange = e => setze('auftragsdatum', e.target.value);
-  $('fAg').oninput = e => { S.form.agSatz = e.target.value; formMerken('agSatz'); const m = modell(); vorschau(m.sperren.length ? T.alsEntwurf(m) : m);
+  $('fAg').oninput = e => { S.form.agSatz = e.target.value; formMerken('agSatz'); const m = modell(); vorschau(m.sperren.length ? T.alsEntwurf(m) : m); geaendertZeigen(m);
     lueckenZeigen(BerichtLuecken.zuordnen(BerichtLuecken.offene(m, fotosFehlen()), T.berichtsart(S.form), m.lueckenFelder)); };
   $('fAg').onchange = () => render();
   $('fPn').onchange = e => { const k = e.target.value, mtAlt = S.form.mt; S.form.probenehmer = k; if (k && rolle(k) === 'mt') S.form.mt = k; else if (S.form.mt && S.form.mt !== k && rolle(S.form.mt) === 'mt') S.form.mt = '';
@@ -1970,7 +1979,7 @@ function verbinden() {
   $('fbBereich2').onchange = e => setzeBrand({ bereich2: e.target.value.trim() });
   $('fbGb2').onchange = e => setzeBrand({ gb2: e.target.value });
   // Freitextfelder: beim Tippen merken und die Vorschau nachziehen (ohne das Formular neu zu zeichnen – der Cursor bleibt), beim Verlassen alles neu
-  const brandLive = (feld, v) => { S.form.brand = { ...(S.form.brand || {}), [feld]: v }; formMerken(['brand', feld]); const m = modell(); vorschau(m.sperren.length ? T.alsEntwurf(m) : m);
+  const brandLive = (feld, v) => { S.form.brand = { ...(S.form.brand || {}), [feld]: v }; formMerken(['brand', feld]); const m = modell(); vorschau(m.sperren.length ? T.alsEntwurf(m) : m); geaendertZeigen(m);
     lueckenZeigen(BerichtLuecken.zuordnen(BerichtLuecken.offene(m, fotosFehlen()), T.berichtsart(S.form), m.lueckenFelder)); };
   for (const [id, feld] of BRAND_TEXTE) { $(id).oninput = e => brandLive(feld, e.target.value); $(id).onchange = () => render(); }
   document.querySelectorAll('select.foto-einfuegen').forEach(sel => { sel.onchange = () => {

@@ -393,11 +393,11 @@ fall('Lücke → Feld: jede Lücke des Brandberichts steht in FELDER.brand, Feld
   assert.ok(!L.FELDER.brand.some(e => /folgt/.test(e.wo)), 'kein „Formular dafür folgt“');
   for (const [g, id] of [['[Brandlast und Schadenbild beschreiben]', '#fbSchadenbild'], ['[Sanierungsmaßnahmen Gebäude beschreiben]', '#fbSanGebaeude'],
     ['[Sanierungsmaßnahmen technische Einrichtung beschreiben]', '#fbSanTechnik'], ['[Sanierungsmaßnahmen Warenvorräte beschreiben]', '#fbSanWaren'],
-    ['[Schlussfolgerungen ergänzen]', '#fbSchluss'], ['[Zusammenfassung der Sanierungsmaßnahmen ergänzen]', '#fbZusammenfassung'],
+    ['[Schlussfolgerungen ergänzen]', '#fbSchluss'], ['[Bewertung der PAK-Materialproben ergänzen]', '#fbPakMaterial'], ['[Zusammenfassung der Sanierungsmaßnahmen ergänzen]', '#fbZusammenfassung'],
     ['[Bereich eintragen]', '#fbBereich'], ['[Zweiten Bereich eintragen]', '#fbBereich2'], ['[Gefahrenbereich zweiter Bereich wählen]', '#fbGb2']])
     assert.equal(L.zuordnen([g], 'brand')[0].feld, id, g);
   assert.equal(L.zuordnen(['[Hintergrundreferenz 10 oder 100 µg/m²]'], 'brand')[0].feld, '#fbReferenz');
-  for (const g of ['[Bewertung der Chlorid-Bohrmehlproben ergänzen]', '[Bewertung der PAK-Materialproben ergänzen]', '[Bewertung der weiteren Untersuchungen ergänzen]', '[Schlussfolgerung für nicht eindeutige Ergebnisse ergänzen]'])
+  for (const g of ['[Bewertung der Chlorid-Bohrmehlproben ergänzen]', '[Bewertung der weiteren Untersuchungen ergänzen]', '[Schlussfolgerung für nicht eindeutige Ergebnisse ergänzen]'])
     assert.equal(L.zuordnen([g], 'brand')[0].wo, 'in Word ergänzen', g);
 });
 
@@ -808,6 +808,23 @@ fall('Review: Material-/Bohrmehlproben ohne Wischproben – Satz mit „wurde/wu
   const vor = modell({ ...B2, lk: D.lk({ chlorid: [[1, '', 'EG Putz', 'Putze / Spachtelmassen']], sonstige: [[2, '', 'Schutt', 'Bauschutt', { notiz: 'Schwermetalle' }]] }),
     erg: D.erg([{ nr: 'CL-1', proben: [[1, D.W.clMat('0,02', 'M.-%'), 'Chlorid'], [2, D.W.blei('40'), 'Sonstige']] }]) });
   assert.match(text(vor, 4), /\nZusätzlich wurde eine weitere Probe entnommen und auf Schwermetalle untersucht\./);
+});
+
+fall('Ab 1.40.0: eigene Bewertung der PAK-Materialproben statt der Lücke; fehlende Ergebnisse auch bei Material-, Bohrmehl- und weiteren Proben', () => {
+  const lk = D.lk({ pak: [[1, '', 'EG Dämmung', 'Dämmstoff']] }), erg = D.erg([{ nr: 'P-1', proben: [[1, D.W.pakMat('14'), 'PAK']] }]);
+  const mit = pakMaterial => modell({ ...mitForm(B2, { pakMaterial }), lk, erg }), satz = 'von 14 mg/kg ermittelt.';
+  assert.ok(mit('').brand.mitPakMaterial); assert.ok(mit('  \n').luecken.includes('[Bewertung der PAK-Materialproben ergänzen]'), 'leer bleibt die Lücke');
+  const m = mit('Die Dämmung ist auszubauen.\n- getrennt entsorgen'), t = utext(m, 'Organische Schadstoffe');
+  assert.ok(t.includes(`${satz} Die Dämmung ist auszubauen.\n`), 'erster Absatz direkt hinter den Werten'); assert.match(text(m, 5), /getrennt entsorgen/);
+  assert.ok(!m.luecken.includes('[Bewertung der PAK-Materialproben ergänzen]'));
+  assert.equal(L.zuordnen(['[Wert prüfen]'], 'brand', mit('Siehe [Wert prüfen]').lueckenFelder)[0].feld, '#fbPakMaterial', 'selbst geschriebene Lücke springt ins Feld');
+  assert.ok(!modell({ ...mitForm(B2, { pakMaterial: 'Text ohne Probe' }) }).brand.mitPakMaterial, 'nur Wischproben: kein Feld');
+  assert.ok(!text(modell({ ...mitForm(B2, { pakMaterial: 'Text ohne Probe' }) }), 5).includes('Text ohne Probe'));
+  const fehlt = (l, e) => modell({ ...B2, lk: D.lk(l), erg: D.erg([{ nr: 'X-1', proben: e }]) }).hinweise.filter(h => /noch kein Ergebnis für/.test(h));
+  assert.match(fehlt({ pak: [[1, '', 'Wand', 'Wischprobe'], [2, '', 'Dämmung', 'Dämmstoff']] }, [[1, D.W.pak('12'), 'PAK']]).join(), /^PAK: noch kein Ergebnis für P2 – /);
+  assert.match(fehlt({ chlorid: [[1, '', 'Wand', 'Wischprobe'], [2, '', 'Putz', 'Putze / Spachtelmassen']], sonstige: [[3, '', 'Stütze', 'Bohrmehl', { tiefe: '0 – 2 mm', notiz: 'Chlorid' }]] }, [[1, D.W.cl('12'), 'Chlorid']]).join(), /^Chlorid: noch kein Ergebnis für P2, P3 – /);
+  assert.match(fehlt({ sonstige: [[1, '', 'Schutt', 'Bauschutt', { notiz: 'Blei' }], [2, '', 'Schutt', 'Bauschutt', { notiz: 'Blei' }]] }, [[1, D.W.blei('40'), 'Sonstige']]).join(), /^Weitere Proben \(LabelKit „Sonstige“\): noch kein Ergebnis für P2 – /);
+  assert.deepEqual(fehlt({ pak: [[1, '', 'Dämmung', 'Dämmstoff']] }, [[1, D.W.pakMat('14'), 'PAK']]), [], 'alles da: kein Hinweis');
 });
 
 fall('Review: Spanne und höchster Wert in einer Einheit verglichen, < BG ehrlich benannt, unklare Werte ohne Spanne', () => {
