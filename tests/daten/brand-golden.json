@@ -1217,7 +1217,8 @@
    },
    "mitWischErgebnis": true,
    "mitPakWisch": true,
-   "referenzVorgabe": "10"
+   "referenzVorgabe": "10",
+   "mitPakMaterial": true
   },
   "luecken": [
    "[Zustand des Bodenbelags prüfen]",
@@ -3621,8 +3622,42 @@
      {
       "t": "p",
       "runs": [
-       "Zusätzlich wurden an den Bohrmehlproben folgende Chloridgehalte ermittelt: 1.200 mg/kg (Probe 12, Verkaufsraum Stütze, Tiefe 0 – 2 mm) und 450 mg/kg (Probe 13, Verkaufsraum Stütze, Tiefe 2 – 5 mm).",
-       " ",
+       "Die Chloridgehalte der zwei Bohrmehlproben sind in Tabelle 2 nach Entnahmetiefe zusammengefasst."
+      ]
+     },
+     {
+      "t": "tab",
+      "caption": "Tabelle 2: Chloridgehalt der Bohrmehlproben nach Entnahmetiefe",
+      "kopf": [
+       "Proben",
+       "Entnahmestelle",
+       "0 – 2 mm [mg/kg]",
+       "2 – 5 mm [mg/kg]"
+      ],
+      "ausrichtung": [
+       "center",
+       "left",
+       "center",
+       "center"
+      ],
+      "spalten": [
+       1500,
+       4870,
+       1350,
+       1350
+      ],
+      "zeilen": [
+       [
+        "12, 13",
+        "Verkaufsraum Stütze",
+        "1.200",
+        "450"
+       ]
+      ]
+     },
+     {
+      "t": "p",
+      "runs": [
        {
         "gap": "[Bewertung der Chlorid-Bohrmehlproben ergänzen]"
        }
@@ -3663,12 +3698,12 @@
      {
       "t": "p",
       "runs": [
-       "Die oberhalb der Bestimmungsgrenze ermittelten Summenwerte (16 EPA-PAK) liegen zwischen 4 und 31 µg/m². Von den vier PAK-Wischproben erreichen oder überschreiten zwei die Hintergrundreferenz von ca. 10 µg/m² (Proben 7 und 10); zwei liegen darunter. Der höchste Summenwert wurde mit 31 µg/m² in Probe 10 (Lager Wand) festgestellt. Bei Probe 8 war keine der untersuchten PAK-Einzelverbindungen oberhalb der Bestimmungsgrenze nachweisbar. Die Referenzprobe (Probe 11) ergab 3 µg/m². Die Ergebnisse sind in Tabelle 2 zusammengefasst."
+       "Die oberhalb der Bestimmungsgrenze ermittelten Summenwerte (16 EPA-PAK) liegen zwischen 4 und 31 µg/m². Von den vier PAK-Wischproben erreichen oder überschreiten zwei die Hintergrundreferenz von ca. 10 µg/m² (Proben 7 und 10); zwei liegen darunter. Der höchste Summenwert wurde mit 31 µg/m² in Probe 10 (Lager Wand) festgestellt. Bei Probe 8 war keine der untersuchten PAK-Einzelverbindungen oberhalb der Bestimmungsgrenze nachweisbar. Die Referenzprobe (Probe 11) ergab 3 µg/m². Die Ergebnisse sind in Tabelle 3 zusammengefasst."
       ]
      },
      {
       "t": "tab",
-      "caption": "Tabelle 2: PAK-Wischproben",
+      "caption": "Tabelle 3: PAK-Wischproben",
       "kopf": [
        "Probe",
        "Labor-Nr.",
@@ -4060,7 +4095,8 @@
    },
    "mitWischErgebnis": true,
    "mitPakWisch": true,
-   "referenzVorgabe": "100"
+   "referenzVorgabe": "100",
+   "mitChloridBohrmehl": true
   },
   "luecken": [
    "[Brandlast und Schadenbild beschreiben]",

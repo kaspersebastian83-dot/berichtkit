@@ -397,6 +397,11 @@ const daten = {
     // Nach dem Speichern: Hauptaktion „Ans Büro übergeben →“, Speichern nur noch daneben
     assert.match(await page.getAttribute('#btnUebergabe', 'class'), /\bhaupt\b/); assert.equal(await page.textContent('#btnErstellen'), 'Erneut speichern');
     assert.doesNotMatch(await page.getAttribute('#btnErstellen', 'class') || '', /\bhaupt\b/);
+    // ab 1.40.0: danach geändert → „Erneut speichern“ ist wieder Hauptaktion; zurückgeändert → wieder „Ans Büro übergeben“
+    const haupt = () => page.evaluate(() => [...document.querySelectorAll('#btnErstellen.haupt, #btnUebergabe.haupt')].map(b => b.id).join());
+    const agAlt = await page.inputValue('#fAg');
+    await page.fill('#fAg', 'die Andere GmbH'); assert.equal(await haupt(), 'btnErstellen'); assert.ok(await page.isVisible('#btnUebergabe'));
+    await page.fill('#fAg', agAlt); await page.dispatchEvent('#fAg', 'change'); assert.equal(await haupt(), 'btnUebergabe');
     // Kopfband (Spektron-Leiste v3): Bericht-Kachel mit Berichtsart ist der eigene Schritt, die anderen Apps sind Links mit demselben Projekt
     await page.waitForSelector('#mosaikLeiste.ml-band .ml-step.hier');
     assert.match(await page.textContent('#mosaikLeiste .ml-step.hier'), /^Asbestbericht ✓$/);
@@ -425,7 +430,7 @@ const daten = {
     // „Mehr …“: eigene Einträge, darunter Handbuch (AidKit-Kapitel), Rückmeldung, Alle Projekte
     await page.click('#btnMehr'); await page.waitForSelector('#mosaikMehrPop');
     assert.deepEqual(await page.$$eval('#mosaikMehrPop [role=menuitem]', a => a.map(x => x.textContent)), ['Word nur herunterladen',
-      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.39.1', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
+      'Einstellungen (Personen, Rollen, Labor) …', 'Anderen Projektordner wählen …', 'Über BerichtKit · Version 1.40.0', '📘 Handbuch ↗', '💬 Rückmeldung ↗', '⌂ Alle Projekte ↗']);
     assert.equal(await page.getAttribute('#mosaikMehrPop a[target=aidkit]', 'href'), '../aidkit/#app-berichtkit');
     await page.keyboard.press('Escape'); await page.waitForSelector('#mosaikMehrPop', { state: 'detached' });
     assert.equal(await page.evaluate(() => document.activeElement.id), 'btnMehr', 'Esc: Fokus zurück auf „Mehr …“');
@@ -805,6 +810,13 @@ const daten = {
     assert.deepEqual(cl5.kopf, ['Probe', 'Labor-Nr.', 'Entnahmestelle', 'Chlorid [µg/cm²]']);
     assert.deepEqual(cl5.hervor, cl5.werte.filter(w => !/</.test(w) && parseFloat(w.replace(',', '.')) > 10)); assert.ok(cl5.hervor.length && cl5.fett, JSON.stringify(cl5));
     assert.equal(cl5.legende, 'Korrosionschemisch relevante Größenordnung: 5 bis 10 µg/cm²; Werte darüber sind fett und grau hinterlegt.');
+    // ab 1.40.0: eigenes Feld für die Bewertung der Chlorid-Bohrmehlproben, der Text steht direkt hinter den Werten, die Lücke ist weg
+    assert.ok(await page.isVisible('#fbChloridBohrmehl') && !(await page.isVisible('#fbPakMaterial')), 'nur das Feld mit Ergebnissen');
+    assert.ok((await page.evaluate(() => modell().luecken)).includes('[Bewertung der Chlorid-Bohrmehlproben ergänzen]'));
+    await page.fill('#fbChloridBohrmehl', 'Eigene Bewertung Bohrmehl.');
+    await page.waitForFunction(() => /2\s–\s5\smm \[mg\/kg\]12, 13Verkaufsraum Stütze1\.200450\s*Eigene Bewertung Bohrmehl\./.test(document.getElementById('vorschau').textContent));
+    assert.ok(!(await page.evaluate(() => modell().luecken)).some(x => /Bohrmehl/.test(x)));
+    if (process.env.BERICHT_AUSGABE) { await page.setViewportSize({ width: 1366, height: 768 }); await page.locator('#zeileChloridBohrmehl').scrollIntoViewIfNeeded(); await page.evaluate(() => [...document.querySelectorAll('#vorschau .tabtitel')].find(x => /Bohrmehl/.test(x.textContent)).scrollIntoView({ block: 'center' })); await page.screenshot({ path: path.join(process.env.BERICHT_AUSGABE, 'bohrmehl.png') }); }
     // abgewählt: Verweis auf den Prüfbericht, bleibt nach dem nächsten Öffnen abgewählt (eigene Wahl in _BerichtKit.json)
     await page.uncheck('#fbTabellen');
     await page.waitForFunction(() => /Die Einzelergebnisse sind dem Prüfbericht zu entnehmen\./.test(document.getElementById('vorschau').textContent));

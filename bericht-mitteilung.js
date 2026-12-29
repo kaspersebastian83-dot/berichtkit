@@ -20,7 +20,7 @@ const listeText = xs => xs.length < 2 ? (xs[0] || '') : xs.slice(0, -1).join(', 
    (Labor, Versicherer und Bestätigung, Deckblatt, Auftraggeber im Satz, Unterschriften und Rollen, Umfang, Brandort, Hintergrundreferenz,
    Angaben je Probe wie KMF/KI/Foto). Die Nummer einer Mitteilung kommt aus ihrem Eintrag (M13), nie aus dem Formular. */
 const JE = ['datum', 'probenahmedatum', 'aus', 'anlagen', 'anlagenExtra', 'probenehmer', 'pnQuelle'];
-const JE_BRAND = ['titel', 'schadenbild', 'sanGebaeude', 'sanTechnik', 'sanWaren', 'schlussfolgerungen', 'zusammenfassung', 'zusatz',
+const JE_BRAND = ['titel', 'schadenbild', 'chloridBohrmehl', 'pakMaterial', 'sanGebaeude', 'sanTechnik', 'sanWaren', 'schlussfolgerungen', 'zusammenfassung', 'zusatz',
   'anwesende', 'nurBuero', 'teilnehmerliste', 'person2', 'gb', 'gb2', 'bereich', 'bereich2', 'uebrige'];
 const NUMMER = ['mitteilung', 'mitteilungAm'];
 const JE_KEY = 'jeMitteilung';

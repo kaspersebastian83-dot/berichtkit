@@ -56,7 +56,7 @@ const SAN = [['gebaeude', 'sanGebaeude', 'Gebäude', '[Sanierungsmaßnahmen Geb�
 /** Freitextfelder der Brand-Seite (form.brand) – je Feld eine eigene Angabe */
 /** Formularfeld (index.html) je Sanierungsfeld */
 const SAN_FELD = { sanGebaeude: 'fbSanGebaeude', sanTechnik: 'fbSanTechnik', sanWaren: 'fbSanWaren' };
-const FREITEXT = ['schadenbild', 'sanGebaeude', 'sanTechnik', 'sanWaren', 'schlussfolgerungen', 'zusammenfassung', 'zusatz'];
+const FREITEXT = ['schadenbild', 'chloridBohrmehl', 'pakMaterial', 'sanGebaeude', 'sanTechnik', 'sanWaren', 'schlussfolgerungen', 'zusammenfassung', 'zusatz'];
 /** Hintergrundreferenz PAK nach der Nutzung (wie ResultKit usageFromNutzung): Wohn-/Bürobereiche 10, Gewerbe/Industrie 100 µg/m² */
 const REFERENZ_NUTZUNG = { 'Wohnen': '10', 'Büro': '10', 'Öffentlich': '10', 'Gesundheit & Labor': '10', 'Gewerbe/Industrie': '100', 'Landwirtschaft': '100' };
 const referenzVorgabe = nutzung => REFERENZ_NUTZUNG[s(nutzung)] || '';
@@ -89,7 +89,7 @@ function vorgabe(pj) {
   return { titel: 'Sanierungsvorschlag', umfang: { gebaeude: true, technik: false, waren: false }, anwesende: '', nurBuero: false,
     teilnehmerliste: false, person2: '', brandort: '', gb: '', uebrige: s(pj && pj.nutzung) === 'Wohnen',
     tabellen: true, referenz: referenzVorgabe(pj && pj.nutzung), referenzGrund: '',
-    schadenbild: SCHADENBILD_START, sanGebaeude: '', sanTechnik: '', sanWaren: '', schlussfolgerungen: '', zusammenfassung: '',
+    schadenbild: SCHADENBILD_START, chloridBohrmehl: '', pakMaterial: '', sanGebaeude: '', sanTechnik: '', sanWaren: '', schlussfolgerungen: '', zusammenfassung: '',
     bereich: '', bereich2: '', gb2: '', zusatz: '' };
 }
 
@@ -588,6 +588,27 @@ function bericht(eingabe) {
       zeilen: xs.map(x => [`${x.nr != null ? x.nr : x.label}${rolleZusatz(x)}`, x.labNr, x.stelle, u ? x.w.r : wertText(x.w)]),
       ...(hervor.length ? { hervor } : {}), ...(legende ? { legende } : {}) };
   };
+  /** Chlorid-Bohrmehlproben als Tiefenprofil (ab 1.40.0, Dr. S 29.12.2026: üblich sind 0–2, 2–5 und 5–10 mm): eine Zeile je
+      Entnahmestelle, eine Spalte je Tiefe, Werte wie im Prüfbericht, ohne Einordnung. Nur wenn die Zuordnung eindeutig ist – fehlt eine Tiefe
+      oder Stelle oder kommt dieselbe Stelle mit derselben Tiefe zweimal vor, bleibt es beim Satz und { grund } sagt, warum. */
+  const tiefenTabelle = xs => {
+    const nenne = x => `Probe ${x.nr != null ? x.nr : x.label}`, je = new Map(), tiefen = new Map();
+    for (const x of xs) {
+      const t = s(x.lk && x.lk.tiefe).match(/^(\d+(?:,\d+)?)\s*[–-]\s*(\d+(?:,\d+)?)\s*mm$/);
+      if (!t) return { grund: `${nenne(x)} hat in LabelKit keine Tiefe` };
+      if (!x.stelle) return { grund: `${nenne(x)} hat in LabelKit keinen Raum/Ort` };
+      const k = `${t[1]} – ${t[2]} mm`, zeile = je.get(x.stelle) || je.set(x.stelle, new Map()).get(x.stelle);
+      if (zeile.has(k)) return { grund: `${nenne(zeile.get(k))} und ${nenne(x)} haben dieselbe Stelle und Tiefe (in LabelKit unterscheiden, z. B. „Stütze 1“, „Stütze 2“)` };
+      zeile.set(k, x); tiefen.set(k, [t[1], t[2]].map(z => +z.replace(',', '.')));
+    }
+    const sp = [...tiefen].sort(([, a], [, b]) => a[0] - b[0] || a[1] - b[1]).map(([k]) => k), u = einheitVon(xs);
+    if (sp.length > 4) return { grund: 'mehr als vier verschiedene Tiefen' };
+    const zeilen = [...je].map(([stelle, z]) => [sp.filter(k => z.has(k)).map(k => `${z.get(k).nr != null ? z.get(k).nr : z.get(k).label}${rolleZusatz(z.get(k))}`).join(', '), stelle,
+      ...sp.map(k => (z.has(k) ? (u ? z.get(k).w.r : wertText(z.get(k).w)) : ''))]);
+    return { tab: { t: 'tab', caption: 'Chloridgehalt der Bohrmehlproben nach Entnahmetiefe', kopf: ['Proben', 'Entnahmestelle', ...sp.map(k => k.replace(/ /g, '\u00a0') + (u ? ` [${u}]` : ''))],
+      ausrichtung: ['center', 'left', ...sp.map(() => 'center')], spalten: [1500, 7570 - 1350 * sp.length, ...sp.map(() => 1350)], zeilen,
+      ...(zeilen.some(z => z.includes('')) ? { legende: '„–“: kein Ergebnis in dieser Tiefe.' } : {}) } };
+  };
   /** Referenzproben / Freimessungen: eigener Satz je Rolle */
   const rollenSaetze = xs => [['referenz', 'Die Referenzprobe', 'Die Referenzproben'], ['frei', 'Die Freimessung', 'Die Freimessungen']].flatMap(([r, eins, mehr]) => {
     const ys = xs.filter(x => x.rolle === r); if (!ys.length) return [];
@@ -608,22 +629,32 @@ function bericht(eingabe) {
   const ohneNw = x => BW.ohneNachweis(x.w.r) || !!x.unterBG;
   const hoechster = (xs, faktor) => { const g = xs.filter(x => Number.isFinite(zahl(x, faktor))); return g.length ? g.reduce((a, b) => (zahl(b, faktor) > zahl(a, faktor) ? b : a)) : null; };
   /** Material-, Bohrmehl- oder weitere Proben mit Chlorid- bzw. PAK-Wert: je Art ein Satz mit den Werten, Bewertung als Lücke
-      (das Doc nennt dafür keine Einordnung). luecken = { material, bohrmehl, probe } → Lückentext je Art */
-  const materialSaetze = (xs, zus, groesse, groessen, luecken_) => {
-    const art = x => (x.lk && x.lk.bohrmehl ? 'bohrmehl' : x.lk && x.lk.liste !== 'sonstige' ? 'material' : 'probe');
-    return ['material', 'bohrmehl', 'probe'].map(a => [a, xs.filter(x => art(x) === a)]).filter(([, ys]) => ys.length).map(([a, ys], i) => {
+      (das Doc nennt dafür keine Einordnung). luecken = { material, bohrmehl, probe } → Lückentext je Art;
+      eigen = { material: () => Blöcke } (ab 1.40.0) → eigener Text aus dem Formular statt der Lücke, der erste Absatz direkt hinter den Werten;
+      tabs = { bohrmehl: Tabelle } (ab 1.40.0) → Werte in der Tabelle statt im Satz, der Text folgt darunter */
+  const probenArt = x => (x.lk && x.lk.bohrmehl ? 'bohrmehl' : x.lk && x.lk.liste !== 'sonstige' ? 'material' : 'probe');
+  const materialSaetze = (xs, zus, groesse, groessen, luecken_, eigen = {}, tabs = {}) => {
+    return ['material', 'bohrmehl', 'probe'].map(a => [a, xs.filter(x => probenArt(x) === a)]).filter(([, ys]) => ys.length).flatMap(([a, ys], i) => {
       const [eins, mehr] = { bohrmehl: ['Bohrmehlprobe', 'Bohrmehlproben'], material: ['Materialprobe', 'Materialproben'], probe: ['weiteren Probe', 'weiteren Proben'] }[a];
       const z = zus || i > 0;
       const r = ys.length === 1 ? (z ? `Zusätzlich wurde an der ${eins} ${ortKlammer(ys[0])} ein ${groesse} von ${wertText(ys[0].w)} ermittelt.`
         : `An der ${eins} ${ortKlammer(ys[0])} wurde ein ${groesse} von ${wertText(ys[0].w)} ermittelt.`)
         : `${z ? `Zusätzlich wurden an den ${mehr}` : `An den ${mehr} wurden`} folgende ${groessen} ermittelt: ${liste(ys.map(x => `${wertText(x.w)} ${ortKlammer(x)}`))}.`;
-      return { t: 'p', runs: [r, ' ', { gap: luecken_[a] }] };
+      const text = eigen[a] ? eigen[a]() : [];
+      if (tabs[a]) {
+        const tab = { ...tabs[a], caption: `Tabelle ${++tabNr}: ${tabs[a].caption}` };
+        return [{ t: 'p', runs: [`Die ${groessen} der ${zahlwort(ys.length)} ${mehr} sind in Tabelle ${tabNr} nach Entnahmetiefe zusammengefasst.`] }, tab,
+          ...(text.length ? text : [{ t: 'p', runs: [{ gap: luecken_[a] }] }])];
+      }
+      if (!text.length) return [{ t: 'p', runs: [r, ' ', { gap: luecken_[a] }] }];
+      return text[0].t === 'p' ? [{ t: 'p', runs: [r, ' ', ...text[0].runs] }, ...text.slice(1)] : [{ t: 'p', runs: [r] }, ...text];
     });
   };
   const nichtBewertbar = (x, was, wo) => hinweise.push(`Probe ${x.nr != null ? x.nr : x.label}: ${was} „${wertText(x.w)}“ nicht einzuordnen (Wert oder Einheit) – in ${wo} nicht mitgezählt, bitte im Prüfbericht prüfen.`);
   const ohneErgebnis = (lkListe, erg, was, wo) => {
-    const fehlt = lkListe.filter(p => !erg.some(x => x.label === 'P' + (p._nr != null && p._nr !== '' ? +p._nr : +p.id)));
-    if (fehlt.length && erg.length) hinweise.push(`${was}: noch kein Ergebnis für ${fehlt.map(p => 'P' + (p._nr != null && p._nr !== '' ? p._nr : p.id)).join(', ')} – in ${wo} nicht berücksichtigt.`);
+    const nr = p => (p._nr != null && p._nr !== '' ? +p._nr : +p.id);
+    const fehlt = lkListe.filter(p => !erg.some(x => x.label === 'P' + nr(p))).sort((a, b) => nr(a) - nr(b));
+    if (fehlt.length && erg.length) hinweise.push(`${was}: noch kein Ergebnis für ${fehlt.map(p => 'P' + nr(p)).join(', ')} – in ${wo} nicht berücksichtigt.`);
   };
 
   /* 5.2 Korrosionsschäden (Chlorid). Ab 1.32.0 (Variante A, Dr. S 14.12.2026): Chlorid-Proben in LabelKit, aber noch kein
@@ -631,11 +662,12 @@ function bericht(eingabe) {
      selbst füllen. So lassen sich die übrigen Texte vorher fertig machen, und die Nummern 5.x bleiben, wenn der Prüfbericht kommt. */
   const clW = clErg.filter(x => x.wisch), clM = clErg.filter(x => !x.wisch);
   const clVorab = !clErg.length && nClAlle > 0;
+  let bohrmehlTab = false;   // Tabelle nach Tiefe möglich → Haken „Ergebnistabellen“ zeigen
   if (clErg.length || clVorab) {
     h2('Korrosionsschäden');
     let abschluss = null;   // A/B steht am Ende von 5.2, hinter den Material-/Bohrmehlproben
     const nr52 = `5.${unter}`;
-    ohneErgebnis(lk.clWisch, clW, 'Chlorid', nr52);
+    ohneErgebnis([...lk.clWisch, ...lk.clAndere, ...lk.bohrmehl], clErg, 'Chlorid', nr52);   // ab 1.40.0 auch Material- und Bohrmehlproben
     if (clVorab) {
       if (nCl) befund.push({ t: 'p', runs: [CL_EINLEITUNG] });
       befund.push({ t: 'p', runs: [{ gap: CL_FOLGT }] });
@@ -697,8 +729,12 @@ function bericht(eingabe) {
         hinweise.push(`${nr52}: ${reg.length ? 'nicht alle Chlorid-Wischproben einzuordnen' : 'nur Referenzproben/Freimessungen'} – Abschluss (Variante A/B) bitte in Word ergänzen.`);
       }
     }
+    const bm = clM.filter(x => probenArt(x) === 'bohrmehl'), tt = bm.length > 1 ? tiefenTabelle(bm) : {};
+    bohrmehlTab = !!tt.tab;
+    if (tt.grund && mitTabellen) hinweise.push(`${nr52}: Bohrmehlproben stehen im Satz statt in der Tabelle nach Tiefe – ${tt.grund}.`);
     if (clM.length) befund.push(...materialSaetze(clM, clW.length > 0, 'Chloridgehalt', 'Chloridgehalte', { material: '[Bewertung der Chlorid-Materialproben ergänzen]',
-      bohrmehl: '[Bewertung der Chlorid-Bohrmehlproben ergänzen]', probe: '[Bewertung der weiteren Chlorid-Proben ergänzen]' }));
+      bohrmehl: '[Bewertung der Chlorid-Bohrmehlproben ergänzen]', probe: '[Bewertung der weiteren Chlorid-Proben ergänzen]' },
+      { bohrmehl: () => ftx(fb.chloridBohrmehl, `${nr52} Bewertung der Chlorid-Bohrmehlproben`, '#fbChloridBohrmehl') }, mitTabellen && tt.tab ? { bohrmehl: tt.tab } : {}));
     if (abschluss) befund.push(abschluss);
   }
 
@@ -710,7 +746,7 @@ function bericht(eingabe) {
   if (pakErg.length || pakVorab) {
     h2('Organische Schadstoffe');
     const nr53 = `5.${unter}`;
-    ohneErgebnis(lk.pakWisch, pakW, 'PAK', nr53);
+    ohneErgebnis([...lk.pakWisch, ...lk.pakMaterial], pakErg, 'PAK', nr53);
     befund.push({ t: 'p', runs: ['Schädliche organische Verbindungen können als Nebenprodukte bei der unvollständigen Verbrennung aller organischen Materialien, wie z. B. Kunststoffe, Textilien, insbesondere Holz oder Papier, gebildet werden. Einige Vertreter dieser Verbindungsklasse sind als gesundheitsgefährdend einzustufen. Erfahrungsgemäß ist die Untersuchung auf polyzyklische aromatische Kohlenwasserstoffe (PAK) geeignet, das gesamte organische Schadstoffpotential abzuschätzen.'] });
     const refLuecke = { gap: '[Hintergrundreferenz 10 oder 100 µg/m²]' };
     if (pakW.length || (pakVorab && nPak)) {
@@ -759,7 +795,8 @@ function bericht(eingabe) {
       if (tab) befund.push(tab);
     }
     if (pakM.length) befund.push(...materialSaetze(pakM, pakW.length > 0, 'Summenwert (16 EPA-PAK)', 'Summenwerte (16 EPA-PAK)', { material: '[Bewertung der PAK-Materialproben ergänzen]',
-      bohrmehl: '[Bewertung der PAK-Bohrmehlproben ergänzen]', probe: '[Bewertung der weiteren PAK-Proben ergänzen]' }));
+      bohrmehl: '[Bewertung der PAK-Bohrmehlproben ergänzen]', probe: '[Bewertung der weiteren PAK-Proben ergänzen]' },
+      { material: () => ftx(fb.pakMaterial, `${nr53} Bewertung der PAK-Materialproben`, '#fbPakMaterial') }));
     befund.push({ t: 'p', runs: [`Die beim Brand gebildeten organischen Schadstoffe sind adsorptiv sehr stark an den Ruß gebunden. Mit Entfernung der schadensbedingten Verunreinigungen werden somit auch zwangsläufig die gebildeten Schadstoffe entfernt, so dass nach ordnungsgemäßer Durchführung ${sanierung ? 'der angegebenen Sanierungsmaßnahmen' : 'von Sanierungsarbeiten'} keine Gesundheitsgefährdung durch Brandkondensate gegeben ist.`] });
   }
 
@@ -840,6 +877,7 @@ function bericht(eingabe) {
   /* 5.7 Weitere Untersuchungen (LabelKit „Sonstige“ ohne Chlorid-Bohrmehl): keine Einordnung im Doc – Verweis und Lücke */
   if (weitereErg.length) {
     h2('Weitere Untersuchungen');
+    ohneErgebnis(lk.sonstige, [...weitereErg, ...clErg, ...pakErg], 'Weitere Proben (LabelKit „Sonstige“)', `5.${unter}`);
     const params = [...new Set(weitereErg.map(x => x.lk.notiz).filter(Boolean))];
     const nrs = [...new Set(lp.filter(p => weitereErg.some(x => x.label === p.label)).map(p => p.bericht).filter(Boolean))];
     befund.push({ t: 'p', runs: [`Die Ergebnisse ${weitereErg.length === 1 ? 'der weiteren Probe' : 'der weiteren Proben'} (${probe(weitereErg)}${params.length ? '; ' + params.join('; ') : ''}) sind `,
@@ -939,8 +977,10 @@ function bericht(eingabe) {
     brand: { titel: titelArt, objektartVorgabe: objektart(P.nutzung), nutzung: P.nutzung, schadenereignis: P.schadenereignis, brandgut: P.brandgut,
       schadendatum: sd.art, ortstermin: ortstermin || '', probenahme: lkDaten,
       zahlen: { chlorid: nCl, pak: nPak, pakMaterial: nPakM, kmf: kmf.length, asbest: asb.length, brandgeruch: nBg, chloridAndere: nClM, bohrmehl: nBm, sonstige: lk.sonstige.length },
-      // Formular: Ergebnistabellen nur mit Chlorid-/PAK-Wischproben, Hintergrundreferenz nur mit PAK-Wischproben (Ergebnisse oder LabelKit)
-      mitWischErgebnis: clW.length + pakW.length > 0, mitPakWisch: pakW.length > 0 || nPak > 0, referenzVorgabe: referenzVorgabe(P.nutzung) },
+      // Formular: Ergebnistabellen nur mit Chlorid-/PAK-Wischproben oder Bohrmehl nach Tiefe, Hintergrundreferenz nur mit PAK-Wischproben (Ergebnisse oder LabelKit)
+      mitWischErgebnis: clW.length + pakW.length > 0 || bohrmehlTab, mitPakWisch: pakW.length > 0 || nPak > 0, referenzVorgabe: referenzVorgabe(P.nutzung),
+      // Felder „Bewertung der PAK-Materialproben“ / „… der Chlorid-Bohrmehlproben“ (ab 1.40.0), ohne solche Ergebnisse → nicht im Modell
+      ...(pakM.some(x => probenArt(x) === 'material') ? { mitPakMaterial: true } : {}), ...(clM.some(x => probenArt(x) === 'bohrmehl') ? { mitChloridBohrmehl: true } : {}) },
   };
   modell.luecken = luecken(modell);
   // selbst geschriebene Lücken der Freitextfelder → Feld (bericht-luecken.js zuordnen); nur, was noch im Bericht steht

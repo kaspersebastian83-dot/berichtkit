@@ -393,11 +393,11 @@ fall('Lücke → Feld: jede Lücke des Brandberichts steht in FELDER.brand, Feld
   assert.ok(!L.FELDER.brand.some(e => /folgt/.test(e.wo)), 'kein „Formular dafür folgt“');
   for (const [g, id] of [['[Brandlast und Schadenbild beschreiben]', '#fbSchadenbild'], ['[Sanierungsmaßnahmen Gebäude beschreiben]', '#fbSanGebaeude'],
     ['[Sanierungsmaßnahmen technische Einrichtung beschreiben]', '#fbSanTechnik'], ['[Sanierungsmaßnahmen Warenvorräte beschreiben]', '#fbSanWaren'],
-    ['[Schlussfolgerungen ergänzen]', '#fbSchluss'], ['[Zusammenfassung der Sanierungsmaßnahmen ergänzen]', '#fbZusammenfassung'],
+    ['[Schlussfolgerungen ergänzen]', '#fbSchluss'], ['[Bewertung der PAK-Materialproben ergänzen]', '#fbPakMaterial'], ['[Bewertung der Chlorid-Bohrmehlproben ergänzen]', '#fbChloridBohrmehl'], ['[Zusammenfassung der Sanierungsmaßnahmen ergänzen]', '#fbZusammenfassung'],
     ['[Bereich eintragen]', '#fbBereich'], ['[Zweiten Bereich eintragen]', '#fbBereich2'], ['[Gefahrenbereich zweiter Bereich wählen]', '#fbGb2']])
     assert.equal(L.zuordnen([g], 'brand')[0].feld, id, g);
   assert.equal(L.zuordnen(['[Hintergrundreferenz 10 oder 100 µg/m²]'], 'brand')[0].feld, '#fbReferenz');
-  for (const g of ['[Bewertung der Chlorid-Bohrmehlproben ergänzen]', '[Bewertung der PAK-Materialproben ergänzen]', '[Bewertung der weiteren Untersuchungen ergänzen]', '[Schlussfolgerung für nicht eindeutige Ergebnisse ergänzen]'])
+  for (const g of ['[Bewertung der PAK-Bohrmehlproben ergänzen]', '[Bewertung der weiteren Untersuchungen ergänzen]', '[Schlussfolgerung für nicht eindeutige Ergebnisse ergänzen]'])
     assert.equal(L.zuordnen([g], 'brand')[0].wo, 'in Word ergänzen', g);
 });
 
@@ -506,7 +506,9 @@ fall('5.2 Chlorid: fester Text, Spanne, Zähl-Absatz Form B, höchster Wert, Ref
   assert.equal(gt[gt.length - 1], 'Nach fachgerechter Durchführung von Sanierungsarbeiten ist davon auszugehen, dass die nachgewiesenen Chloridflächenbelastungen unter die korrosionschemisch relevante Größenordnung reduziert werden.');
   // Material- und Bohrmehlproben: Werte im Satz (mit Tiefe), Bewertung als Lücke, vor dem Abschluss
   assert.equal(gt[2], 'Zusätzlich wurde an der Materialprobe (Probe 6, Verkaufsraum Kassenband) ein Chloridgehalt von 0,02 M.-% ermittelt. [Bewertung der Chlorid-Materialproben ergänzen]');
-  assert.equal(gt[3], 'Zusätzlich wurden an den Bohrmehlproben folgende Chloridgehalte ermittelt: 1.200 mg/kg (Probe 12, Verkaufsraum Stütze, Tiefe 0 – 2 mm) und 450 mg/kg (Probe 13, Verkaufsraum Stütze, Tiefe 2 – 5 mm). [Bewertung der Chlorid-Bohrmehlproben ergänzen]');
+  // Bohrmehl ab 1.40.0: ab zwei Proben Tabelle nach Tiefe, Bewertung darunter; abgewählt oder nicht eindeutig → Satz wie bisher
+  assert.equal(gt[3], 'Die Chloridgehalte der zwei Bohrmehlproben sind in Tabelle 2 nach Entnahmetiefe zusammengefasst.');
+  assert.equal(utext(modell(mitForm(F.BR5_Gewerbe_Bohrmehl_Tabellen, { tabellen: false })), 'Korrosionsschäden').split('\n')[3], 'Zusätzlich wurden an den Bohrmehlproben folgende Chloridgehalte ermittelt: 1.200 mg/kg (Probe 12, Verkaufsraum Stütze, Tiefe 0 – 2 mm) und 450 mg/kg (Probe 13, Verkaufsraum Stütze, Tiefe 2 – 5 mm). [Bewertung der Chlorid-Bohrmehlproben ergänzen]');
   // Abschluss A: alle unterhalb; „Beide“; eine Probe: ein Satz mit Wert und Einordnung
   const unten = c => modell({ ...mitForm(F.BR2_nur_PAK_ohne_Versicherung_GB0, { tabellen: false }), lk: D.lk({ chlorid: c.map((r, i) => [i + 1, '2026-10-14', 'Raum ' + (i + 1), 'Wischprobe']) }),
     erg: D.erg([{ nr: 'CL-1', proben: c.map((r, i) => [i + 1, D.W.cl(r), 'Chlorid']) }]) });
@@ -574,7 +576,7 @@ fall('5.3 PAK: fester Text, Referenz aus der Nutzung oder gewählt (mit Begründ
   // Gewerbe mit 10 µg/m² und Begründung (Befunde Nr. 5); n. n.-Satz; Proben-Liste mit „und“
   const g = utext(modell(F.BR5_Gewerbe_Bohrmehl_Tabellen), 'Organische Schadstoffe').split('\n');
   assert.match(g[2], /Für das vorliegende Objekt wird die Hintergrundreferenz von ca\. 10 µg\/m² herangezogen\. Aufgrund der Nutzung als Lebensmittelverkaufsstätte wird die für Wohn- und Bürobereiche übliche Hintergrundbelastung herangezogen\.$/);
-  assert.equal(g[3], 'Die oberhalb der Bestimmungsgrenze ermittelten Summenwerte (16 EPA-PAK) liegen zwischen 4 und 31 µg/m². Von den vier PAK-Wischproben erreichen oder überschreiten zwei die Hintergrundreferenz von ca. 10 µg/m² (Proben 7 und 10); zwei liegen darunter. Der höchste Summenwert wurde mit 31 µg/m² in Probe 10 (Lager Wand) festgestellt. Bei Probe 8 war keine der untersuchten PAK-Einzelverbindungen oberhalb der Bestimmungsgrenze nachweisbar. Die Referenzprobe (Probe 11) ergab 3 µg/m². Die Ergebnisse sind in Tabelle 2 zusammengefasst.');
+  assert.equal(g[3], 'Die oberhalb der Bestimmungsgrenze ermittelten Summenwerte (16 EPA-PAK) liegen zwischen 4 und 31 µg/m². Von den vier PAK-Wischproben erreichen oder überschreiten zwei die Hintergrundreferenz von ca. 10 µg/m² (Proben 7 und 10); zwei liegen darunter. Der höchste Summenwert wurde mit 31 µg/m² in Probe 10 (Lager Wand) festgestellt. Bei Probe 8 war keine der untersuchten PAK-Einzelverbindungen oberhalb der Bestimmungsgrenze nachweisbar. Die Referenzprobe (Probe 11) ergab 3 µg/m². Die Ergebnisse sind in Tabelle 3 zusammengefasst.');
   assert.match(g[4], /nach ordnungsgemäßer Durchführung von Sanierungsarbeiten keine Gesundheitsgefährdung/, 'Untersuchungsbericht: vorläufig wie 7.');
   assert.ok(!modell(F.BR5_Gewerbe_Bohrmehl_Tabellen).hinweise.some(h => /weicht von der Nutzung/.test(h)), 'mit Begründung kein Hinweis');
   const ohneGrund = modell(mitForm(F.BR5_Gewerbe_Bohrmehl_Tabellen, { referenzGrund: '' }));
@@ -720,6 +722,30 @@ fall('5.6 Brandgeruch-Tabelle (ab 1.23.0, R-20261126-135349-SK): nach dem Ergebn
   assert.equal(unterabschnitt(ohneAnl, 'Sensorische Prüfung auf Brandgeruch').at(-1).t, 'tab', 'die Tabelle ist der letzte Block von 5.6');
 });
 
+fall('Chlorid-Bohrmehl nach Tiefe (ab 1.40.0): eine Zeile je Stelle, Spalten nach Tiefe, sonst Satz mit Hinweis', () => {
+  const T3 = ['0 – 2 mm', '2 – 5 mm', '5 – 10 mm'];
+  const mm = (ps, o = {}) => modell({ ...mitForm(F.BR2_nur_PAK_ohne_Versicherung_GB0, { tabellen: true, ...o }), lk: D.lk({ ui: { bohrmehlAktiv: true }, sonstige: ps.map(([st, t], i) => [i + 1, '2026-10-14', st, 'Material (mineralisch)', { notiz: 'Chlorid Bohrmehl', tiefe: t }]) }),
+    erg: D.erg([{ nr: 'AR-999-2026-000501-01', proben: ps.map(([, , w, u], i) => [i + 1, D.W.clMat(w, u || 'mg/kg'), 'Sonstige']) }]) });
+  const tab = m => tabellen(m).find(x => /Bohrmehl/.test(x.caption)), warum = m => m.hinweise.find(h => /Tabelle nach Tiefe/.test(h)) || '';
+  // Reihenfolge der Eingabe egal (Tiefen aufsteigend), Werte wörtlich
+  const voll = [['Stütze 1', T3[2], '90'], ['Stütze 1', T3[0], '1.200'], ['Stütze 1', T3[1], '450'], ['Stütze 2', T3[0], '800'], ['Stütze 2', T3[1], '< 50'], ['Stütze 2', T3[2], '60']];
+  const m = mm(voll, { chloridBohrmehl: 'Eigene Bewertung.' }), t = tab(m);
+  assert.deepEqual(t.kopf, ['Proben', 'Entnahmestelle', ...T3.map(x => x.replace(/ /g, '\u00a0') + ' [mg/kg]')]);
+  assert.deepEqual(t.zeilen, [['2, 3, 1', 'Stütze 1', '1.200', '450', '90'], ['4, 5, 6', 'Stütze 2', '800', '< 50', '60']]);
+  assert.equal(t.spalten.reduce((a, b) => a + b), 9070); assert.equal(t.legende, undefined); assert.equal(warum(m), '');
+  const in5 = abschnitt(m, 5).inhalt; assert.equal(in5[in5.indexOf(t) + 1].runs.join(''), 'Eigene Bewertung.', 'Bewertung direkt unter der Tabelle');
+  assert.ok(mm(voll).luecken.includes('[Bewertung der Chlorid-Bohrmehlproben ergänzen]'));
+  assert.ok(m.brand.mitWischErgebnis && mm(voll, { tabellen: false }).brand.mitWischErgebnis, 'Haken „Ergebnistabellen“ sichtbar, auch ohne Wischproben');
+  assert.equal(tab(mm(voll, { tabellen: false })), undefined);
+  // eine Tiefe fehlt → Strich mit Erklärung; gemischte Einheiten → Einheit je Zelle
+  const l = tab(mm([...voll.slice(0, 5)])); assert.deepEqual(l.zeilen[1], ['4, 5', 'Stütze 2', '800', '< 50', '']); assert.equal(l.legende, '„–“: kein Ergebnis in dieser Tiefe.');
+  assert.deepEqual(tab(mm([['Stütze 1', T3[0], '1.200'], ['Stütze 1', T3[1], '0,02', 'M.-%']])).zeilen, [['1, 2', 'Stütze 1', '1.200 mg/kg', '0,02 M.-%']]);
+  // nicht eindeutig → Satz mit allen Werten und Hinweis; eine einzelne Probe → Satz ohne Hinweis
+  for (const [ps, re] of [[[['Stütze', T3[0], '1'], ['Stütze', T3[0], '2']], /Probe 1 und Probe 2 haben dieselbe Stelle und Tiefe/], [[['Stütze', T3[0], '1'], ['Stütze', '', '2']], /Probe 2 hat in LabelKit keine Tiefe/]]) {
+    const x = mm(ps); assert.equal(tab(x), undefined); assert.match(warum(x), re); assert.match(utext(x, 'Korrosionsschäden'), /folgende Chloridgehalte ermittelt: 1 mg\/kg \(Probe 1, .* und 2 mg\/kg \(Probe 2, /);
+  }
+  const e = mm([['Stütze', T3[0], '1']]); assert.equal(tab(e), undefined); assert.equal(warum(e), '');
+});
 fall('Ergebnistabellen immer im Bericht (ab 1.37.0): Vorbelegung an, abwählbar, bei einer Probe Einzahl, ohne Wischprobe keine', () => {
   const erg = m => tabellen(m).filter(x => /^Tabelle \d+: (Chlorid|PAK)-Wischprobe/.test(x.caption)).map(x => x.caption);
   const f = F.BR3_Luecken; assert.ok(!('tabellen' in f.form.brand), 'nie angefasst');
@@ -795,7 +821,7 @@ const clFall = (proben, lkChlorid, o = {}) => modell({ ...mitForm(B2, { tabellen
 const keineDoppelLeer = m => m.abschnitte.forEach(a => a.inhalt.filter(x => x.t === 'p').forEach(x => assert.ok(!/ {2}/.test(T.text(x.runs)), `doppeltes Leerzeichen in ${a.titel}: ${T.text(x.runs)}`)));
 
 fall('Review: Material-/Bohrmehlproben ohne Wischproben – Satz mit „wurde/wurden“, PAK-Bohrmehl mit eigener Lücke', () => {
-  const bm = (werte, liste_ = 'sonstige') => modell({ ...B2, lk: D.lk({ ui: { bohrmehlAktiv: true },
+  const bm = (werte, liste_ = 'sonstige') => modell({ ...mitForm(B2, { tabellen: false }), lk: D.lk({ ui: { bohrmehlAktiv: true },
     sonstige: werte.map((w, i) => [i + 1, '', 'Stütze', 'Bohrmehl', { tiefe: `${i * 2} – ${i * 2 + 2} mm`, notiz: 'Chlorid' }]) }),
     erg: D.erg([{ nr: 'S-1', proben: werte.map((w, i) => [i + 1, w, 'Sonstige']) }]) });
   assert.equal(utext(bm([D.W.clMat('300', 'mg/kg')]), 'Korrosionsschäden'), 'An der Bohrmehlprobe (Probe 1, Stütze, Tiefe 0 – 2 mm) wurde ein Chloridgehalt von 300 mg/kg ermittelt. [Bewertung der Chlorid-Bohrmehlproben ergänzen]');
@@ -808,6 +834,28 @@ fall('Review: Material-/Bohrmehlproben ohne Wischproben – Satz mit „wurde/wu
   const vor = modell({ ...B2, lk: D.lk({ chlorid: [[1, '', 'EG Putz', 'Putze / Spachtelmassen']], sonstige: [[2, '', 'Schutt', 'Bauschutt', { notiz: 'Schwermetalle' }]] }),
     erg: D.erg([{ nr: 'CL-1', proben: [[1, D.W.clMat('0,02', 'M.-%'), 'Chlorid'], [2, D.W.blei('40'), 'Sonstige']] }]) });
   assert.match(text(vor, 4), /\nZusätzlich wurde eine weitere Probe entnommen und auf Schwermetalle untersucht\./);
+});
+
+fall('Ab 1.40.0: eigene Bewertung der PAK-Materialproben statt der Lücke; fehlende Ergebnisse auch bei Material-, Bohrmehl- und weiteren Proben', () => {
+  const lk = D.lk({ pak: [[1, '', 'EG Dämmung', 'Dämmstoff']] }), erg = D.erg([{ nr: 'P-1', proben: [[1, D.W.pakMat('14'), 'PAK']] }]);
+  const mit = pakMaterial => modell({ ...mitForm(B2, { pakMaterial }), lk, erg }), satz = 'von 14 mg/kg ermittelt.';
+  assert.ok(mit('').brand.mitPakMaterial); assert.ok(mit('  \n').luecken.includes('[Bewertung der PAK-Materialproben ergänzen]'), 'leer bleibt die Lücke');
+  const m = mit('Die Dämmung ist auszubauen.\n- getrennt entsorgen'), t = utext(m, 'Organische Schadstoffe');
+  assert.ok(t.includes(`${satz} Die Dämmung ist auszubauen.\n`), 'erster Absatz direkt hinter den Werten'); assert.match(text(m, 5), /getrennt entsorgen/);
+  assert.ok(!m.luecken.includes('[Bewertung der PAK-Materialproben ergänzen]'));
+  assert.equal(L.zuordnen(['[Wert prüfen]'], 'brand', mit('Siehe [Wert prüfen]').lueckenFelder)[0].feld, '#fbPakMaterial', 'selbst geschriebene Lücke springt ins Feld');
+  assert.ok(!modell({ ...mitForm(B2, { pakMaterial: 'Text ohne Probe' }) }).brand.mitPakMaterial, 'nur Wischproben: kein Feld');
+  assert.ok(!text(modell({ ...mitForm(B2, { pakMaterial: 'Text ohne Probe' }) }), 5).includes('Text ohne Probe'));
+  const bm = chloridBohrmehl => modell({ ...mitForm(B2, { chloridBohrmehl }), lk: D.lk({ ui: { bohrmehlAktiv: true }, sonstige: [[1, '', 'Stütze', 'Bohrmehl', { tiefe: '0 – 2 mm', notiz: 'Chlorid' }]] }),
+    erg: D.erg([{ nr: 'S-1', proben: [[1, D.W.clMat('300', 'mg/kg'), 'Sonstige']] }]) });
+  assert.ok(bm('').brand.mitChloridBohrmehl); assert.ok(bm('').luecken.includes('[Bewertung der Chlorid-Bohrmehlproben ergänzen]')); assert.ok(!m.brand.mitChloridBohrmehl);
+  assert.equal(utext(bm('Eigene Bewertung.'), 'Korrosionsschäden'), 'An der Bohrmehlprobe (Probe 1, Stütze, Tiefe 0 – 2 mm) wurde ein Chloridgehalt von 300 mg/kg ermittelt. Eigene Bewertung.');
+  assert.ok(!bm('Eigene Bewertung.').luecken.some(g => /Bohrmehl/.test(g)));
+  const fehlt = (l, e) => modell({ ...B2, lk: D.lk(l), erg: D.erg([{ nr: 'X-1', proben: e }]) }).hinweise.filter(h => /noch kein Ergebnis für/.test(h));
+  assert.match(fehlt({ pak: [[1, '', 'Wand', 'Wischprobe'], [2, '', 'Dämmung', 'Dämmstoff']] }, [[1, D.W.pak('12'), 'PAK']]).join(), /^PAK: noch kein Ergebnis für P2 – /);
+  assert.match(fehlt({ chlorid: [[1, '', 'Wand', 'Wischprobe'], [2, '', 'Putz', 'Putze / Spachtelmassen']], sonstige: [[3, '', 'Stütze', 'Bohrmehl', { tiefe: '0 – 2 mm', notiz: 'Chlorid' }]] }, [[1, D.W.cl('12'), 'Chlorid']]).join(), /^Chlorid: noch kein Ergebnis für P2, P3 – /);
+  assert.match(fehlt({ sonstige: [[1, '', 'Schutt', 'Bauschutt', { notiz: 'Blei' }], [2, '', 'Schutt', 'Bauschutt', { notiz: 'Blei' }]] }, [[1, D.W.blei('40'), 'Sonstige']]).join(), /^Weitere Proben \(LabelKit „Sonstige“\): noch kein Ergebnis für P2 – /);
+  assert.deepEqual(fehlt({ pak: [[1, '', 'Dämmung', 'Dämmstoff']] }, [[1, D.W.pakMat('14'), 'PAK']]), [], 'alles da: kein Hinweis');
 });
 
 fall('Review: Spanne und höchster Wert in einer Einheit verglichen, < BG ehrlich benannt, unklare Werte ohne Spanne', () => {
@@ -1092,7 +1140,7 @@ fall('Chlorid µg/cm²: nicht einzuordnende Werte bleiben wie im Prüfbericht (�
   assert.ok(exp.hinweise.some(h => /Probe 1: Chlorid „2,5e1 mg\/m²“ lässt sich nicht als Text in µg\/cm² umrechnen/.test(h)));
   // Chlorid-Materialprobe und Bohrmehl (BR5) bleiben in ihrer Einheit; Material in mg/m² wird nicht angefasst
   const g = utext(modell(F.BR5_Gewerbe_Bohrmehl_Tabellen), 'Korrosionsschäden').split('\n');
-  assert.match(g[2], /Chloridgehalt von 0,02 M\.-% ermittelt/); assert.match(g[3], /1\.200 mg\/kg .* 450 mg\/kg/);
+  assert.match(g[2], /Chloridgehalt von 0,02 M\.-% ermittelt/); assert.deepEqual(tabellen(modell(F.BR5_Gewerbe_Bohrmehl_Tabellen))[1].zeilen, [['12, 13', 'Verkaufsraum Stütze', '1.200', '450']]);
   const mat = clFall([mgm2('120'), mgm2('300')], [[1, '', 'Raum 1', 'Wischprobe'], [2, '', 'Putz', 'Putze / Spachtelmassen']]);
   assert.match(utext(mat, 'Korrosionsschäden'), /an der Materialprobe \(Probe 2, Putz\) ein Chloridgehalt von 300 mg\/m² ermittelt/);
 });
