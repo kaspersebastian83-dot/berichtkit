@@ -814,9 +814,9 @@ const daten = {
     assert.ok(await page.isVisible('#fbChloridBohrmehl') && !(await page.isVisible('#fbPakMaterial')), 'nur das Feld mit Ergebnissen');
     assert.ok((await page.evaluate(() => modell().luecken)).includes('[Bewertung der Chlorid-Bohrmehlproben ergänzen]'));
     await page.fill('#fbChloridBohrmehl', 'Eigene Bewertung Bohrmehl.');
-    await page.waitForFunction(() => /450 mg\/kg \(Probe 13, [^)]*\)\. Eigene Bewertung Bohrmehl\./.test(document.getElementById('vorschau').textContent));
+    await page.waitForFunction(() => /2\s–\s5\smm \[mg\/kg\]12, 13Verkaufsraum Stütze1\.200450\s*Eigene Bewertung Bohrmehl\./.test(document.getElementById('vorschau').textContent));
     assert.ok(!(await page.evaluate(() => modell().luecken)).some(x => /Bohrmehl/.test(x)));
-    if (process.env.BERICHT_AUSGABE) { await page.setViewportSize({ width: 1366, height: 768 }); await page.locator('#zeileChloridBohrmehl').scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(process.env.BERICHT_AUSGABE, 'bohrmehl.png') }); }
+    if (process.env.BERICHT_AUSGABE) { await page.setViewportSize({ width: 1366, height: 768 }); await page.locator('#zeileChloridBohrmehl').scrollIntoViewIfNeeded(); await page.evaluate(() => [...document.querySelectorAll('#vorschau .tabtitel')].find(x => /Bohrmehl/.test(x.textContent)).scrollIntoView({ block: 'center' })); await page.screenshot({ path: path.join(process.env.BERICHT_AUSGABE, 'bohrmehl.png') }); }
     // abgewählt: Verweis auf den Prüfbericht, bleibt nach dem nächsten Öffnen abgewählt (eigene Wahl in _BerichtKit.json)
     await page.uncheck('#fbTabellen');
     await page.waitForFunction(() => /Die Einzelergebnisse sind dem Prüfbericht zu entnehmen\./.test(document.getElementById('vorschau').textContent));
